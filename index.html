@@ -4049,17 +4049,23 @@ Return JSON: {"usernames":["..."]}`;
       if (settings.geminiKey) onStage(`Gemini is scoring ${toScore.length} profiles out of 100`);
       const scores = await scorePeersWithGemini(toScore, dna);
       r.aiChecked = (r.aiChecked || 0) + (scores ? Object.keys(scores).length : 0);
+      // Backup: Gemini down (daily limit, error or no key) -> nothing is thrown away for lack of a score
+      r.geminiDown = !scores || !Object.keys(scores).length;
 
       try {
         for (const p of toScore) {
           const s = scores?.[p.username];
-          if (scores && !s) {
+          const nameBio = `${p.bio} ${p.fullName}`;
+          const clueText = `${p.bio} ${p.fullName} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`;
+          // Without a score, an Indian sign in the bio is enough to be picked (in the lookalike order); the rest go to Near matches
+          const backupPick = !s && r.geminiDown && (!wantIndia || (INDIA_HINT.test(clueText) && !FOREIGN_HINT.test(nameBio)));
+          if (!s && !backupPick) {
             // Gemini skipped it: do not throw it away, show it in Near matches for you to check
-            if (wantIndia && FOREIGN_HINT.test(`${p.bio} ${p.fullName}`) && !INDIA_HINT.test(`${p.bio} ${p.fullName}`)) { count('not_country'); continue; }
+            if (wantIndia && FOREIGN_HINT.test(nameBio) && !INDIA_HINT.test(nameBio)) { count('not_country'); continue; }
             count('not_scored');
             pool.push({
               ...peerFromCandidate({ username: p.username, followers: p.followers, bio: p.bio.slice(0, 160), source: p.from, overlap: p.overlap, foundUnder: p.seeds.slice(0, 5), lookalike: Boolean(p.lookalike), lookSeed: p.lookSeed || '', google: Boolean(p.google), collab: Boolean(p.collab) }),
-              aiReason: 'Not scored by Gemini: check it yourself',
+              aiReason: r.geminiDown ? 'Not scored (Gemini not working now): check it yourself' : 'Not scored by Gemini: check it yourself',
               related: [], activePass: true, rank: 400 - Math.min(p.listRank, 50), status: 'near',
             });
             taken.add(p.username);
@@ -4175,6 +4181,7 @@ Return JSON: {"usernames":["..."]}`;
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
           <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
+          ${r.geminiDown && r.checked ? `<div class="text-amber-800 font-semibold">Backup mode: Gemini could not score this time${r.aiError ? ` (${escapeHtml(r.aiError)})` : ''}. Profiles with an Indian sign in the bio were picked in the lookalike order; the rest are in Near matches. Please check them yourself.</div>` : ''}
           ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100 or not scored by Gemini) are waiting below for you to check.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           <div>Apify cost ~₹${Math.round((r.costUsd || 0) * INR_RATE)}.</div>
