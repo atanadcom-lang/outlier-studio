@@ -1341,7 +1341,10 @@
               <p class="text-xs text-slate-500 mt-1">Your Apify and Gemini keys load automatically after login.</p>
             </div>
             <input id="vault-id" type="text" autocomplete="username" placeholder="Login ID" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required>
-            <input id="vault-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required>
+            <div class="relative">
+              <input id="vault-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-lg pl-3 pr-16 py-2 text-sm" required>
+              <button type="button" id="vault-eye" onclick="const p=document.getElementById('vault-pass'); const show=p.type==='password'; p.type=show?'text':'password'; this.textContent=show?'Hide':'Show';" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1">Show</button>
+            </div>
             <p id="vault-msg" class="text-xs font-semibold text-rose-600 hidden"></p>
             <button id="vault-btn" type="submit" class="w-full bg-slate-900 text-white rounded-lg py-2 text-sm font-semibold hover:bg-slate-800">Log in</button>
           </form>`;
