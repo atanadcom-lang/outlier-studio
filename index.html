@@ -733,6 +733,9 @@
             <p id="s3-filter-hint" class="text-xs text-slate-600 p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-100"></p>
           </div>
 
+          <!-- Learnings: patterns shared by the outliers -->
+          <div id="s3-learnings"></div>
+
           <!-- 2-Column Outlier Reference Cards Grid -->
           <div id="outliers-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
 
@@ -1473,7 +1476,7 @@
       const compactOutliers = computeOutliers(audit.rawReels || audit.outliers || [], {
         minOutlierScore: 1.5,
         minViews: 1000,
-      }).slice(0, 40);
+      }).slice(0, 100);
 
       const cleanXrays = {};
       for (const [k, v] of Object.entries(audit.xrays || {})) {
@@ -1491,6 +1494,10 @@
           copy_for_client: v.copy_for_client || '',
           format_mechanic: v.format_mechanic || '',
           why_it_outperformed: v.why_it_outperformed || '',
+          video_type: v.video_type || '',
+          topic: v.topic || '',
+          emotion: v.emotion || '',
+          one_line_learning: v.one_line_learning || '',
           retention_beats: Array.isArray(v.retention_beats) ? v.retention_beats : [],
         };
       }
@@ -1526,6 +1533,7 @@
         peerPool: (audit.peerPool || []).filter((c) => c.status === 'spare' || c.status === 'near').slice(0, 60)
           .map(({ captions, biography, related, ...c }) => c),
         outlierChecks: audit.outlierChecks || null,
+        learnings: audit.learnings || null,
       };
     }
 
@@ -1547,6 +1555,7 @@
 
     function upsertCurrentAudit() {
       if (!currentAudit) return;
+      saveReelsForAudit(currentAudit);
       const snap = buildCompactSnapshot(currentAudit);
       const idx = savedAudits.findIndex((a) => a.id === snap.id);
       if (idx === -1) savedAudits.unshift(snap);
@@ -1563,6 +1572,109 @@
 
     function revokeAllVideoUrls() {
       Object.keys(videoBlobUrls).forEach(revokeVideoUrl);
+    }
+
+    // ---------------------------------------------------------
+    // BROWSER STORAGE (IndexedDB): watched videos and every scanned Reel,
+    // so a saved audit shows the same videos and numbers when reopened
+    // ---------------------------------------------------------
+    let idbPromise = null;
+    function idbOpen() {
+      if (!window.indexedDB) return Promise.reject(new Error('No browser storage'));
+      if (!idbPromise) {
+        idbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open('outlier-studio', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos');
+            if (!db.objectStoreNames.contains('reels')) db.createObjectStore('reels');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => { idbPromise = null; reject(req.error || new Error('Browser storage failed')); };
+        });
+      }
+      return idbPromise;
+    }
+    async function idbDo(store, mode, fn) {
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, mode);
+        const req = fn(tx.objectStore(store));
+        tx.oncomplete = () => resolve(req && 'result' in req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Browser storage is full'));
+      });
+    }
+    const idbGet = (store, key) => idbDo(store, 'readonly', (s) => s.get(key));
+    const idbPut = (store, key, val) => idbDo(store, 'readwrite', (s) => s.put(val, key));
+
+    function saveVideoForAudit(reelId, blob) {
+      if (!currentAudit || currentAudit.isSample || !blob) return;
+      idbPut('videos', `${currentAudit.id}|${reelId}`, blob).catch((e) => {
+        console.warn('Video not saved:', e);
+        showToast('This video could not be saved in the browser (storage may be full). It will still show until you close the page.', 'error');
+      });
+    }
+
+    // Load saved videos for these Reels (once each), then redraw Step 3
+    const videoLoadTried = new Set();
+    async function loadSavedVideos(ids) {
+      if (!currentAudit) return;
+      const auditId = currentAudit.id;
+      const todo = ids.filter((id) => !videoBlobUrls[id] && !videoLoadTried.has(`${auditId}|${id}`));
+      if (!todo.length) return;
+      todo.forEach((id) => videoLoadTried.add(`${auditId}|${id}`));
+      let found = 0;
+      for (const id of todo) {
+        try {
+          const blob = await idbGet('videos', `${auditId}|${id}`);
+          if (blob && currentAudit?.id === auditId && !videoBlobUrls[id]) {
+            videoBlobUrls[id] = URL.createObjectURL(blob);
+            found++;
+          }
+        } catch (_) {}
+      }
+      if (found && currentAudit?.id === auditId) refreshStep3UI();
+    }
+
+    // Every scanned Reel (not only outliers), kept for normal-vs-outlier comparison after reopening
+    function saveReelsForAudit(audit) {
+      if (!audit || audit.isSample || !audit.rawReels?.length || audit._reelsSaved === audit.rawReels.length) return;
+      const compact = audit.rawReels.map((r) => ({
+        id: r.id, username: r.username, followers: r.followers, postUrl: r.postUrl, plays: r.plays,
+        likes: r.likes, comments: r.comments, caption: String(r.caption || '').slice(0, 300),
+        createdAt: r.createdAt, durationSec: r.durationSec, audioName: r.audioName || '', originalAudio: Boolean(r.originalAudio),
+      }));
+      audit._reelsSaved = audit.rawReels.length;
+      idbPut('reels', audit.id, compact).catch((e) => { audit._reelsSaved = 0; console.warn('Reels not saved:', e); });
+    }
+
+    async function loadSavedReels(audit) {
+      if (!audit || audit.rawReels?.length) return false;
+      try {
+        const reels = await idbGet('reels', audit.id);
+        if (Array.isArray(reels) && reels.length) {
+          audit.rawReels = reels;
+          audit._reelsSaved = reels.length;
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function deleteSavedAuditStorage(id) {
+      idbOpen().then((db) => {
+        const tx = db.transaction(['videos', 'reels'], 'readwrite');
+        tx.objectStore('reels').delete(id);
+        const vs = tx.objectStore('videos');
+        const req = vs.openCursor();
+        req.onsuccess = () => {
+          const c = req.result;
+          if (!c) return;
+          if (String(c.key).startsWith(id + '|')) c.delete();
+          c.continue();
+        };
+      }).catch(() => {});
     }
 
     // ---------------------------------------------------------
@@ -2726,6 +2838,10 @@ Return ONLY valid JSON with these exact keys:
   "spoken_or_text_hook": "Exact first line a person SAYS out loud (voice or voiceover). If nobody speaks, write exactly 'No speech (music only)'. Never copy the on-screen text here.",
   "audio": "What the audio is: 'Trending song', 'Original voice', 'Voiceover', 'Song + voice', or 'Sound effect / meme audio', plus the mood in a few words.",
   "hook_type": "One of: POV, Relatable, Shock, Question, Myth vs Fact, List, Before/After, Story, Tutorial, Trend, Humor.",
+  "video_type": "One of: Talking head, UGC / testimonial, Transition, Trend (song or meme format), Skit / acting, Tutorial / demo, Voiceover + B-roll, Text on screen only, Interview / podcast clip, Before/After.",
+  "topic": "2 to 5 words: what the Reel is about.",
+  "emotion": "The main feeling it creates in the viewer. One of: Curiosity, Worry, Surprise, Relief, Humor, Inspiration, Trust, Anger.",
+  "one_line_learning": "One short line, max 15 words: what a creator can learn from this Reel.",
   "pacing_and_edit": "Cut speed, camera framing and movement, transitions. One sentence.",
   "format_mechanic": "2 to 5 word repeatable format name, without the niche topic.",
   "share_trigger": "Why people share, save or send this to a friend, in one plain sentence. Mention any call to action seen or heard (e.g. 'Share with your medico friends').",
@@ -2799,7 +2915,7 @@ Return ONLY valid JSON with these exact keys:
       if (out.spoken_or_text_hook && out.on_screen_text && norm(out.spoken_or_text_hook) === norm(out.on_screen_text)) {
         out.spoken_or_text_hook = 'Same as on-screen text (likely no speech)';
       }
-      ['audio', 'hook_type', 'share_trigger', 'effort', 'copy_for_client', 'pacing_and_edit', 'format_mechanic', 'why_it_outperformed']
+      ['audio', 'hook_type', 'share_trigger', 'effort', 'copy_for_client', 'pacing_and_edit', 'format_mechanic', 'why_it_outperformed', 'video_type', 'topic', 'emotion', 'one_line_learning']
         .forEach((k) => { out[k] = s(x[k]); });
       out.retention_beats = Array.isArray(x.retention_beats) ? x.retention_beats.map(s).filter(Boolean) : [];
       return out;
@@ -4513,7 +4629,7 @@ Return JSON: {"usernames":["..."]}`;
           else if (x < minScore && r.plays < minViews) status = `Not outlier: ${x.toFixed(1)}x median (needs ${minScore}x) and under ${formatNumber(minViews)} views`;
           else if (x < minScore) status = `Not outlier: ${x.toFixed(1)}x median (needs ${minScore}x)`;
           else if (r.plays < minViews) status = `Not outlier: under ${formatNumber(minViews)} views`;
-          else status = 'Passed, but only the top 2 per creator are shown';
+          else status = 'Passed, but hidden by the Step 3 filters';
           return `<tr class="border-t border-slate-100">
             <td class="py-1 pr-2"><a href="${escapeHtml(r.postUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:underline">Open Reel</a></td>
             <td class="py-1 pr-2 text-slate-500 whitespace-nowrap">${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</td>
@@ -4703,6 +4819,11 @@ Return JSON: {"usernames":["..."]}`;
         ).toLowerCase();
         const followers = Number(post.owner?.followerCount ?? post.owner?.followersCount ?? 0);
         const code = post.shortCode ?? post.code ?? `r${i}`;
+        // Instagram's own audio data (song name, or the creator's original audio)
+        const mi = post.musicInfo || post.music_info || post.clipsMusicAttributionInfo || {};
+        const songName = String(mi.song_name || mi.songName || mi.title || post.audioName || '').trim();
+        const artist = String(mi.artist_name || mi.artistName || '').trim();
+        const originalAudio = Boolean(mi.uses_original_audio ?? mi.usesOriginalAudio ?? /original audio/i.test(songName));
 
         out.push({
           id: `${username}_${code}`,
@@ -4716,6 +4837,8 @@ Return JSON: {"usernames":["..."]}`;
           caption: String(post.caption || '').slice(0, 500),
           createdAt: post.timestamp || post.createdAt || new Date().toISOString(),
           durationSec: Math.round(Number(post.videoDuration ?? post.video?.duration ?? 0)),
+          audioName: songName ? (artist && !originalAudio ? `${songName} - ${artist}` : songName) : '',
+          originalAudio,
         });
       }
       return out;
@@ -4765,17 +4888,10 @@ Return JSON: {"usernames":["..."]}`;
         }
       }
 
+      // No cap per creator: every Reel that passes the rules is an outlier.
+      // The Learnings panel shows how many creators each pattern comes from instead.
       candidates.sort((a, b) => b.outlierScore - a.outlierScore);
-      // Diversity cap: max 2 per creator
-      const counts = {};
-      const result = [];
-      for (const c of candidates) {
-        const cnt = counts[c.username] || 0;
-        if (cnt >= 2) continue;
-        counts[c.username] = cnt + 1;
-        result.push(c);
-      }
-      return result;
+      return candidates;
     }
 
     // ---------------------------------------------------------
@@ -4784,6 +4900,8 @@ Return JSON: {"usernames":["..."]}`;
     // boosted ad) are hidden; every outlier is tagged Reach or Trust.
     // ---------------------------------------------------------
     let showSpikes = false;
+    let learnFilter = '';                 // index of the pattern clicked in the Learnings panel
+    const openOutlierCards = new Set();   // outlier cards the user has opened
     const SPIKE_LABELS = { celebrity: 'Celebrity cameo', personal: 'Personal news', giveaway: 'Giveaway or comment-word trap', boosted: 'Likely boosted ad' };
 
     function spikeRuleFor(o) {
@@ -4912,9 +5030,14 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     function getFilteredAndSortedOutliers() {
       if (!currentAudit) return [];
       const source = currentAudit.rawReels?.length ? currentAudit.rawReels : currentAudit.outliers || [];
-      // One-off spikes are removed before the 2-per-creator cap, so they never take a real outlier's place
       const clean = showSpikes ? source : source.filter((r) => spikeCheckFor(r).repeatable);
       let list = computeOutliers(clean, currentAudit.filterSettings);
+      // A pattern clicked in the Learnings panel shows only its Reels
+      const lp = learnFilter && (currentAudit.learnings?.patterns || [])[Number(learnFilter)];
+      if (lp) {
+        const ids = new Set(lp.outlier_ids || []);
+        list = list.filter((o) => ids.has(o.id));
+      }
 
       if (quickFilter === 'small') list = list.filter((o) => o.followers > 0 && o.followers < 50000);
       else if (quickFilter === 'breakout') list = list.filter((o) => o.outlierScore >= 5.0);
@@ -4973,7 +5096,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const reach = all.filter((o) => spikeCheckFor(o).repeatable && spikeCheckFor(o).funnel === 'Reach').length;
       const trust = all.filter((o) => spikeCheckFor(o).repeatable && spikeCheckFor(o).funnel === 'Trust').length;
       const by = currentAudit.outlierCheckBy ? `checked by ${escapeHtml(currentAudit.outlierCheckBy)}` : 'checked by caption and comment rules';
-      el.innerHTML = `Showing ${shown} of ${total} Reels scanned. The other ${Math.max(0, total - all.length)} are normal performers for their creator: below ${fs.minOutlierScore.toFixed(1)}x their median views or under ${fs.minViews.toLocaleString()} views (max 2 per creator). Lower the two sliders to see more; it's free. Going below 2x starts showing normal Reels.
+      el.innerHTML = `Showing ${shown} of ${total} Reels scanned. The other ${Math.max(0, total - all.length)} are normal performers for their creator: below ${fs.minOutlierScore.toFixed(1)}x their median views or under ${fs.minViews.toLocaleString()} views. Lower the two sliders to see more; it's free. Going below 2x starts showing normal Reels.
         <br><span class="text-slate-700">${reach} <strong>Reach</strong> winners (views and shares) and ${trust} <strong>Trust</strong> winners (comments and depth).
         ${spikes ? `${spikes} one-off spike${spikes > 1 ? 's' : ''} (celebrity cameo, personal news, giveaway or boosted ad) ${showSpikes ? 'shown with a warning' : 'hidden'}, ${by}. <button type="button" onclick="toggleShowSpikes()" class="font-semibold text-indigo-700 hover:underline">${showSpikes ? 'Hide spikes' : 'Show them'}</button>` : `No one-off spikes found (${by}).`}</span>`;
     }
@@ -5022,6 +5145,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             <div class="text-sm font-bold text-slate-900">No Reels match these filters</div>
             <p class="text-xs text-slate-500 mt-1">Lower the Outlier Multiple or Min Views slider, or switch back to "All".</p>
           </div>`;
+        renderLearnings();
         return;
       }
 
@@ -5033,6 +5157,14 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
           const isSmallBanger = o.followers > 0 && o.followers < 50000 && o.playsPerFollower >= 3;
           const medianRatioPct = Math.min(100, Math.round((o.creatorMedianPlays / Math.max(1, o.plays)) * 100));
           const blobUrl = videoBlobUrls[o.id];
+          const isOpen = openOutlierCards.has(o.id);
+          const ready = xray && xray.status === 'ready';
+          const posted = o.createdAt ? new Date(o.createdAt) : null;
+          const age = daysAgo(o.createdAt);
+          const pats = patternsForReel(o.id);
+          const chipCls = 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold';
+          const learnLine = ready ? (xray.one_line_learning || xray.why_it_outperformed || '') : '';
+          const safeId = escapeHtml(o.id);
 
           return `
             <div
@@ -5081,6 +5213,29 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
                   </a>
                 </div>
 
+                <!-- One-glance summary: date, type, audio, learning, patterns -->
+                <div class="flex flex-wrap gap-1.5">
+                  ${posted && !Number.isNaN(posted.getTime()) ? `<span class="${chipCls}" title="Posted on">${posted.toLocaleDateString('en-IN')}${age !== null ? ` (${age <= 1 ? 'today' : age + ' days ago'})` : ''}</span>` : ''}
+                  ${o.durationSec ? `<span class="${chipCls}">${o.durationSec} sec</span>` : ''}
+                  ${ready && xray.video_type ? `<span class="px-2 py-0.5 rounded-full bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-bold">${escapeHtml(xray.video_type)}</span>` : ''}
+                  ${ready && xray.hook_type ? `<span class="${chipCls}">Hook: ${escapeHtml(xray.hook_type)}</span>` : ''}
+                  ${o.audioName ? `<span class="${chipCls}" title="Audio from Instagram">${o.originalAudio ? 'Original audio' : 'Audio: ' + escapeHtml(o.audioName.slice(0, 40))}</span>` : ''}
+                </div>
+                ${learnLine ? `<div class="text-xs text-slate-800"><strong>Learning:</strong> ${escapeHtml(learnLine)}</div>` : ''}
+                ${pats.length ? `<div class="flex flex-wrap gap-1.5">${pats.map((n) => `<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+                <button type="button" onclick="toggleOutlierCard('${safeId}')" class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                  <span>${isOpen ? 'Close' : ready ? 'Open: video, what is in it, why it worked' : 'Open details'}</span>
+                  <i data-lucide="chevron-${isOpen ? 'up' : 'down'}" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <div class="${isOpen ? '' : 'hidden'} space-y-3">
+                ${
+                  blobUrl
+                    ? `<video src="${blobUrl}" controls muted playsinline class="w-full max-h-80 rounded-lg bg-slate-900 object-contain"></video>
+                       <a href="${blobUrl}" download="${escapeHtml(o.username)}-${safeId}.mp4" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"><i data-lucide="download" class="w-3 h-3"></i> Download video</a>`
+                    : ready ? `<div class="text-[11px] text-slate-500 p-2 rounded-lg bg-slate-50 border border-slate-200">The video file is not saved in this browser (watched before videos were saved, or in another browser). Open it on Instagram, or watch it again to save it.</div>` : ''
+                }
+
                 <!-- Plays vs Creator Median Mini Visual Bar -->
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                   <div class="flex justify-between text-[11px]">
@@ -5120,12 +5275,6 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
                         </div>
 
                         ${
-                          blobUrl
-                            ? `<video src="${blobUrl}" controls muted playsinline class="w-full max-h-48 rounded-lg bg-slate-900 object-contain"></video>`
-                            : ''
-                        }
-
-                        ${
                           xray.hook_type || xray.audio || xray.effort
                             ? `<div class="flex flex-wrap gap-1.5">
                                  ${xray.hook_type ? `<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[10px] font-bold">Hook: ${escapeHtml(xray.hook_type)}</span>` : ''}
@@ -5134,14 +5283,22 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
                                </div>`
                             : ''
                         }
+                        <div class="text-xs divide-y divide-emerald-100">
+                          ${[
+                            ['First 3 seconds', xray.visual_hook_0_3s],
+                            ['On-screen text', xray.on_screen_text],
+                            ['What was said', xray.spoken_or_text_hook],
+                            ['Editing', xray.pacing_and_edit],
+                            ['Video type', xray.video_type],
+                            ['Topic', xray.topic],
+                            ['Feeling', xray.emotion],
+                            ['Audio', xray.audio + (o.audioName ? ` (Instagram: ${o.originalAudio ? 'original audio' : o.audioName})` : '')],
+                            ['Why people share', xray.share_trigger],
+                          ].filter(([, v]) => v && String(v).trim()).map(([k, v]) => `<div class="grid grid-cols-[110px_1fr] gap-2 py-1"><span class="font-semibold text-slate-500">${k}</span><span class="text-slate-800">${escapeHtml(v)}</span></div>`).join('')}
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-emerald-100/70 border border-emerald-300 text-xs text-emerald-900"><strong>Why it worked:</strong> ${escapeHtml(xray.why_it_outperformed)}</div>
+                        ${xray.copy_for_client ? `<div class="p-2 rounded-lg bg-indigo-50 border border-indigo-100 text-xs"><strong class="text-indigo-900">How the client can copy it:</strong> <span class="text-indigo-800">${escapeHtml(xray.copy_for_client)}</span></div>` : ''}
                         <div class="space-y-1.5 text-xs">
-                          <div><strong class="text-slate-900">First 3 Seconds:</strong> <span class="text-slate-700">${escapeHtml(xray.visual_hook_0_3s)}</span></div>
-                          ${xray.on_screen_text ? `<div><strong class="text-slate-900">On-Screen Text:</strong> <span class="text-slate-700">${escapeHtml(xray.on_screen_text)}</span></div>` : ''}
-                          <div><strong class="text-slate-900">Spoken Hook:</strong> <span class="text-slate-700">${escapeHtml(xray.spoken_or_text_hook)}</span></div>
-                          <div><strong class="text-slate-900">Pacing &amp; Edit:</strong> <span class="text-slate-700">${escapeHtml(xray.pacing_and_edit)}</span></div>
-                          ${xray.share_trigger ? `<div><strong class="text-slate-900">Why People Share It:</strong> <span class="text-slate-700">${escapeHtml(xray.share_trigger)}</span></div>` : ''}
-                          <div><strong class="text-slate-900">Why It Worked:</strong> <span class="text-slate-700">${escapeHtml(xray.why_it_outperformed)}</span></div>
-                          ${xray.copy_for_client ? `<div class="p-2 rounded-lg bg-indigo-50 border border-indigo-100"><strong class="text-indigo-900">How the Client Can Copy It:</strong> <span class="text-indigo-800">${escapeHtml(xray.copy_for_client)}</span></div>` : ''}
                           ${
                             Array.isArray(xray.retention_beats) && xray.retention_beats.length
                               ? `<div class="pt-1">
@@ -5157,10 +5314,11 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
                     `
                     : ''
                 }
+                </div>
               </div>
 
               <!-- Drag-and-Drop / Upload .mp4 Trigger -->
-              <div class="pt-3 border-t border-slate-200">
+              <div class="pt-3 border-t border-slate-200 ${isOpen ? '' : 'hidden'}">
                 <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:border-indigo-500 hover:bg-indigo-50/40 cursor-pointer transition-colors">
                   <div class="flex items-center gap-2 text-[11px] font-medium text-slate-600">
                     <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -5175,6 +5333,224 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
         .join('');
 
       lucide.createIcons();
+      renderLearnings();
+      // Bring back videos saved in this browser (for reopened audits or after a page reload)
+      loadSavedVideos(outliers.filter((o) => currentAudit.xrays?.[o.id]?.status === 'ready').map((o) => o.id));
+    }
+
+    function toggleOutlierCard(id) {
+      if (openOutlierCards.has(id)) openOutlierCards.delete(id);
+      else openOutlierCards.add(id);
+      refreshStep3UI();
+    }
+
+    // ---------------------------------------------------------
+    // 12b. LEARNINGS: what the outliers have in common (1 Gemini request)
+    // Gemini only says which Reels share a pattern; the app counts them itself.
+    // ---------------------------------------------------------
+    function step3AllOutliers() {
+      if (!currentAudit) return [];
+      const source = currentAudit.rawReels?.length ? currentAudit.rawReels : currentAudit.outliers || [];
+      const clean = showSpikes ? source : source.filter((r) => spikeCheckFor(r).repeatable);
+      return computeOutliers(clean, currentAudit.filterSettings);
+    }
+
+    function daysAgo(d) {
+      const t = new Date(d || '').getTime();
+      return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+    }
+
+    // Normal Reels (not outliers) of the same creators, newest first, up to ~200 in all
+    function learningsBaseline(a, outliers) {
+      if (!a.rawReels?.length) return [];
+      const outIds = new Set(outliers.map((o) => o.id));
+      const creators = new Set(outliers.map((o) => o.username));
+      const by = {};
+      a.rawReels.forEach((r) => {
+        if (outIds.has(r.id) || !creators.has(r.username)) return;
+        (by[r.username] = by[r.username] || []).push(r);
+      });
+      const per = Math.max(5, Math.floor(200 / Math.max(1, Object.keys(by).length)));
+      return Object.values(by).flatMap((list) => [...list].sort((x, y) => new Date(y.createdAt || 0) - new Date(x.createdAt || 0)).slice(0, per));
+    }
+
+    async function findLearnings() {
+      const a = currentAudit;
+      if (!a || a._learnBusy) return;
+      if (!settings.geminiKey) { showToast('Add your Gemini key in Setup first.', 'error'); return; }
+      const outliers = step3AllOutliers().slice(0, 80);
+      if (outliers.length < 2) { showToast('At least 2 outliers are needed to find patterns. Lower the Step 3 filters.', 'error'); return; }
+      const normals = learningsBaseline(a, outliers);
+      const watched = outliers.filter((o) => a.xrays?.[o.id]?.status === 'ready');
+      const outItems = outliers.map((o) => {
+        const x = a.xrays?.[o.id];
+        const w = x?.status === 'ready';
+        return {
+          id: o.id, creator: '@' + o.username, x_median: o.outlierScore, views: o.plays,
+          posted: String(o.createdAt || '').slice(0, 10), length_sec: o.durationSec || null,
+          audio_name: o.audioName || '', original_audio: Boolean(o.originalAudio),
+          caption: String(o.caption || '').slice(0, 200), video_watched: w,
+          ...(w ? {
+            video_type: x.video_type || '', hook_type: x.hook_type || '', format: x.format_mechanic || '', topic: x.topic || '',
+            emotion: x.emotion || '', first_3s: x.visual_hook_0_3s || '', spoken_hook: x.spoken_or_text_hook || '',
+            on_screen_text: x.on_screen_text || '', audio: x.audio || '', why: x.why_it_outperformed || '',
+          } : {}),
+        };
+      });
+      const normItems = normals.map((r) => ({
+        id: r.id, creator: '@' + r.username, views: r.plays, length_sec: r.durationSec || null,
+        audio_name: r.audioName || '', caption: String(r.caption || '').slice(0, 140),
+      }));
+      const b = a.clientBrief;
+      const client = [`@${a.targetProfile?.username || ''}`, a.nicheSummary || b?.niche || '', (b?.text || '').slice(0, 400)].filter(Boolean).join(' - ');
+      const prompt = `You study Instagram outlier Reels (each got several times its creator's normal views) to find what they have in common, for a content team that makes Reels for a client.
+CLIENT: ${client}
+OUTLIERS (${outItems.length}). "video_watched": true means the video was watched and the extra fields describe the video; false means only caption, length and audio data are known.
+${JSON.stringify(outItems)}
+NORMAL REELS from the same creators (${normItems.length}), not watched: only caption, length and audio data.
+${normItems.length ? JSON.stringify(normItems) : '(none available for this audit)'}
+Task:
+1. Find 3 to 8 patterns that several outliers share: hook style, video type, format, topic, emotion, length, audio, caption style. A pattern must be specific and repeatable (e.g. "Question about a daily food habit in the first line"), never generic (e.g. "good editing", "doctor talks to camera").
+2. For each pattern list EVERY outlier id that has it (outlier_ids), and every normal Reel id that clearly has it judging only from its caption, length and audio (normal_ids). Use only ids given above. If you cannot tell for a normal Reel, leave it out. Never invent ids.
+3. If 2 or more outliers use the same audio_name that is not original audio, add a pattern named "Trend: <audio name>".
+4. Plain simple English, short sentences.
+Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","why":"one sentence: why it makes people watch, save or share","client_fit":"one sentence: how the client can use this in their own niche","outlier_ids":["..."],"normal_ids":["..."]}]}`;
+      a._learnBusy = true;
+      renderLearnings();
+      try {
+        const res = await callIdeasAI(prompt, { maxTokens: 16000 });
+        const outMap = new Map(outliers.map((o) => [o.id, o]));
+        const normSet = new Set(normals.map((r) => r.id));
+        const s = (v, n) => String(v ?? '').trim().slice(0, n);
+        const patterns = (Array.isArray(res?.patterns) ? res.patterns : []).map((p) => {
+          const ids = [...new Set((Array.isArray(p.outlier_ids) ? p.outlier_ids : []).map(String))].filter((id) => outMap.has(id));
+          const nids = [...new Set((Array.isArray(p.normal_ids) ? p.normal_ids : []).map(String))].filter((id) => normSet.has(id));
+          return {
+            name: s(p.name, 70), what: s(p.what, 240), why: s(p.why, 240), client_fit: s(p.client_fit, 240),
+            outlier_ids: ids, normal_ids: nids,
+            creators: [...new Set(ids.map((id) => outMap.get(id).username))],
+            recent: ids.filter((id) => { const d = daysAgo(outMap.get(id).createdAt); return d !== null && d <= 90; }).length,
+          };
+        }).filter((p) => p.name && p.outlier_ids.length >= 2);
+        if (!patterns.length) throw new Error('Gemini answered, but found no pattern shared by 2 or more outliers. Watch more videos and try again.');
+        a.learnings = {
+          at: Date.now(), by: ideasAIName(), summary: s(res?.summary, 400), patterns,
+          outliersTotal: outliers.length, watched: watched.length, normalsTotal: normals.length,
+          creatorsTotal: new Set(outliers.map((o) => o.username)).size,
+        };
+        learnFilter = '';
+        upsertCurrentAudit();
+        showToast(`Found ${patterns.length} patterns across ${outliers.length} outliers.`);
+      } catch (e) {
+        showToast(`Could not find learnings: ${e.message}`, 'error');
+      } finally {
+        a._learnBusy = false;
+        renderLearnings();
+        refreshStep3UI();
+      }
+    }
+
+    // Strength from the app's own counts (no AI judgement)
+    function patternStrength(p, L) {
+      const n = p.outlier_ids.length;
+      const c = p.creators.length;
+      const outShare = L.outliersTotal ? n / L.outliersTotal : 0;
+      const normShare = L.normalsTotal ? p.normal_ids.length / L.normalsTotal : null;
+      if (c === 1) return { key: 'own', label: "One creator's style", cls: 'bg-amber-50 border-amber-200 text-amber-800', rank: 2 };
+      if (normShare !== null && normShare > 0 && outShare < normShare * 1.5) {
+        return { key: 'common', label: 'Also common in normal Reels', cls: 'bg-slate-100 border-slate-200 text-slate-600', rank: 3 };
+      }
+      if (n >= 4 && c >= 3) return { key: 'strong', label: 'Strong', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', rank: 0 };
+      return { key: 'early', label: 'Early signal (few Reels)', cls: 'bg-sky-50 border-sky-200 text-sky-800', rank: 1 };
+    }
+
+    function sortedPatterns(L) {
+      return (L?.patterns || []).map((p, i) => ({ p, i, st: patternStrength(p, L) }))
+        .sort((x, y) => x.st.rank - y.st.rank || y.p.outlier_ids.length - x.p.outlier_ids.length);
+    }
+
+    function winningElements(L) {
+      const all = sortedPatterns(L);
+      const strong = all.filter((x) => x.st.key === 'strong');
+      return strong.length ? strong : all.filter((x) => x.st.key === 'early').slice(0, 3);
+    }
+
+    function setLearnFilter(i) {
+      learnFilter = learnFilter === String(i) ? '' : String(i);
+      renderLearnings();
+      refreshStep3UI();
+      if (learnFilter) document.getElementById('outliers-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderLearnings() {
+      const box = document.getElementById('s3-learnings');
+      if (!box || !currentAudit) return;
+      const a = currentAudit;
+      const L = a.learnings;
+      const all = step3AllOutliers();
+      const watchedNow = all.filter((o) => a.xrays?.[o.id]?.status === 'ready').length;
+      const creatorsNow = new Set(all.map((o) => o.username)).size;
+      const busy = Boolean(a._learnBusy);
+      const btn = (label, primary) => `<button type="button" onclick="findLearnings()" ${busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 ${primary ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'} ${busy ? 'opacity-60 cursor-wait' : ''}"><i data-lucide="${busy ? 'loader-2' : 'sparkles'}" class="w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}"></i>${busy ? 'Gemini is finding patterns...' : label}</button>`;
+      const metric = (label, val) => `<div class="p-2.5 rounded-xl bg-white border border-slate-200"><div class="text-[11px] text-slate-500">${label}</div><div class="text-lg font-extrabold text-slate-900">${val}</div></div>`;
+
+      if (!L) {
+        box.innerHTML = `
+          <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i data-lucide="lightbulb" class="w-4 h-4 text-indigo-600"></i> Learnings from the outliers</div>
+              ${btn('Find learnings (1 Gemini request)', true)}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${metric('Outliers', all.length)}${metric('Creators', creatorsNow)}${metric('Videos watched', watchedNow)}${metric('Normal Reels to compare', learningsBaseline(a, all).length)}</div>
+            <p class="text-xs text-slate-600">Gemini looks at all outliers together and finds what they have in common. The app then counts how many outliers and creators share each pattern, and compares it with the creators' normal Reels. Watch the videos first for better patterns: unwatched Reels are judged from caption, length and audio only.</p>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      const stale = L.watched !== watchedNow || L.outliersTotal !== all.length;
+      const list = sortedPatterns(L);
+      const cards = list.map(({ p, i, st }) => {
+        const on = learnFilter === String(i);
+        const normLine = L.normalsTotal
+          ? `vs ${p.normal_ids.length} of ${L.normalsTotal} normal Reels`
+          : 'no normal Reels saved to compare';
+        return `<button type="button" onclick="setLearnFilter(${i})" class="text-left p-3 rounded-xl bg-white ${on ? 'border-2 border-indigo-500' : 'border border-slate-200 hover:border-indigo-300'} space-y-1.5">
+          <div class="text-xs font-bold text-slate-900">${escapeHtml(p.name)}</div>
+          <div class="text-[11px] text-slate-600"><strong>${p.outlier_ids.length} of ${L.outliersTotal}</strong> outliers &bull; <strong>${p.creators.length}</strong> creator${p.creators.length === 1 ? '' : 's'}<br>${normLine}<br>${p.recent} posted in the last 90 days</div>
+          <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${st.cls}">${escapeHtml(st.label)}${st.key === 'own' ? ` &bull; @${escapeHtml(p.creators[0])}` : ''}</span>
+          ${p.what ? `<div class="text-[11px] text-slate-500">${escapeHtml(p.what)}</div>` : ''}
+        </button>`;
+      }).join('');
+      const wins = winningElements(L);
+      const winList = wins.map(({ p, st }, k) => `
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1">
+          <div><strong class="text-slate-900">${k + 1}. ${escapeHtml(p.name)}</strong> <span class="text-slate-500">&bull; ${p.outlier_ids.length} outliers, ${p.creators.length} creators${st.key === 'early' ? ' (early signal)' : ''}</span></div>
+          ${p.why ? `<div class="text-slate-700"><strong>Why it works:</strong> ${escapeHtml(p.why)}</div>` : ''}
+          ${p.client_fit ? `<div class="text-indigo-800"><strong>For your client:</strong> ${escapeHtml(p.client_fit)}</div>` : ''}
+        </div>`).join('');
+      const fp = learnFilter && L.patterns[Number(learnFilter)];
+      box.innerHTML = `
+        <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i data-lucide="lightbulb" class="w-4 h-4 text-indigo-600"></i> Learnings from ${L.outliersTotal} outliers &bull; ${L.creatorsTotal || creatorsNow} creators</div>
+            ${btn('Refresh learnings (1 Gemini request)', stale)}
+          </div>
+          ${stale ? `<div class="text-[11px] font-semibold text-amber-800 p-2 rounded-lg bg-amber-50 border border-amber-200">Made with ${L.watched} watched videos and ${L.outliersTotal} outliers. Now there are ${watchedNow} watched and ${all.length} outliers: refresh to include them.</div>` : ''}
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${metric('Outliers', L.outliersTotal)}${metric('Creators', L.creatorsTotal || creatorsNow)}${metric('Videos watched', L.watched)}${metric('Normal Reels compared', L.normalsTotal)}</div>
+          ${L.summary ? `<p class="text-xs text-slate-800"><strong>Biggest learning:</strong> ${escapeHtml(L.summary)}</p>` : ''}
+          <div class="text-[11px] font-semibold text-slate-500">Patterns (click one to see only its Reels below)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${cards}</div>
+          ${winList ? `<div class="text-[11px] font-semibold text-slate-500 pt-1">Winning elements</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${winList}</div>` : ''}
+          <p class="text-[10px] text-slate-500">Counts are made by the app from the Reels Gemini matched to each pattern. Normal Reels are judged from caption, length and audio only (not watched). Strong = 4+ outliers from 3+ creators. Made ${new Date(L.at).toLocaleString('en-IN')} by ${escapeHtml(L.by || 'Gemini')}.</p>
+          ${fp ? `<div class="text-xs font-semibold text-indigo-800 flex flex-wrap items-center gap-2">Showing only Reels with: ${escapeHtml(fp.name)} <button type="button" onclick="setLearnFilter(${Number(learnFilter)})" class="px-2 py-0.5 rounded-full border border-indigo-200 bg-white hover:bg-indigo-50">Show all outliers</button></div>` : ''}
+        </div>`;
+      lucide.createIcons();
+    }
+
+    // Patterns (by name) that a Reel belongs to
+    function patternsForReel(id) {
+      return (currentAudit?.learnings?.patterns || []).filter((p) => p.outlier_ids.includes(id)).map((p) => p.name);
     }
 
     // ---------------------------------------------------------
@@ -5204,6 +5580,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       if (!currentAudit.selectedIds.includes(reelId)) currentAudit.selectedIds.push(reelId);
       revokeVideoUrl(reelId);
       videoBlobUrls[reelId] = URL.createObjectURL(file);
+      saveVideoForAudit(reelId, file);
 
       currentAudit.xrays[reelId] = { status: 'watching' };
       refreshStep3UI();
@@ -5322,6 +5699,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
 
             revokeVideoUrl(reel.id);
             videoBlobUrls[reel.id] = URL.createObjectURL(blob);
+            saveVideoForAudit(reel.id, blob);
 
             currentAudit.xrays[reel.id] = { status: 'watching' };
             refreshStep3UI();
@@ -6022,10 +6400,17 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
     }
 
     // columns: [{ header, key, width, link?: true, wrap?: true, num?: '0.0' }]
-    async function downloadXlsx(filename, sheetName, titleLines, columns, rows) {
+    // extraSheets: [{ sheetName, titleLines, columns, rows }] added after the first sheet
+    async function downloadXlsx(filename, sheetName, titleLines, columns, rows, extraSheets = []) {
       const ExcelJS = await loadExcelJS();
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Outlier Studio';
+      [{ sheetName, titleLines, columns, rows }, ...extraSheets].forEach((sh) => addXlsxSheet(wb, sh.sheetName, sh.titleLines, sh.columns, sh.rows));
+      const buf = await wb.xlsx.writeBuffer();
+      downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+    }
+
+    function addXlsxSheet(wb, sheetName, titleLines, columns, rows) {
       const ws = wb.addWorksheet(sheetName.slice(0, 31));
       const lastCol = String.fromCharCode(64 + Math.min(26, columns.length));
       titleLines.forEach((t, i) => {
@@ -6060,8 +6445,6 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       });
       ws.views = [{ state: 'frozen', ySplit: head.number, xSplit: 0 }];
       ws.autoFilter = { from: { row: head.number, column: 1 }, to: { row: head.number, column: columns.length } };
-      const buf = await wb.xlsx.writeBuffer();
-      downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
     }
 
     function firstLine(text, max = 140) {
@@ -6072,7 +6455,11 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
     async function exportReferencesXlsx() {
       const a = currentAudit;
       if (!a) return;
+      // Export every outlier, even when a pattern filter is on
+      const keepFilter = learnFilter;
+      learnFilter = '';
       const list = typeof getFilteredAndSortedOutliers === 'function' ? getFilteredAndSortedOutliers() : [];
+      learnFilter = keepFilter;
       if (!list.length) {
         showToast('No outlier Reels to export yet. Lower the filters in Step 3 or run a scan.', 'error');
         return;
@@ -6112,9 +6499,80 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
           effort: x.effort || '',
           why: x.why_it_outperformed || '',
           copy: x.copy_for_client || '',
+          vtype: x.video_type || '',
+          topic: x.topic || '',
+          emotion: x.emotion || '',
+          learning: x.one_line_learning || '',
+          igaudio: o.audioName ? (o.originalAudio ? 'Original audio' : o.audioName) : '',
+          patterns: patternsForReel(o.id).join('\n'),
         };
       });
       const fs = a.filterSettings || {};
+
+      // Learnings sheets: one row per pattern, then one row per Reel in each pattern (clickable link)
+      const extra = [];
+      const L = a.learnings;
+      if (L?.patterns?.length) {
+        const byId = new Map(list.map((o) => [o.id, o]));
+        const allRaw = new Map((a.rawReels || a.outliers || []).map((r) => [r.id, r]));
+        const wins = new Set(winningElements(L).map((w) => w.i));
+        const sp = sortedPatterns(L);
+        extra.push({
+          sheetName: 'Learnings',
+          titleLines: [
+            `Learnings for @${a.targetProfile.username}`,
+            `${L.outliersTotal} outliers from ${L.creatorsTotal || ''} creators, ${L.watched} videos watched, compared with ${L.normalsTotal} normal Reels of the same creators (judged from caption, length and audio). Made ${new Date(L.at).toLocaleDateString('en-IN')}.`,
+            L.summary ? `Biggest learning: ${L.summary}` : '',
+          ].filter(Boolean),
+          columns: [
+            { header: 'Pattern', key: 'name', width: 30, wrap: true },
+            { header: 'Strength', key: 'strength', width: 18, wrap: true },
+            { header: 'Winning Element', key: 'win', width: 10 },
+            { header: 'Outliers With It', key: 'n', width: 10, num: '0' },
+            { header: 'Of Outliers', key: 'total', width: 10, num: '0' },
+            { header: 'Creators', key: 'c', width: 10, num: '0' },
+            { header: 'Creator Names', key: 'cn', width: 26, wrap: true },
+            { header: 'Normal Reels With It', key: 'nn', width: 11, num: '0' },
+            { header: 'Of Normal Reels', key: 'nt', width: 10, num: '0' },
+            { header: 'Posted in Last 90 Days', key: 'recent', width: 11, num: '0' },
+            { header: 'What These Reels Do', key: 'what', width: 40, wrap: true },
+            { header: 'Why It Works', key: 'why', width: 40, wrap: true },
+            { header: 'How Your Client Can Use It', key: 'fit', width: 40, wrap: true },
+          ],
+          rows: sp.map(({ p, i, st }) => ({
+            name: p.name, strength: st.label, win: wins.has(i) ? 'Yes' : '', n: p.outlier_ids.length, total: L.outliersTotal,
+            c: p.creators.length, cn: p.creators.map((u) => '@' + u).join(', '), nn: L.normalsTotal ? p.normal_ids.length : '',
+            nt: L.normalsTotal || '', recent: p.recent, what: p.what, why: p.why, fit: p.client_fit,
+          })),
+        });
+        const reelRows = [];
+        sp.forEach(({ p }) => p.outlier_ids.forEach((id) => {
+          const o = byId.get(id) || allRaw.get(id) || {};
+          const x = a.xrays?.[id]?.status === 'ready' ? a.xrays[id] : {};
+          reelRows.push({
+            pattern: p.name, creator: o.username ? '@' + o.username : '', link: o.postUrl || '', linkText: 'Open Reel',
+            score: Number(o.outlierScore) || '', views: o.plays || '',
+            date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '',
+            vtype: x.video_type || '', hook: x.visual_hook_0_3s || firstLine(o.caption), why: x.why_it_outperformed || '',
+          });
+        }));
+        extra.push({
+          sheetName: 'Pattern Reels',
+          titleLines: [`Reference Reels for each pattern (@${a.targetProfile.username})`],
+          columns: [
+            { header: 'Pattern', key: 'pattern', width: 30, wrap: true },
+            { header: 'Creator', key: 'creator', width: 22 },
+            { header: 'Reel Link', key: 'link', width: 13, link: true },
+            { header: 'Outlier Score (x)', key: 'score', width: 11, num: '0.0"x"' },
+            { header: 'Views', key: 'views', width: 12, num: '#,##0' },
+            { header: 'Posted On', key: 'date', width: 12 },
+            { header: 'Video Type', key: 'vtype', width: 18, wrap: true },
+            { header: 'First 3 Seconds / Caption', key: 'hook', width: 40, wrap: true },
+            { header: 'Why It Worked', key: 'why', width: 40, wrap: true },
+          ],
+          rows: reelRows,
+        });
+      }
       try {
         await downloadXlsx(
           `${a.targetProfile.username} - Reference Links.xlsx`,
@@ -6150,10 +6608,17 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
             { header: 'Effort', key: 'effort', width: 26, wrap: true },
             { header: 'Why It Worked', key: 'why', width: 40, wrap: true },
             { header: 'How the Client Can Copy It', key: 'copy', width: 40, wrap: true },
+            { header: 'Video Type', key: 'vtype', width: 18, wrap: true },
+            { header: 'Topic', key: 'topic', width: 20, wrap: true },
+            { header: 'Feeling', key: 'emotion', width: 12 },
+            { header: 'Learning', key: 'learning', width: 36, wrap: true },
+            { header: 'Instagram Audio', key: 'igaudio', width: 24, wrap: true },
+            { header: 'Patterns', key: 'patterns', width: 30, wrap: true },
           ],
           rows,
+          extra,
         );
-        showToast(`Reference Links Excel downloaded (${rows.length} Reels).`);
+        showToast(`Reference Links Excel downloaded (${rows.length} Reels${extra.length ? ', with Learnings' : ''}).`);
       } catch (e) {
         showToast(e.message || 'Excel download failed.', 'error');
       }
@@ -6444,11 +6909,16 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       lucide.createIcons();
     }
 
-    function openSavedAudit(id) {
+    async function openSavedAudit(id) {
       const found = savedAudits.find((a) => a.id === id);
       if (!found) return;
       revokeAllVideoUrls();
+      videoLoadTried.clear();
+      openOutlierCards.clear();
+      learnFilter = '';
       currentAudit = JSON.parse(JSON.stringify(found));
+      // Every scanned Reel comes back from browser storage (old audits made before this only have their top outliers)
+      await loadSavedReels(currentAudit);
       switchMainTab('workspace');
       document.getElementById('start-screen').classList.add('hidden');
       document.getElementById('audit-workspace').classList.remove('hidden');
@@ -6460,6 +6930,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
     }
 
     function deleteSavedAudit(id) {
+      deleteSavedAuditStorage(id);
       savedAudits = savedAudits.filter((a) => a.id !== id);
       saveAuditsSafely();
       showToast('Audit deleted.');
