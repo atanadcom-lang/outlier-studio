@@ -1116,10 +1116,11 @@
         <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-indigo-900">Gemini requests today</span>
-            <span id="gemini-usage-count" class="text-sm font-extrabold text-indigo-900">0 of ~20</span>
+            <span id="gemini-usage-count" class="text-sm font-extrabold text-indigo-900">0 sent</span>
           </div>
-          <div class="h-1.5 bg-white rounded-full overflow-hidden border border-indigo-200"><div id="gemini-usage-bar" class="h-full bg-indigo-500" style="width:0%"></div></div>
+          <div id="gemini-usage-bar" class="hidden"></div>
           <div id="gemini-usage-note" class="text-[11px] text-slate-600"></div>
+          <a href="https://aistudio.google.com/usage" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-indigo-700 hover:underline">See Google's real usage and limits (AI Studio) &rarr;</a>
         </div>
       </div>
 
@@ -2184,15 +2185,27 @@
     function renderGeminiUsage() {
       const el = document.getElementById('gemini-usage-count');
       if (!el) return;
-      const FREE = 20;
-      const u = settings.geminiUsage && settings.geminiUsage.day === geminiDayKey() ? settings.geminiUsage : { count: 0 };
-      el.textContent = `${u.count} of ~${FREE} used`;
-      el.className = `text-sm font-extrabold ${u.count >= FREE ? 'text-rose-700' : 'text-indigo-900'}`;
-      document.getElementById('gemini-usage-bar').style.width = `${Math.min(100, (u.count / FREE) * 100).toFixed(0)}%`;
-      const left = Math.max(0, FREE - u.count);
-      document.getElementById('gemini-usage-note').textContent = u.count >= FREE
-        ? 'Free daily limit probably reached. It resets around 1:30 PM IST. A paid Gemini key has no such limit.'
-        : `About ${left} free requests left today (1 video = 1 request). Resets around 1:30 PM IST. Counted by this app on this browser.`;
+      const u = settings.geminiUsage && settings.geminiUsage.day === geminiDayKey() ? settings.geminiUsage : { count: 0, refused: 0, busy: 0 };
+      const refused = Number(u.refused || 0);
+      const busy = Number(u.busy || 0);
+      el.textContent = `${u.count} sent${refused ? ` • ${refused} refused (limit)` : ''}${busy ? ` • ${busy} Google busy` : ''}`;
+      el.className = `text-sm font-extrabold ${refused ? 'text-rose-700' : 'text-indigo-900'}`;
+      const lastLimit = u.lastLimit ? ` Last limit message: "${u.lastLimit}"` : '';
+      document.getElementById('gemini-usage-note').textContent = refused
+        ? `Google refused ${refused} request${refused === 1 ? '' : 's'} today because of the free-key limit (too many per minute or per day). Wait a minute and try again; the daily limit resets around 1:30 PM IST.${lastLimit}`
+        : 'Requests this app sent today from this browser (1 video = 1 request; retries count too). Google\'s real limit depends on the model: see the AI Studio link below.';
+    }
+
+    // Google said no: 429 = free-key limit, 503 = Google busy (not your limit)
+    function countGeminiRefusal(status, msg) {
+      const day = geminiDayKey();
+      const u = settings.geminiUsage && settings.geminiUsage.day === day ? settings.geminiUsage : { day, count: 0 };
+      if (status === 429) { u.refused = Number(u.refused || 0) + 1; u.lastLimit = String(msg || '').slice(0, 90); }
+      else if (status === 503) u.busy = Number(u.busy || 0) + 1;
+      else return;
+      settings.geminiUsage = u;
+      saveSettings();
+      renderGeminiUsage();
     }
 
     // ---------------------------------------------------------
@@ -2642,6 +2655,7 @@
             if (resp.status === 429) msg = perDay
               ? 'Gemini free daily limit reached (resets around 1:30 PM IST).'
               : 'Gemini rate limit reached (too many requests per minute).';
+            countGeminiRefusal(resp.status, msg);
             const httpErr = new Error(msg);
             httpErr.status = resp.status;
             httpErr.noRetry = perDay || (resp.status >= 400 && resp.status < 500 && resp.status !== 429);
