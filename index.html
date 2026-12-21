@@ -855,7 +855,8 @@
     <section id="view-setup" class="hidden max-w-4xl mx-auto space-y-6 animate-fade-in">
       <div>
         <h1 class="text-2xl font-extrabold text-slate-900">Setup</h1>
-        <p class="text-sm text-slate-600">Connect your Apify token once to run live Instagram scans and automatic cloud MP4 fetching. Everything stays in your browser.</p>
+        <p class="text-sm text-slate-600">Connect your Apify token once to run live Instagram scans and automatic cloud MP4 fetching. On the website, keys are saved to your login and load on any browser.</p>
+        <button type="button" onclick="vaultLogout()" class="mt-2 text-xs font-semibold text-slate-500 hover:text-rose-600 underline">Log out</button>
       </div>
 
       <!-- 1. Apify Token & Live Limits Card -->
@@ -1296,7 +1297,127 @@
       renderSavedAudits();
       lucide.createIcons();
       refreshApifyBalance(true);
+      vaultBoot();
     });
+
+    // ---------------------------------------------------------
+    // LOGIN + KEY VAULT (website only): keys live in a Cloudflare Worker behind an ID/password
+    // ---------------------------------------------------------
+    const VAULT_URL = 'https://outlier-login.atanad-com.workers.dev';
+    const VAULT_SESSION = 'outlier_vault_session';
+    const vaultOn = location.protocol === 'https:' || location.hostname === '127.0.0.1';
+    let vaultSynced = { apifyToken: null, geminiKey: null };
+    let vaultPushTimer = null;
+
+    function vaultToken() {
+      try {
+        const s = JSON.parse(localStorage.getItem(VAULT_SESSION) || 'null');
+        if (s && s.token && s.exp > Date.now()) return s.token;
+      } catch (_) {}
+      return '';
+    }
+
+    async function vaultFetch(path, opts = {}) {
+      const r = await fetch(VAULT_URL + path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(vaultToken() ? { Authorization: 'Bearer ' + vaultToken() } : {}), ...(opts.headers || {}) },
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401 && path !== '/login') { localStorage.removeItem(VAULT_SESSION); showVaultLogin('Your login expired. Please log in again.'); }
+      if (!r.ok) throw new Error(data.error || `Login server error (${r.status})`);
+      return data;
+    }
+
+    function showVaultLogin(message = '') {
+      let el = document.getElementById('vault-login');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'vault-login';
+        el.className = 'fixed inset-0 z-[9999] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4';
+        el.innerHTML = `
+          <form onsubmit="event.preventDefault(); vaultLogin();" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Log in to Outlier Studio</h2>
+              <p class="text-xs text-slate-500 mt-1">Your Apify and Gemini keys load automatically after login.</p>
+            </div>
+            <input id="vault-id" type="text" autocomplete="username" placeholder="Login ID" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required>
+            <input id="vault-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required>
+            <p id="vault-msg" class="text-xs font-semibold text-rose-600 hidden"></p>
+            <button id="vault-btn" type="submit" class="w-full bg-slate-900 text-white rounded-lg py-2 text-sm font-semibold hover:bg-slate-800">Log in</button>
+          </form>`;
+        document.body.appendChild(el);
+      }
+      el.classList.remove('hidden');
+      const msg = document.getElementById('vault-msg');
+      msg.textContent = message;
+      msg.classList.toggle('hidden', !message);
+      setTimeout(() => document.getElementById('vault-id')?.focus(), 50);
+    }
+
+    async function vaultLogin() {
+      const btn = document.getElementById('vault-btn');
+      const msg = document.getElementById('vault-msg');
+      btn.disabled = true; btn.textContent = 'Logging in...';
+      msg.classList.add('hidden');
+      try {
+        const data = await vaultFetch('/login', { method: 'POST', body: JSON.stringify({ id: document.getElementById('vault-id').value, password: document.getElementById('vault-pass').value }) });
+        localStorage.setItem(VAULT_SESSION, JSON.stringify({ token: data.token, exp: Date.now() + (data.days || 30) * 86400000 }));
+        document.getElementById('vault-pass').value = '';
+        document.getElementById('vault-login').classList.add('hidden');
+        await vaultLoadKeys();
+      } catch (e) {
+        msg.textContent = e.message || 'Login failed.';
+        msg.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Log in';
+      }
+    }
+
+    function vaultLogout() {
+      localStorage.removeItem(VAULT_SESSION);
+      settings.apifyToken = ''; settings.apifyVerified = false;
+      settings.geminiKey = ''; settings.geminiVerified = false;
+      saveSettings();
+      location.reload();
+    }
+
+    async function vaultLoadKeys() {
+      try {
+        const keys = await vaultFetch('/settings');
+        vaultSynced = { apifyToken: keys.apifyToken || '', geminiKey: keys.geminiKey || '' };
+        const apifyEl = document.getElementById('setup-apify-token');
+        const geminiEl = document.getElementById('setup-gemini-key');
+        if (keys.apifyToken && keys.apifyToken !== settings.apifyToken) { apifyEl.value = keys.apifyToken; await saveAndTestApify(); }
+        if (keys.geminiKey && keys.geminiKey !== settings.geminiKey) { geminiEl.value = keys.geminiKey; await saveAndTestGemini(); }
+        // Keys typed in this browser before the first login get stored in the vault
+        vaultPushKeys();
+      } catch (e) {
+        console.warn('Vault load failed:', e);
+      }
+    }
+
+    // Send changed keys to the vault, so every browser gets them after login
+    function vaultPushKeys() {
+      if (!vaultOn || !vaultToken()) return;
+      clearTimeout(vaultPushTimer);
+      vaultPushTimer = setTimeout(async () => {
+        const body = {};
+        if (settings.apifyToken && settings.apifyToken !== vaultSynced.apifyToken) body.apifyToken = settings.apifyToken;
+        if (settings.geminiKey && settings.geminiKey !== vaultSynced.geminiKey) body.geminiKey = settings.geminiKey;
+        if (!Object.keys(body).length) return;
+        try {
+          await vaultFetch('/settings', { method: 'PUT', body: JSON.stringify(body) });
+          Object.assign(vaultSynced, body);
+          if (typeof showToast === 'function') showToast('Keys saved to your login. They will load on any browser.');
+        } catch (e) { console.warn('Vault save failed:', e); }
+      }, 800);
+    }
+
+    function vaultBoot() {
+      if (!vaultOn) return;
+      if (vaultToken()) vaultLoadKeys();
+      else showVaultLogin();
+    }
 
     function loadStorage() {
       try {
@@ -1332,6 +1453,7 @@
       try {
         localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
       } catch (e) {}
+      if (typeof vaultPushKeys === 'function') vaultPushKeys();
     }
 
     // Never save raw video blobs, base64, or huge 400-post raw arrays into localStorage
