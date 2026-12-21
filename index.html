@@ -2625,9 +2625,17 @@
       });
 
       if (!startResp.ok) {
-        if (startResp.status === 401) throw new Error('Invalid Apify token. Check Setup.');
-        if (startResp.status === 402) throw new Error('Apify monthly credit limit reached.');
-        throw new Error(`Could not start Apify actor ${actorId} (HTTP ${startResp.status}).`);
+        // Apify's own reason, word for word (e.g. token without permission, account not verified)
+        let apifyMsg = '';
+        try {
+          const ej = await startResp.json();
+          apifyMsg = String(ej?.error?.message || ej?.error?.type || '').slice(0, 300);
+        } catch (_) {}
+        const said = apifyMsg ? ` Apify says: "${apifyMsg}"` : '';
+        if (startResp.status === 401) throw new Error(`Invalid Apify token. Check Setup.${said}`);
+        if (startResp.status === 402) throw new Error(`Apify credit limit reached.${said}`);
+        if (startResp.status === 403) throw new Error(`Apify refused to start ${actorId} (HTTP 403).${said} Usually the API token was made with limited permissions, or the Apify account still needs email verification. Check Apify Console → Settings → API & Integrations.`);
+        throw new Error(`Could not start Apify actor ${actorId} (HTTP ${startResp.status}).${said}`);
       }
 
       const startJson = await startResp.json();
