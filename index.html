@@ -543,11 +543,12 @@
             <!-- Automatic Peer Search Report -->
             <div id="s1-discovery-report" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
 
-            <!-- Niche hashtags used to find competitors -->
+            <!-- Client DNA used to find and score competitors -->
             <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
-              <div class="text-xs font-bold text-slate-900">Niche hashtags used to find competitors</div>
-              <div class="text-[11px] text-slate-500">Taken from the client's own posts. Apify finds creators posting Reels under these, and Gemini checks each one is in the same niche. Edit them (comma separated), then click "Find more similar profiles".</div>
-              <input id="s1-niche-tags" type="text" onchange="saveNicheTagsFromStep1()" placeholder="e.g. neetpg, mbbslife, medicalstudent"
+              <div class="text-xs font-bold text-slate-900">Client DNA (used to find and score competitors)</div>
+              <div class="text-[11px] text-slate-500">Gemini reads the client's bio and last 12 posts. Every competitor gets a score out of 100 against this. Fix the sub-niche if it is wrong, then click "Find more similar profiles".</div>
+              <div id="s1-seed-dna" class="text-[11px] text-slate-700 space-y-0.5"></div>
+              <input id="s1-dna-niche" type="text" onchange="saveSeedDnaFromStep1()" placeholder="Exact sub-niche, e.g. dermatologist explaining skincare myths in Hinglish"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none text-xs text-slate-900" />
             </div>
 
@@ -2596,7 +2597,8 @@
     // ---------------------------------------------------------
     // 7. GEMINI MULTIMODAL API HELPERS (SAFE FILEREADER BASE64)
     // ---------------------------------------------------------
-    async function callGeminiAPI(parts, retries = 3) {
+    // opts.googleSearch: Gemini searches Google (grounding); returns { data, titles, links } instead of plain JSON
+    async function callGeminiAPI(parts, retries = 3, opts = {}) {
       const apiKey = settings.geminiKey;
       if (!apiKey) {
         const missing = new Error('Gemini API key is missing. Add it in Setup under Gemini AI Connection.');
@@ -2606,12 +2608,9 @@
       const model = settings.geminiModel || 'gemini-flash-latest';
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
-      const payload = {
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-        },
-      };
+      const payload = opts.googleSearch
+        ? { contents: [{ role: 'user', parts }], tools: [{ google_search: {} }] }
+        : { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } };
 
       for (let attempt = 0; attempt < retries; attempt++) {
         try {
@@ -2645,6 +2644,14 @@
             throw httpErr;
           }
           const result = await resp.json();
+          if (opts.googleSearch) {
+            const cand = result?.candidates?.[0] || {};
+            const text = (cand.content?.parts || []).map((p) => p.text || '').join('\n');
+            const chunks = cand.groundingMetadata?.groundingChunks || [];
+            let data = {};
+            try { data = safeParseJSON(text) || {}; } catch (_) {}
+            return { data, text, titles: chunks.map((c) => c.web?.title || ''), links: chunks.map((c) => c.web?.uri || '') };
+          }
           const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           return safeParseJSON(text);
         } catch (err) {
@@ -3022,7 +3029,7 @@ Return ONLY valid JSON with these exact keys:
 
         // Not enough peers: read Instagram's similar accounts of your picks (and the client), then simple rules
         if (currentAudit.peers.length < desiredPeers) {
-          openScanConsole(`Finding competitors for @${handle}...`, 'Similar accounts + niche hashtags + Gemini check', 120 + 20 * manualPeers.length);
+          openScanConsole(`Finding competitors for @${handle}...`, 'Client DNA + Instagram suggested + Google bio search + Gemini score', 150 + 20 * manualPeers.length);
           currentAudit.inDiscovery = true;
           try {
             await discoverPeersAutomatically((label) => {
@@ -3264,8 +3271,7 @@ Return JSON:
         listEl.innerHTML = view.map(({ p, idx }) => peerCardHtml(p, idx, canSwap)).join('');
       }
 
-      const tagsEl = document.getElementById('s1-niche-tags');
-      if (tagsEl && document.activeElement !== tagsEl) tagsEl.value = nicheTagsFor(currentAudit).join(', ');
+      renderSeedDna();
 
       const countEl = document.getElementById('s1-pool-count');
       if (countEl) countEl.textContent = pool.length ? `${spares.length} more matches ready for Swap.` : '';
@@ -3283,14 +3289,20 @@ Return JSON:
       ].filter(Boolean).join(' &bull; ');
       // Where this profile was found (each route is real Instagram data, never AI guesses)
       const found = [];
-      if ((p.foundUnder || []).length) found.push(`Instagram lists it as similar to ${p.foundUnder.slice(0, 3).map((h) => '@' + escapeHtml(h)).join(', ')}`);
+      if ((p.foundUnder || []).length) found.push(`Instagram suggests it next to ${p.foundUnder.slice(0, 3).map((h) => '@' + escapeHtml(h)).join(', ')}`);
       if ((p.tags || []).length) found.push(`Posts Reels under ${p.tags.slice(0, 3).map((x) => '#' + escapeHtml(x)).join(', ')}`);
+      if (p.google) found.push('Found by Google bio search');
       if (p.collab) found.push('Has collaborated with the client');
       const why = mine ? 'Added by you' : (found.join(' &bull; ') || 'Similar profile');
       const kinds = p.kinds || ((p.foundUnder || []).length ? 1 : 0) + ((p.tags || []).length ? 1 : 0) + (p.collab ? 1 : 0);
       const pill = (cls, label) => `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${label}</span>`;
+      const sc = p.aiScore;
       const chip = mine
         ? pill('bg-sky-50 border-sky-200 text-sky-700', 'Your pick')
+        : sc
+          ? pill(sc.total >= 85 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-lime-50 border-lime-200 text-lime-800', `Match ${sc.total}/100`)
+            + `<span class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format} &bull; Size ${sc.size}</span>`
+            + ((p.overlap || 0) >= 2 ? pill('bg-indigo-50 border-indigo-200 text-indigo-700', `Suggested by ${p.overlap} seeds`) : '')
         : (p.aiMatch === 'yes' && (kinds >= 2 || p.overlap >= 2)) || (!p.aiMatch && (kinds >= 2 || p.overlap >= 2))
           ? pill('bg-emerald-50 border-emerald-200 text-emerald-700', 'Strong match')
           : p.aiMatch === 'yes'
@@ -3300,7 +3312,7 @@ Return JSON:
               : pill('bg-slate-100 border-slate-200 text-slate-700', 'Similar');
       return `
         <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
-          <div class="flex items-center gap-1.5">${chip}</div>
+          <div class="flex flex-wrap items-center gap-1.5">${chip}</div>
           <div class="text-sm">
             <a href="https://www.instagram.com/${encodeURIComponent(p.username)}/" target="_blank" rel="noopener noreferrer" class="font-bold text-slate-900 hover:text-indigo-700 hover:underline" title="Open on Instagram">@${escapeHtml(p.username)}</a>
             ${stats ? `<span class="text-[11px] text-slate-500"> &bull; ${stats}</span>` : ''}
@@ -3560,202 +3572,385 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         recentReels: c.recentReels, activePass: c.activePass, reason: c.reason,
         tags: c.tags || [], collab: Boolean(c.collab), kinds: c.kinds || 0,
         aiMatch: c.aiMatch || '', aiReason: c.aiReason || '',
+        aiScore: c.aiScore || null, google: Boolean(c.google),
       };
     }
 
-    // Finds competitors through 3 routes, then rules, then Gemini's niche check:
-    //   1. Instagram's similar-accounts lists (client, your picks, and "More like this" profiles)
-    //   2. Creators posting Reels under the client's niche hashtags (works with no similar profiles)
-    //   3. Accounts the client collaborated with or tagged
-    async function discoverPeersAutomatically(onStage = () => {}, opts = {}) {
-      const a = currentAudit;
+    // ---------------------------------------------------------
+    // COMPETITOR FINDING v3 (audience overlap + AI judge, no hashtags)
+    //   1. Client DNA: Gemini reads bio + last 12 posts -> sub-niche, language, region, format, follower band
+    //   2. Candidates: Instagram's own "suggested" list for the client (and your picks), via a related-profiles actor
+    //      If fewer than 15 survive, Gemini searches Google for Instagram bios (every handle is then opened on Apify,
+    //      so an invented handle can never pass). Client collabs are added too.
+    //   3. Cheap rules first: private, meme / shop / news pages, inactive 60 days, size outside the band, other country
+    //   4. Gemini scores each one out of 100 (niche, language+region, format, size: 25 each); only 75+ are kept
+    //   5. You approve before any Reels are scanned
+    // ---------------------------------------------------------
+    const RELATED_ACTOR = 'automation_craft~instagram-related-profiles-scraper';
+    const RELATED_RATES = { start: 0.01, row: 0.00089 };
+    const FALLBACK_BELOW = 15;   // fewer good candidates than this -> Google bio search
+    const SCORE_KEEP = 75;       // Gemini score needed to be kept
+    const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
+    const SCORE_BATCH = 30;      // profiles per Gemini scoring call
+
+    function dnaBand(followers) {
+      const f = Number(followers || 0);
+      return { min: Math.max(1000, Math.round(f * 0.3)), max: Math.max(20000, Math.round(f * 5)) };
+    }
+
+    async function buildSeedDna(a, force = false) {
+      if (a.seedDna && !force) return a.seedDna;
       const t = a.targetProfile;
-      const extend = Boolean(opts.extend && a.peerDiscovery);
-      const focus = opts.focus || '';
-      const country = String(settings.peerCountry ?? 'India').trim();
-      const wantIndia = /india/i.test(country);
-      const blocked = new Set(settings.peerBlocklist?.[t.username] || []);
-      if (!extend || !a.peerPool) {
-        a.peerDiscovery = { checked: 0, costUsd: 0, reasons: {}, seeds: [], lists: {}, opened: [] };
-        a.peerPool = [];
-      }
-      const r = a.peerDiscovery;
-      r.lists = r.lists || {};
-      r.opened = r.opened || [];
-      r.tagsSearched = r.tagsSearched || [];
-      r.tagHits = r.tagHits || {};
-      r.hopSeeds = r.hopSeeds || [];
-      r.range = peerFollowerRange(t.followersCount);
-      r.note = '';
-      const pool = a.peerPool;
-      a.costPhase = 'peers';
-      const count = (k) => { r.reasons[k] = (r.reasons[k] || 0) + 1; };
-      const profiles = (handles) => runApifyAsync('apify~instagram-profile-scraper', { usernames: handles }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS)
-        .then((items) => { r.costUsd += (items?.length || 0) * DISCOVERY_RATES.profile; return items || []; });
+      const prev = a.seedDna || {};
+      const base = {
+        sub_niche: prev.manualNiche || a.clientBrief?.niche || t.businessCategoryName || '',
+        language: '', region: String(settings.peerCountry || 'India'), format: '', audience: '',
+        queries: [], band: dnaBand(t.followersCount), source: 'basic', manualNiche: prev.manualNiche || '',
+      };
+      if (!settings.geminiKey) return (a.seedDna = base);
+      const captions = (a.targetLatestPosts || []).slice(0, 12)
+        .map((p) => String(p.caption || '').replace(/\s+/g, ' ').slice(0, 220)).filter(Boolean);
+      const prompt = `You profile an Instagram creator so we can find their real competitors (peers with the same audience and video style).
 
-      // Route 1: similar-accounts lists (the client's list is already known from the first read)
-      if (!r.lists[t.username] && (a.targetRelated || []).length) r.lists[t.username] = a.targetRelated.slice(0, 40);
-      if (focus && !r.lists[focus]) {
-        const pc = pool.find((c) => c.username === focus);
-        if (pc?.related?.length) r.lists[focus] = pc.related.slice(0, 40);
-        else {
-          onStage(`Reading Instagram's similar accounts for @${focus}`);
-          const p = (await profiles([focus]))[0];
-          r.lists[focus] = p ? relatedOf(p).slice(0, 40) : [];
-        }
-      }
-      const seeds = a.peers.filter((p) => p.source === 'manual').map((p) => p.username).filter((u) => !r.lists[u]);
-      if (seeds.length) {
-        onStage(`Reading Instagram's similar accounts for ${seeds.map((s) => '@' + s).join(', ')}`);
-        const items = await profiles(seeds);
-        for (const s of seeds) {
-          const p = items.find((x) => String(x?.username || '').toLowerCase() === s);
-          r.lists[s] = p ? relatedOf(p).slice(0, 40) : [];
-          const peer = a.peers.find((x) => x.username === s);
-          if (peer && p) {
-            peer.followers = Number(p.followersCount || peer.followers || 0);
-            peer.bio = p.biography || '';
-            Object.assign(peer, profileStats(p));
-          }
-          if (!p) r.missingSeeds = [...new Set([...(r.missingSeeds || []), s])];
-        }
-      }
-      r.seeds = Object.keys(r.lists);
+ACCOUNT: @${t.username}, name "${t.fullName || ''}", ${t.followersCount} followers, category "${t.businessCategoryName || 'unknown'}"
+BIO: ${t.biography || 'n/a'}
+LAST POSTS (captions):
+${captions.map((c, i) => `${i + 1}. ${c}`).join('\n') || 'none'}
+${briefForPrompt(1200)}
+${base.manualNiche ? `THE TEAM SAYS THE EXACT SUB-NICHE IS: ${base.manualNiche}` : ''}
 
-      // Route 2: niche hashtags -> creators posting Reels under them
-      const searchTags = async (n) => {
-        const list = nicheTagsFor(a).filter((x) => !r.tagsSearched.includes(x)).slice(0, n);
-        if (!list.length) return false;
-        onStage(`Searching Reels under ${list.map((x) => '#' + x).join(', ')}`);
-        r.tagsSearched.push(...list);
+Rules: use only facts in the data. Be specific, never generic ("preventive cardiology educator", not "doctor").
+Return JSON:
+{
+  "sub_niche": "exact sub-niche in 3 to 8 words",
+  "language": "e.g. Hinglish, Hindi, English, Tamil",
+  "region": "country, plus city or state if visible, e.g. India / Jaipur",
+  "content_format": "how their Reels are made, e.g. solo talking-head myth busting, day-in-life vlogs",
+  "audience": "who watches, in under 12 words",
+  "bio_keywords": ["4 to 6 words a peer would put in their Instagram bio, e.g. MBBS, dermatologist, skincare"],
+  "google_queries": ["4 to 5 Google queries that find peers' Instagram bios. Each must start with site:instagram.com and combine role + niche + city or language in quotes, e.g. site:instagram.com \\"MBBS\\" \\"Jaipur\\" skincare"]
+}`;
+      try {
+        const d = await callGeminiAPI([{ text: prompt }]);
+        const s = (x, n) => String(x || '').slice(0, n);
+        a.seedDna = {
+          ...base,
+          sub_niche: base.manualNiche || s(d.sub_niche, 80) || base.sub_niche,
+          language: s(d.language, 30), region: s(d.region, 60) || base.region,
+          format: s(d.content_format, 100), audience: s(d.audience, 100),
+          keywords: (Array.isArray(d.bio_keywords) ? d.bio_keywords : []).map((x) => s(x, 30)).filter(Boolean).slice(0, 6),
+          queries: (Array.isArray(d.google_queries) ? d.google_queries : []).map((x) => s(x, 160)).filter((q) => /instagram/i.test(q)).slice(0, 5),
+          source: 'ai',
+        };
+      } catch (e) {
+        if (e.message === 'CANCELLED') throw e;
+        a.seedDna = { ...base, error: e.message };
+      }
+      return a.seedDna;
+    }
+
+    function renderSeedDna() {
+      const box = document.getElementById('s1-seed-dna');
+      const inp = document.getElementById('s1-dna-niche');
+      if (!box) return;
+      const d = currentAudit?.seedDna;
+      if (!d) {
+        box.innerHTML = '<div class="text-slate-500">Not read yet. It is made on the next search.</div>';
+      } else {
+        const row = (k, v) => (v ? `<div><strong class="text-slate-900">${k}:</strong> ${escapeHtml(v)}</div>` : '');
+        box.innerHTML = [
+          row('Sub-niche', d.sub_niche),
+          row('Language / region', [d.language, d.region].filter(Boolean).join(' / ')),
+          row('Video format', d.format),
+          row('Audience', d.audience),
+          row('Follower band', `${formatNumber(d.band?.min || 0)} to ${formatNumber(d.band?.max || 0)}`),
+          d.error ? `<div class="text-amber-700">Gemini could not read the DNA: ${escapeHtml(d.error)}</div>` : '',
+        ].join('');
+      }
+      if (inp && document.activeElement !== inp) inp.value = d?.manualNiche || '';
+    }
+
+    function saveSeedDnaFromStep1() {
+      if (!currentAudit) return;
+      const v = document.getElementById('s1-dna-niche').value.trim().slice(0, 120);
+      currentAudit.seedDna = { ...(currentAudit.seedDna || {}), manualNiche: v, sub_niche: v || currentAudit.seedDna?.sub_niche || '' };
+      currentAudit.seedDnaStale = true; // re-read with this sub-niche on the next search
+      upsertCurrentAudit();
+      renderSeedDna();
+      showToast(v ? 'Sub-niche saved. Click "Find more similar profiles" to search with it.' : 'Sub-niche cleared. Gemini will decide it again.');
+    }
+
+    // One shape for rows from the related-profiles actor and the profile scraper
+    function normalizePeerRow(x, from) {
+      const u = String(x?.username || '').toLowerCase();
+      const posts = (Array.isArray(x?.latestPosts) && x.latestPosts.length ? x.latestPosts : (x?.recentPosts || [])).map((p) => ({
+        caption: p.caption || p.text || '',
+        timestamp: p.timestamp || p.takenAt || p.date || p.postedAt || p.createdAt || null,
+        type: p.type || p.productType || (p.isReel || p.isVideo ? 'Video' : ''),
+        videoPlayCount: p.videoPlayCount ?? p.videoViewCount ?? p.playCount ?? 0,
+      }));
+      const times = posts.map((p) => (p.timestamp ? new Date(p.timestamp).getTime() : 0)).filter(Boolean);
+      const last = x?.lastPostAt ? new Date(x.lastPostAt).getTime() : (times.length ? Math.max(...times) : 0);
+      return {
+        username: u, from,
+        fullName: x?.fullName || '',
+        followers: Number(x?.followerCount ?? x?.followersCount ?? 0),
+        postsCount: x?.postsCount ?? null,
+        bio: String(x?.biography || ''),
+        category: x?.category || x?.businessCategoryName || '',
+        private: Boolean(x?.isPrivate || x?.private),
+        posts, lastPostAt: last,
+        seeds: [...new Set([x?.seedUsername, ...((x?.suggestedBySeeds || []).map((s) => s?.seedUsername))].filter(Boolean).map((s) => String(s).toLowerCase()))],
+        listRank: Number(x?.relatedRank || 99),
+        overlap: Number(x?.seedOverlap || 0),
+      };
+    }
+
+    function hardFilterPeer(p, band, wantIndia) {
+      if (!p || !p.username) return 'not_found';
+      if (p.private) return 'private';
+      if (p.followers < band.min) return 'too_small';
+      if (p.followers > band.max) return 'too_big';
+      if (p.postsCount != null && Number(p.postsCount) < 15) return 'inactive';
+      if (p.lastPostAt && Date.now() - p.lastPostAt > 60 * 86400000) return 'inactive_reels';
+      const typed = p.posts.filter((x) => x.type);
+      if (typed.length >= 6 && !p.posts.some(isVideoPost)) return 'no_reels';
+      if (NOT_CREATOR_CATEGORY.test(p.category) || NOT_CREATOR_BIO.test(p.bio) || NOT_CREATOR_NAME.test(p.username)) return 'not_creator';
+      const text = `${p.bio} ${p.fullName} ${p.category}`;
+      if (wantIndia && !INDIA_HINT.test(text) && FOREIGN_HINT.test(text)) return 'not_country';
+      return 'ok';
+    }
+
+    // Gemini scores each profile out of 100. It only scores accounts given to it, so it can never add a handle.
+    async function scorePeersWithGemini(list, dna) {
+      if (!settings.geminiKey || !list.length) return null;
+      const t = currentAudit.targetProfile;
+      const out = {};
+      for (let i = 0; i < list.length; i += SCORE_BATCH) {
+        const rows = list.slice(i, i + SCORE_BATCH).map((p) => ({
+          username: p.username, followers: p.followers, category: p.category,
+          bio: p.bio.slice(0, 200),
+          recent_captions: p.posts.slice(0, 4).map((x) => String(x.caption || '').replace(/\s+/g, ' ').slice(0, 120)).filter(Boolean),
+        }));
+        const prompt = `You judge whether Instagram accounts are true peers (competitors) of a client creator.
+
+CLIENT: @${t.username}, ${t.followersCount} followers
+CLIENT DNA: sub-niche "${dna.sub_niche}"; language "${dna.language}"; region "${dna.region}"; video format "${dna.format}"; audience "${dna.audience}"; peer follower band ${dna.band.min} to ${dna.band.max}
+
+Score EACH account below from 0 to 25 on four things:
+- niche: does it solve the same viewer problem in the same sub-niche? (0 if a different niche, brand, shop, clinic page, meme, news or fan page)
+- language_region: same language and cultural region as the client? This is a hard gate: a different country or language scores 0 to 5.
+- format: could the client realistically recreate their video style?
+- size: is it a realistic benchmark? Inside the follower band scores high; far outside scores low.
+Judge only from the data given. Do not add any account that is not in the list.
+
+ACCOUNTS (JSON):
+${JSON.stringify(rows)}
+
+Return JSON: {"results":[{"username":"...","niche":0,"language_region":0,"format":0,"size":0,"reason":"max 14 words on why it matches or not"}]}`;
         try {
-          const items = await runApifyAsync('apify~instagram-hashtag-scraper',
-            { hashtags: list, resultsType: 'reels', resultsLimit: REELS_PER_TAG }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
-          r.costUsd += (items?.length || 0) * DISCOVERY_RATES.hashtagReel;
-          (items || []).forEach((it) => {
-            const u = String(it?.ownerUsername || it?.owner?.username || '').toLowerCase();
-            if (!/^[a-z0-9._]{2,30}$/.test(u)) return;
-            const own = (Array.isArray(it.hashtags) ? it.hashtags : []).map(cleanTag);
-            const fromUrl = cleanTag(String(it.inputUrl || '').match(/tags\/([^/?#]+)/)?.[1] || '');
-            const tag = list.find((x) => x === fromUrl) || list.find((x) => own.includes(x)) || '';
-            const hit = r.tagHits[u] || { tags: [], reels: 0 };
-            if (tag && !hit.tags.includes(tag)) hit.tags.push(tag);
-            hit.reels += 1;
-            r.tagHits[u] = hit;
+          const res = await callGeminiAPI([{ text: prompt }]);
+          (res?.results || []).forEach((x) => {
+            const u = String(x?.username || '').toLowerCase().replace(/^@/, '');
+            if (!rows.some((r) => r.username === u)) return;
+            const c = (v) => Math.max(0, Math.min(25, Math.round(Number(v) || 0)));
+            const s = { niche: c(x.niche), lang: c(x.language_region), format: c(x.format), size: c(x.size) };
+            out[u] = { ...s, total: s.niche + s.lang + s.format + s.size, reason: String(x.reason || '').slice(0, 140) };
           });
         } catch (e) {
           if (e.message === 'CANCELLED') throw e;
-          r.tagError = e.message;
+          currentAudit.peerDiscovery.aiError = e.message;
+          return Object.keys(out).length ? out : null;
         }
-        return true;
-      };
-      if (!extend && !focus) await searchTags(TAGS_FIRST);
-
-      // Route 3 + ranking: one tally over all routes
-      const taken = new Set([t.username, ...a.peers.map((p) => p.username)]);
-      const buildRanked = () => {
-        const tally = new Map();
-        const get = (h) => tally.get(h) || { under: [], tags: [], collab: false, best: 99 };
-        const skip = (h) => taken.has(h) || blocked.has(h) || r.opened.includes(h);
-        for (const [seed, list] of Object.entries(r.lists)) {
-          list.forEach((h, i) => {
-            if (skip(h)) return;
-            const e = get(h);
-            if (!e.under.includes(seed)) e.under.push(seed);
-            e.best = Math.min(e.best, i);
-            tally.set(h, e);
-          });
-        }
-        for (const [h, hit] of Object.entries(r.tagHits)) {
-          if (skip(h)) continue;
-          const e = get(h);
-          e.tags = hit.tags.slice();
-          e.tagReels = hit.reels;
-          e.best = Math.min(e.best, 30);
-          tally.set(h, e);
-        }
-        (a.targetCollabs || []).forEach((h, i) => {
-          if (skip(h)) return;
-          const e = get(h);
-          e.collab = true;
-          e.best = Math.min(e.best, i);
-          tally.set(h, e);
-        });
-        const score = (e) => e.under.length + (e.tags.length ? 1 : 0) + (e.tags.length >= 2 ? 0.5 : 0) + (e.collab ? 1 : 0)
-          + (focus && e.under.includes(focus) ? 5 : 0);
-        return [...tally.entries()]
-          .map(([h, e]) => [h, { ...e, score: score(e), hop: e.under.length > 0 && e.under.every((s) => r.hopSeeds.includes(s)) && !e.tags.length && !e.collab }])
-          .sort((x, y) => (y[1].score - x[1].score) || (x[1].best - y[1].best));
-      };
-      let ranked = buildRanked();
-
-      // Nothing new: search more hashtags, then take one step from the best matches
-      if (!ranked.length && extend && await searchTags(TAGS_MORE)) ranked = buildRanked();
-      if (!ranked.length && extend) {
-        const hopFrom = pool.filter((c) => (c.status === 'picked' || c.status === 'spare') && c.related?.length && !r.lists[c.username])
-          .sort((x, y) => y.rank - x.rank).slice(0, 3);
-        hopFrom.forEach((c) => { r.lists[c.username] = c.related.slice(0, 30); r.hopSeeds.push(c.username); });
-        r.seeds = Object.keys(r.lists);
-        ranked = buildRanked();
       }
-      if (!ranked.length) {
-        r.note = r.seeds.length || r.tagsSearched.length
-          ? 'No new profiles left. Add more niche hashtags or a similar profile above, then search again.'
-          : 'Nothing to search yet. Add 4 to 6 niche hashtags or 1 to 2 similar profiles above, then search again.';
+      return out;
+    }
+
+    // Google bio search through Gemini; returns handles only (each is opened on Apify before use)
+    async function googleBioSearch(dna) {
+      if (!settings.geminiKey) return { handles: [], error: 'No Gemini key' };
+      const queries = dna.queries?.length ? dna.queries
+        : [`site:instagram.com "${dna.sub_niche}" ${dna.region || 'India'}`];
+      const prompt = `Use Google Search to find public Instagram profiles of individual creators (real people, not brands, clinics or pages) who match this:
+sub-niche "${dna.sub_niche}", language "${dna.language}", region "${dna.region}", format "${dna.format}".
+Run these searches:
+${queries.map((q) => `- ${q}`).join('\n')}
+List only Instagram usernames you actually saw as instagram.com/<username> links or "@username" in the search results. Never guess or make up a username. Up to 25.
+Return JSON: {"usernames":["..."]}`;
+      try {
+        const res = await callGeminiAPI([{ text: prompt }], 2, { googleSearch: true });
+        const found = new Set();
+        const add = (u) => {
+          u = String(u || '').toLowerCase().replace(/^@/, '').replace(/\/$/, '');
+          if (/^[a-z0-9._]{2,30}$/.test(u) && !/^(p|reel|reels|explore|stories|accounts|tv)$/.test(u)) found.add(u);
+        };
+        (res.data?.usernames || []).forEach(add);
+        res.titles.forEach((ti) => (String(ti).match(/@([A-Za-z0-9._]{2,30})/g) || []).forEach(add));
+        `${res.text}`.replace(/instagram\.com\/([A-Za-z0-9._]{2,30})/g, (_, u) => add(u));
+        return { handles: [...found].slice(0, 30) };
+      } catch (e) {
+        if (e.message === 'CANCELLED') throw e;
+        return { handles: [], error: e.message };
+      }
+    }
+
+    async function discoverPeersAutomatically(onStage = () => {}, opts = {}) {
+      const a = currentAudit;
+      const t = a.targetProfile;
+      const extend = Boolean(opts.extend && a.peerDiscovery && a.peerDiscovery.v === 3);
+      const focus = opts.focus || '';
+      const wantIndia = /india/i.test(String(settings.peerCountry ?? 'India'));
+      const blocked = new Set(settings.peerBlocklist?.[t.username] || []);
+      if (!extend || !a.peerPool) {
+        a.peerDiscovery = { v: 3, checked: 0, costUsd: 0, reasons: {}, seeds: [], opened: [], googleSearched: false };
+        a.peerPool = [];
+      }
+      const r = a.peerDiscovery;
+      r.note = '';
+      const pool = a.peerPool;
+      a.costPhase = 'peers';
+      const count = (k, n = 1) => { r.reasons[k] = (r.reasons[k] || 0) + n; };
+      const taken = new Set([t.username, ...a.peers.map((p) => p.username), ...pool.map((c) => c.username)]);
+      const skip = (h) => taken.has(h) || blocked.has(h) || r.opened.includes(h);
+
+      // Step 1: Client DNA
+      onStage('Gemini is reading the client DNA (sub-niche, language, format, size)');
+      const dna = await buildSeedDna(a, Boolean(a.seedDnaStale));
+      a.seedDnaStale = false;
+      const band = dna.band || dnaBand(t.followersCount);
+      r.range = band;
+
+      // Step 2a: Instagram's suggested lists
+      const candidates = new Map(); // username -> normalized row (+ collab / google flags)
+      const keep = (p, extra = {}) => {
+        if (!p.username || skip(p.username)) return;
+        const old = candidates.get(p.username);
+        candidates.set(p.username, old ? { ...old, seeds: [...new Set([...old.seeds, ...p.seeds])], ...extra } : { ...p, ...extra });
+      };
+      const relatedRun = async (seeds, minSeedOverlap = 1, hop = false) => {
+        seeds = seeds.filter(Boolean);
+        if (!seeds.length) return 0;
+        onStage(`Reading Instagram's suggested accounts for ${seeds.slice(0, 3).map((s) => '@' + s).join(', ')}`);
+        r.seeds = [...new Set([...(r.seeds || []), ...seeds])];
+        try {
+          const items = await runApifyAsync(RELATED_ACTOR, {
+            usernames: seeds, maxRelatedPerAccount: 50, maxRelatedPerSeed: 50, expansionDepth: 1,
+            includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
+            minSeedOverlap, minFollowers: band.min, maxFollowers: band.max, activeWithinDays: 60,
+            excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 150,
+          }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS + 60000);
+          const rows = (items || []).filter((x) => x && x.username && !x.isSeed);
+          r.costUsd += RELATED_RATES.start + rows.length * RELATED_RATES.row;
+          rows.forEach((x) => keep(normalizePeerRow(x, hop ? 'hop' : 'similar')));
+          return rows.length;
+        } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+          r.relatedError = e.message;
+          return 0;
+        }
+      };
+
+      if (focus) {
+        await relatedRun([focus], 1, true);
+      } else if (!extend) {
+        const mine = a.peers.filter((p) => p.source === 'manual').map((p) => p.username);
+        await relatedRun([t.username, ...mine]);
+      } else {
+        // 2-hop: the best matches so far become seeds; accounts suggested next to 2+ of them come first
+        const winners = pool.filter((c) => (c.status === 'picked' || c.status === 'spare') && !(r.seeds || []).includes(c.username))
+          .sort((x, y) => y.rank - x.rank).slice(0, 3).map((c) => c.username);
+        if (winners.length >= 2) {
+          const n = await relatedRun(winners, 2, true);
+          if (!n) await relatedRun(winners, 1, true);
+        } else {
+          await relatedRun(winners, 1, true);
+        }
+      }
+
+      // Step 2b: Google bio search + collabs when Instagram gave too few
+      const passing = () => [...candidates.values()].filter((p) => hardFilterPeer(p, band, wantIndia) === 'ok').length;
+      const toOpen = [];
+      if (!focus) (a.targetCollabs || []).filter((h) => !skip(h) && !candidates.has(h)).slice(0, 6).forEach((h) => toOpen.push([h, 'collab']));
+      if (!focus && passing() < FALLBACK_BELOW && !r.googleSearched) {
+        onStage('Few suggested accounts, so Gemini is searching Google for Instagram bios');
+        r.googleSearched = true;
+        const g = await googleBioSearch(dna);
+        if (g.error) r.googleError = g.error;
+        r.googleFound = g.handles.length;
+        g.handles.filter((h) => !skip(h) && !candidates.has(h)).forEach((h) => toOpen.push([h, 'google']));
+      }
+      if (toOpen.length) {
+        onStage(`Opening ${toOpen.length} profiles from Google and collabs to check they are real`);
+        try {
+          const items = await runApifyAsync('apify~instagram-profile-scraper', { usernames: toOpen.map(([h]) => h) }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
+          r.costUsd += (items?.length || 0) * DISCOVERY_RATES.profile;
+          const byName = new Map((items || []).filter((x) => x && x.username).map((x) => [String(x.username).toLowerCase(), x]));
+          toOpen.forEach(([h, kind]) => {
+            const x = byName.get(h);
+            if (!x) { count('not_found'); r.opened.push(h); return; }
+            keep(normalizePeerRow(x, kind), kind === 'collab' ? { collab: true } : { google: true });
+          });
+        } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+          r.openError = e.message;
+        }
+      }
+
+      // Step 3: cheap rules
+      const passed = [];
+      for (const p of candidates.values()) {
+        r.opened.push(p.username);
+        r.checked += 1;
+        const v = hardFilterPeer(p, band, wantIndia);
+        if (v !== 'ok') { count(v); continue; }
+        passed.push(p);
+      }
+      if (!passed.length) {
+        r.note = candidates.size
+          ? 'Every profile found was removed by the rules. Add 1 to 2 similar profiles you know (+ Add @handle) and search again.'
+          : 'Instagram and Google gave no new profiles. Add 1 to 2 similar profiles you know (+ Add @handle), or fix the sub-niche, and search again.';
         fillPeerSlots();
         return r;
       }
 
-      // Open the top candidates in one Apify run, apply the rules, then Gemini's niche check
-      const batch = ranked.slice(0, extend ? CHECK_MORE : CHECK_FIRST);
-      onStage(`Checking ${batch.length} profiles (size, recent Reels, account type)`);
-      r.opened.push(...batch.map(([h]) => h));
+      // Step 4: Gemini score out of 100; only 75+ are kept
+      passed.sort((x, y) => (y.overlap + y.seeds.length + (y.collab ? 2 : 0)) - (x.overlap + x.seeds.length + (x.collab ? 2 : 0)) || x.listRank - y.listRank);
+      const toScore = passed.slice(0, 60);
+      if (settings.geminiKey) onStage(`Gemini is scoring ${toScore.length} profiles out of 100`);
+      const scores = await scorePeersWithGemini(toScore, dna);
+      r.aiChecked = (r.aiChecked || 0) + (scores ? Object.keys(scores).length : 0);
+
       try {
-        const items = await profiles(batch.map(([h]) => h));
-        const byName = new Map(items.filter((x) => x && x.username).map((x) => [String(x.username).toLowerCase(), x]));
-        r.checked += batch.length;
-        const passed = [];
-        for (const [h, e] of batch) {
-          const p = byName.get(h);
-          const verdict = judgePeerProfile(p, r.range, t.username, taken);
-          if (verdict !== 'ok') { count(verdict); continue; }
-          const st = profileStats(p);
-          if (!st.activePass) { count('inactive_reels'); continue; }
-          const text = `${p.biography || ''} ${p.fullName || ''} ${p.businessCategoryName || ''}`;
-          const india = INDIA_HINT.test(text);
-          if (wantIndia && !india && FOREIGN_HINT.test(text)) { count('not_country'); continue; }
-          passed.push({ h, e, p, st, india });
-        }
-
-        if (passed.length && settings.geminiKey) onStage(`Gemini is checking ${passed.length} profiles for the same niche`);
-        const ai = await nicheCheckWithGemini(passed, wantIndia);
-        r.aiChecked = (r.aiChecked || 0) + (ai ? passed.length : 0);
-
-        for (const { h, e, p, st, india } of passed) {
-          const v = ai?.[h];
-          if (v?.match === 'no') { count('not_niche'); continue; }
-          const f = Number(p.followersCount || 0);
-          const sizeFit = 1 - Math.min(1, Math.abs(Math.log10(Math.max(1, f) / Math.max(1, t.followersCount || f))) / 2);
-          const kinds = (e.under.length ? 1 : 0) + (e.tags.length ? 1 : 0) + (e.collab ? 1 : 0);
+        for (const p of toScore) {
+          const s = scores?.[p.username];
+          if (scores && !s) { count('not_scored'); continue; }
+          if (s && s.total < SCORE_KEEP) { count('low_score'); continue; }
+          const timesSuggested = Math.max(p.overlap, p.seeds.length);
           pool.push({
-            username: h,
-            followers: f,
-            bio: String(p.biography || '').slice(0, 160),
-            source: e.hop ? 'hop' : e.under.length ? 'similar' : e.tags.length ? 'hashtag' : 'collab',
-            overlap: e.under.length,
-            foundUnder: e.under.slice(),
-            tags: e.tags.slice(),
-            collab: e.collab,
-            kinds,
-            aiMatch: v?.match || '',
-            aiReason: v?.reason || '',
-            related: relatedOf(p),
-            ...st,
-            rank: Math.round(e.score * 100) + (v?.match === 'yes' ? 80 : 0) + (wantIndia && india ? 15 : 0)
-              + Math.round(sizeFit * 20) + Math.min(10, st.recentReels || 0) - Math.min(e.best, 40),
+            username: p.username,
+            followers: p.followers,
+            bio: p.bio.slice(0, 160),
+            source: p.collab ? 'collab' : p.google ? 'google' : p.from,
+            overlap: timesSuggested,
+            foundUnder: p.seeds.slice(0, 5),
+            tags: [],
+            collab: Boolean(p.collab),
+            google: Boolean(p.google),
+            kinds: (p.seeds.length ? 1 : 0) + (p.google ? 1 : 0) + (p.collab ? 1 : 0),
+            aiMatch: s ? 'yes' : '',
+            aiReason: s?.reason || '',
+            aiScore: s || null,
+            related: [],
+            recentReels: null,
+            activePass: true,
+            rank: (s ? s.total * 10 : 500) + timesSuggested * 15 + (p.collab ? 20 : 0) - Math.min(p.listRank, 50),
             status: 'spare',
           });
-          taken.add(h);
+          taken.add(p.username);
+        }
+        if (passed.length > toScore.length) count('not_scored', passed.length - toScore.length);
+        if (!pool.some((c) => c.status === 'spare') && !r.note) {
+          r.note = `No profile scored ${SCORE_KEEP}+ this time. Click "Find more similar profiles" again, add 1 to 2 similar profiles you know, or fix the sub-niche.`;
         }
       } finally {
         fillPeerSlots();
@@ -3770,6 +3965,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
       const spares = (a.peerPool || []).filter((c) => c.status === 'spare').sort((x, y) => y.rank - x.rank);
       for (const c of spares) {
         if (a.peers.length >= total) break;
+        if (a.peers.filter((p) => p.source !== 'manual').length >= AUTO_PICKS) break;
         c.status = 'picked';
         a.peers.push(peerFromCandidate(c));
       }
@@ -3784,22 +3980,24 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         box.classList.add('hidden');
         return;
       }
-      const names = { not_found: 'not found', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no recent Reels', not_creator: 'shop, brand, meme or news page', not_country: 'from another country', duplicate: 'duplicates', not_niche: 'different niche (Gemini)' };
+      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'from another country', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${SCORE_KEEP}/100 (Gemini)`, not_scored: 'not scored (Gemini limit)' };
       const removed = Object.entries(r.reasons || {}).filter(([, v]) => v).map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
       const passed = (currentAudit.peerPool || []).length;
       const routes = [
-        r.seeds?.length ? `${r.seeds.length} similar-account list${r.seeds.length === 1 ? '' : 's'}` : '',
-        r.tagsSearched?.length ? `${r.tagsSearched.length} hashtag${r.tagsSearched.length === 1 ? '' : 's'} (${r.tagsSearched.slice(0, 5).map((x) => '#' + x).join(', ')})` : '',
+        r.seeds?.length ? `Instagram's suggested list of ${r.seeds.slice(0, 4).map((s) => '@' + s).join(', ')}` : '',
+        r.googleSearched ? `Google bio search (${r.googleFound || 0} handles)` : '',
         (currentAudit.targetCollabs || []).length ? 'client collabs' : '',
       ].filter(Boolean).join(', ');
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
-          <div><strong class="text-slate-800">Checked ${r.checked} profiles found through ${escapeHtml(routes || 'no route yet')}. ${passed} passed${r.aiChecked ? ' the rules and Gemini\'s niche check' : ' the rules'}.</strong></div>
+          <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           <div>Apify cost ~₹${Math.round((r.costUsd || 0) * INR_RATE)}.</div>
           ${r.missingSeeds?.length ? `<div class="text-amber-700">Could not open ${r.missingSeeds.map((s) => '@' + escapeHtml(s)).join(', ')}: check the spelling.</div>` : ''}
-          ${r.tagError ? `<div class="text-amber-700">Hashtag search failed: ${escapeHtml(r.tagError)}</div>` : ''}
-          ${r.aiError ? `<div class="text-amber-700">Gemini niche check skipped: ${escapeHtml(r.aiError)}</div>` : ''}
+          ${r.relatedError ? `<div class="text-amber-700">Instagram suggested list failed: ${escapeHtml(r.relatedError)}</div>` : ''}
+          ${r.googleError ? `<div class="text-amber-700">Google bio search failed: ${escapeHtml(r.googleError)}</div>` : ''}
+          ${r.openError ? `<div class="text-amber-700">Could not open Google / collab profiles: ${escapeHtml(r.openError)}</div>` : ''}
+          ${r.aiError ? `<div class="text-amber-700">Gemini scoring stopped: ${escapeHtml(r.aiError)}</div>` : ''}
           ${r.note ? `<div class="text-amber-700">${escapeHtml(r.note)}</div>` : ''}
         </div>`;
       box.classList.remove('hidden');
@@ -3837,7 +4035,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         await discoverPeersAutomatically((label) => { setBtn(`${label}...`, true); lucide.createIcons(); }, { extend: true, focus: opts.focus });
         const added = (currentAudit.peerPool || []).length - before;
         if (added) showToast(`${added} more matching profiles found${opts.focus ? ` like @${opts.focus}` : ''}.`);
-        else if (!opts.silent) showToast('No new matches. Add more niche hashtags or a similar profile, then try again.', 'error');
+        else if (!opts.silent) showToast('No new 75+ matches. Add a similar profile you know or fix the sub-niche, then try again.', 'error');
       } catch (e) {
         if (e.message !== 'CANCELLED' && !opts.silent) showToast(`Search failed: ${e.message}`, 'error');
       } finally {
