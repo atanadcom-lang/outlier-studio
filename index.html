@@ -2515,7 +2515,7 @@
         const urls = bodyObj.directUrls || bodyObj.startUrls || [];
         costEntry = {
           actor: actorId, runId, usd: null, at: Date.now(),
-          phase: costPhaseFor(actorId),
+          phase: costPhaseFor(actorId), tag: currentAudit.costTag || '',
           requested: urls.length && bodyObj.resultsLimit ? urls.length * bodyObj.resultsLimit : null,
         };
         currentAudit.costLog.push(costEntry);
@@ -2541,6 +2541,8 @@
         if (!pollResp.ok) continue;
         const pollJson = await pollResp.json();
         status = pollJson.data?.status || status;
+        // Apify's own bill for this run (plan discounts included)
+        if (costEntry && typeof pollJson.data?.usageTotalUsd === 'number') costEntry.usd = pollJson.data.usageTotalUsd;
 
         // Fetch live item count from dataset info
         let itemCount = 0;
@@ -3881,7 +3883,24 @@ Return JSON: {"usernames":["..."]}`;
       }
     }
 
+    // Every Apify run of one search (and its "Find more") gets the same tag, so the report can show the real bill
     async function discoverPeersAutomatically(onStage = () => {}, opts = {}) {
+      const a = currentAudit;
+      const keepTag = Boolean(opts.extend && a.peerDiscovery && a.peerDiscovery.v === 3 && a.peerDiscovery.costTag);
+      const tag = keepTag ? a.peerDiscovery.costTag : `disc${Date.now()}`;
+      a.costTag = tag;
+      try {
+        const r = await discoverPeersInner(onStage, opts);
+        // Apify finishes counting a run's charges a little after it ends
+        setTimeout(() => { if (currentAudit === a) refreshAuditCosts(a); }, 20000);
+        return r;
+      } finally {
+        a.costTag = '';
+        if (a.peerDiscovery && !a.peerDiscovery.costTag) a.peerDiscovery.costTag = tag;
+      }
+    }
+
+    async function discoverPeersInner(onStage = () => {}, opts = {}) {
       const a = currentAudit;
       const t = a.targetProfile;
       const extend = Boolean(opts.extend && a.peerDiscovery && a.peerDiscovery.v === 3);
@@ -3889,7 +3908,7 @@ Return JSON: {"usernames":["..."]}`;
       const wantIndia = /india/i.test(String(settings.peerCountry ?? 'India'));
       const blocked = new Set(settings.peerBlocklist?.[t.username] || []);
       if (!extend || !a.peerPool) {
-        a.peerDiscovery = { v: 3, checked: 0, costUsd: 0, reasons: {}, seeds: [], opened: [], googleSearched: false };
+        a.peerDiscovery = { v: 3, checked: 0, costUsd: 0, costTag: a.costTag || '', reasons: {}, seeds: [], opened: [], googleSearched: false };
         a.peerPool = [];
       }
       const r = a.peerDiscovery;
@@ -4198,7 +4217,12 @@ Return JSON: {"usernames":["..."]}`;
           ${r.geminiDown && r.checked ? `<div class="text-amber-800 font-semibold">Backup mode: Gemini could not score this time${r.aiError ? ` (${escapeHtml(r.aiError)})` : ''}. Profiles with an Indian sign in the bio were picked in the lookalike order; the rest are in Near matches. Please check them yourself.</div>` : ''}
           ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100 or not scored by Gemini) are waiting below for you to check.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
-          <div>Apify cost ~₹${Math.round((r.costUsd || 0) * INR_RATE)}.</div>
+          ${(() => {
+            const c = realCostForTag(r.costTag);
+            if (!c) return '<div>Apify cost: not available for this search (made before real billing was shown). See Apify Console &rarr; Runs.</div>';
+            const inr = (c.usd * INR_RATE).toFixed(c.usd * INR_RATE < 10 ? 1 : 0);
+            return `<div>Apify bill for this search (real, from Apify): <strong>$${c.usd.toFixed(3)}</strong> (₹${inr} at ₹${INR_RATE}/$), ${c.runs} run${c.runs === 1 ? '' : 's'}${c.pending ? `, ${c.pending} still being counted by Apify` : ''}.</div>`;
+          })()}
           ${r.missingSeeds?.length ? `<div class="text-amber-700">Could not open ${r.missingSeeds.map((s) => '@' + escapeHtml(s)).join(', ')}: check the spelling.</div>` : ''}
           ${r.lookError ? `<div class="text-amber-700">Lookalike database failed: ${escapeHtml(r.lookError)}</div>` : ''}
           ${r.relatedError ? `<div class="text-amber-700">Instagram suggested list failed: ${escapeHtml(r.relatedError)}</div>` : ''}
@@ -5610,7 +5634,21 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       } finally {
         costRefreshBusy = false;
       }
-      if (currentAudit === audit) renderAuditCostBox();
+      if (currentAudit === audit) {
+        renderAuditCostBox();
+        try { renderDiscoveryReport(); } catch (_) {}
+      }
+    }
+
+    // Real Apify bill of the runs with this tag (null when nothing was billed yet)
+    function realCostForTag(tag) {
+      const runs = (currentAudit?.costLog || []).filter((e) => tag && e.tag === tag);
+      if (!runs.length) return null;
+      return {
+        usd: runs.reduce((s, e) => s + (typeof e.usd === 'number' ? e.usd : 0), 0),
+        runs: runs.length,
+        pending: runs.filter((e) => typeof e.usd !== 'number').length,
+      };
     }
 
     function renderAuditCostBox() {
