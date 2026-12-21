@@ -560,6 +560,13 @@
                     Similar Peers (<span id="s1-peer-count">0</span>)
                   </div>
                   <div id="s1-pool-note" class="text-[11px] text-slate-500">Check these profiles. Don't like one? Click Swap for the next best match (free). The Reels scan starts only when you click Approve &amp; Scan Reels.</div>
+                  <div class="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-600">
+                    <span>Profiles the app picks:</span>
+                    <button type="button" onclick="setPeerTarget(-1)" class="w-6 h-6 rounded-md border border-slate-300 bg-white hover:bg-slate-100 font-bold" title="One less">&minus;</button>
+                    <span id="s1-peer-target" class="w-6 text-center font-bold text-slate-900">10</span>
+                    <button type="button" onclick="setPeerTarget(1)" class="w-6 h-6 rounded-md border border-slate-300 bg-white hover:bg-slate-100 font-bold" title="One more">+</button>
+                    <span class="text-slate-400">(profiles you add yourself are extra)</span>
+                  </div>
                 </div>
                 <div class="flex items-center gap-2">
                   <input
@@ -3009,7 +3016,7 @@ Return ONLY valid JSON with these exact keys:
         // Your own peer handles always come first and are used as given
         currentAudit.peers = manualPeers
           .filter((u) => u !== currentAudit.targetProfile.username)
-          .slice(0, desiredPeers)
+          .slice(0, 15)
           .map((u) => ({ username: u, followers: 0, source: 'manual', bucket: 'manual' }));
         currentAudit.targetRelated = (Array.isArray(prof.relatedProfiles) ? prof.relatedProfiles : [])
           .filter((r) => r && r.username && !r.is_private && !r.private)
@@ -3028,7 +3035,7 @@ Return ONLY valid JSON with these exact keys:
         }
 
         // Not enough peers: read Instagram's similar accounts of your picks (and the client), then simple rules
-        if (currentAudit.peers.length < desiredPeers) {
+        if (desiredPeers > 0) { // the app always finds its own set number; your picks are extra
           openScanConsole(`Finding competitors for @${handle}...`, 'Client DNA + Instagram suggested + Google bio search + Gemini score', 150 + 20 * manualPeers.length);
           currentAudit.inDiscovery = true;
           try {
@@ -3255,6 +3262,8 @@ Return JSON:
       document.getElementById('s1-followers').textContent = `${formatNumber(currentAudit.targetProfile.followersCount)} followers`;
       document.getElementById('s1-bio').textContent = currentAudit.targetProfile.biography || currentAudit.nicheSummary;
       document.getElementById('s1-peer-count').textContent = currentAudit.peers.length;
+      const tgt = document.getElementById('s1-peer-target');
+      if (tgt) tgt.textContent = Number(currentAudit.desiredPeers || 10);
 
       const emptyBox = document.getElementById('s1-empty-recovery');
       emptyBox.classList.toggle('hidden', currentAudit.peers.length >= 3);
@@ -3354,9 +3363,11 @@ Return JSON:
         blockPeer(p.username);
         const pc = (currentAudit.peerPool || []).find((c) => c.username === p.username);
         if (pc) pc.status = 'removed';
+        fillPeerSlots(); // the next best match takes its place, so the count stays as set
       }
       renderStep1Panel();
       upsertCurrentAudit();
+      if (p.source !== 'manual') topUpPeersIfShort();
     }
 
     // Swap: replace a profile with the next best match already checked (free)
@@ -3379,8 +3390,7 @@ Return JSON:
       renderStep1Panel();
       upsertCurrentAudit();
       // Keep options coming: when spares run low, search for more in the background
-      const sparesLeft = (a.peerPool || []).filter((c) => c.status === 'spare').length;
-      if (sparesLeft < 2 && !a.isSample && settings.apifyToken) findMorePeers({ silent: true });
+      topUpPeersIfShort();
     }
 
     function blockPeer(handle) {
@@ -3958,14 +3968,45 @@ Return JSON: {"usernames":["..."]}`;
       return r;
     }
 
+    // Step 1 "Profiles the app picks" - / + : keeps exactly that many app picks
+    function setPeerTarget(delta) {
+      const a = currentAudit;
+      if (!a || a.isSample) return;
+      a.desiredPeers = Math.max(1, Math.min(20, Number(a.desiredPeers || 10) + delta));
+      fillPeerSlots();
+      renderStep1Panel();
+      upsertCurrentAudit();
+      topUpPeersIfShort();
+    }
+
+    // Not enough checked matches to fill the set number: search for more in the background
+    function topUpPeersIfShort() {
+      const a = currentAudit;
+      if (!a || a.isSample || !settings.apifyToken) return;
+      const auto = a.peers.filter((p) => p.source !== 'manual').length;
+      const spares = (a.peerPool || []).filter((c) => c.status === 'spare').length;
+      if (auto < Number(a.desiredPeers || 10) || spares < 2) findMorePeers({ silent: true });
+    }
+
     // Your picks stay; the rest of the slots are filled with the best-ranked matches
     function fillPeerSlots() {
       const a = currentAudit;
-      const total = Number(a.desiredPeers || 10);
+      // The app picks exactly the set number; profiles you add yourself are extra
+      const target = Number(a.desiredPeers || 10);
+      const autoCount = () => a.peers.filter((p) => p.source !== 'manual').length;
+      // Too many (number lowered): the lowest-ranked picks go back to the Swap list
+      if (autoCount() > target) {
+        const rankOf = (u) => (a.peerPool || []).find((c) => c.username === u)?.rank ?? -1;
+        const auto = a.peers.filter((p) => p.source !== 'manual').sort((x, y) => rankOf(y.username) - rankOf(x.username));
+        auto.slice(target).forEach((p) => {
+          const c = (a.peerPool || []).find((x) => x.username === p.username);
+          if (c) c.status = 'spare';
+          a.peers.splice(a.peers.indexOf(p), 1);
+        });
+      }
       const spares = (a.peerPool || []).filter((c) => c.status === 'spare').sort((x, y) => y.rank - x.rank);
       for (const c of spares) {
-        if (a.peers.length >= total) break;
-        if (a.peers.filter((p) => p.source !== 'manual').length >= AUTO_PICKS) break;
+        if (autoCount() >= target) break;
         c.status = 'picked';
         a.peers.push(peerFromCandidate(c));
       }
@@ -4165,8 +4206,68 @@ Return JSON: {"usernames":["..."]}`;
             <thead><tr class="text-[11px] text-slate-500"><th class="text-left pb-1.5">Peer</th><th class="text-right pb-1.5 pr-3">Followers</th><th class="text-right pb-1.5 pr-3">Reels</th><th class="text-right pb-1.5 pr-3">Median views</th><th class="text-right pb-1.5">Outliers</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
-        </div>`;
+        </div>
+        ${allScannedReelsHtml()}`;
       lucide.createIcons();
+    }
+
+    // Every scanned Reel with its link, and why it is or is not an outlier
+    function allScannedReelsHtml() {
+      const a = currentAudit;
+      const reels = (a?.rawReels || []).filter((r) => r && r.username);
+      if (!reels.length) return '';
+      const fs = a.filterSettings || { minOutlierScore: 3, minViews: 10000 };
+      const minScore = Number(fs.minOutlierScore || 3);
+      const minViews = Number(fs.minViews || 10000);
+      const shown = new Set(computeOutliers(reels, fs).map((o) => o.id));
+      const byCreator = {};
+      reels.forEach((r) => { (byCreator[r.username] = byCreator[r.username] || []).push(r); });
+      const asked = Number(a.reelsPerPeer || 36);
+      const peerOrder = [...new Set([...(a.peers || []).map((p) => p.username), ...Object.keys(byCreator)])];
+      const blocks = peerOrder.map((u) => {
+        const list = byCreator[u] || [];
+        if (!list.length) {
+          return `<details class="rounded-xl border border-slate-200"><summary class="px-3 py-2 cursor-pointer text-xs"><strong>@${escapeHtml(u)}</strong> &bull; 0 of ${asked} Reels came back (private, no Reels, or Instagram blocked it)</summary></details>`;
+        }
+        const median = list.length >= 4 ? getMedian(list.map((r) => r.plays)) : 0;
+        const rows = [...list].sort((x, y) => y.plays - x.plays).map((r) => {
+          const x = median ? r.plays / median : 0;
+          let status;
+          if (shown.has(r.id)) {
+            const sp = typeof spikeCheckFor === 'function' ? spikeCheckFor({ ...r, creatorMedianPlays: median, outlierScore: x }) : null;
+            status = sp && sp.repeatable === false
+              ? '<span class="text-amber-700 font-semibold">Outlier, but hidden as a one-off spike</span>'
+              : '<span class="text-emerald-700 font-bold">Outlier (in Step 3)</span>';
+          } else if (!median) status = 'Not judged: fewer than 4 Reels from this creator';
+          else if (x < minScore && r.plays < minViews) status = `Not outlier: ${x.toFixed(1)}x median (needs ${minScore}x) and under ${formatNumber(minViews)} views`;
+          else if (x < minScore) status = `Not outlier: ${x.toFixed(1)}x median (needs ${minScore}x)`;
+          else if (r.plays < minViews) status = `Not outlier: under ${formatNumber(minViews)} views`;
+          else status = 'Passed, but only the top 2 per creator are shown';
+          return `<tr class="border-t border-slate-100">
+            <td class="py-1 pr-2"><a href="${escapeHtml(r.postUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:underline">Open Reel</a></td>
+            <td class="py-1 pr-2 text-slate-500 whitespace-nowrap">${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</td>
+            <td class="py-1 pr-2 text-right font-semibold">${formatNumber(r.plays)}</td>
+            <td class="py-1 pr-2 text-right">${median ? x.toFixed(1) + 'x' : '-'}</td>
+            <td class="py-1 pr-2">${status}</td>
+            <td class="py-1 text-slate-500 max-w-xs truncate" title="${escapeHtml(r.caption || '')}">${escapeHtml(String(r.caption || '').slice(0, 70))}</td>
+          </tr>`;
+        }).join('');
+        const outs = list.filter((r) => shown.has(r.id)).length;
+        return `<details class="rounded-xl border border-slate-200">
+          <summary class="px-3 py-2 cursor-pointer text-xs"><strong>@${escapeHtml(u)}</strong> &bull; ${list.length} of ${asked} Reels &bull; median ${median ? formatNumber(median) : '-'} views &bull; <span class="${outs ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${outs} outlier${outs === 1 ? '' : 's'}</span></summary>
+          <div class="overflow-x-auto px-3 pb-3">
+            <table class="w-full text-[11px] text-slate-700">
+              <thead><tr class="text-slate-500"><th class="text-left">Link</th><th class="text-left">Posted</th><th class="text-right pr-2">Views</th><th class="text-right pr-2">vs median</th><th class="text-left">Result</th><th class="text-left">Caption</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </details>`;
+      }).join('');
+      return `<div class="space-y-2">
+        <div class="text-sm font-bold text-slate-900">All scanned Reels (${reels.length})</div>
+        <p class="text-[11px] text-slate-600">Every Reel the scan found, with its link. Click a profile to see each Reel and why it is or is not an outlier. Pinned posts, photos and carousels are not counted, so a profile can show fewer than ${asked}.</p>
+        ${blocks}
+      </div>`;
     }
 
     function updateScanConsoleMetrics({ status, itemCount }) {
@@ -4201,15 +4302,12 @@ Return JSON: {"usernames":["..."]}`;
         return;
       }
 
-      // Never scan more peers than the slider asked for: your own picks first, then the best found ones
+      // The app's own picks never go over the set number; profiles you added yourself are always scanned
       const cap = Number(currentAudit.desiredPeers || 0);
-      if (cap && currentAudit.peers.length > cap) {
-        const mine = currentAudit.peers.filter((p) => p.source === 'manual');
-        const found = currentAudit.peers.filter((p) => p.source !== 'manual');
-        const dropped = currentAudit.peers.length - cap;
-        currentAudit.peers = [...mine, ...found].slice(0, Math.max(cap, mine.length));
+      const foundNow = currentAudit.peers.filter((p) => p.source !== 'manual');
+      if (cap && foundNow.length > cap) {
+        currentAudit.peers = [...currentAudit.peers.filter((p) => p.source === 'manual'), ...foundNow.slice(0, cap)];
         renderStep1Panel();
-        if (dropped > 0 && currentAudit.peers.length === cap) showToast(`Scanning ${cap} peers as set on the slider (${dropped} extra removed).`);
       }
 
       const engine = forceOfficial ? 'official' : settings.reelsEngine;
