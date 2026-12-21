@@ -535,7 +535,7 @@
               <div class="flex items-start gap-2.5">
                 <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
                 <div class="text-xs text-amber-900">
-                  <strong class="font-bold">Fewer than 3 profiles so far.</strong> Check the niche hashtags below (they find creators even without similar profiles), or add 1 to 2 similar profiles in "+ Add @handle". Then click "Find more similar profiles".
+                  <strong class="font-bold">Fewer than 3 profiles so far.</strong> Add 1 to 2 similar Indian creators you know in "+ Add @handle" (their suggested lists find many more), or fix the sub-niche in Client DNA. Then click "Find more similar profiles".
                 </div>
               </div>
             </div>
@@ -3273,7 +3273,7 @@ Return JSON:
       const canSwap = spares.length > 0;
       const listEl = document.getElementById('s1-peers-list');
       if (!currentAudit.peers.length) {
-        listEl.innerHTML = `<div class="text-xs text-slate-500">No profiles yet. Check the niche hashtags above, or add 1 to 2 similar profiles (+ Add @handle), then click "Find more similar profiles".</div>`;
+        listEl.innerHTML = `<div class="text-xs text-slate-500">No profiles yet. Add 1 to 2 similar Indian creators you know (+ Add @handle) or fix the sub-niche, then click "Find more similar profiles".</div>`;
       } else {
         const view = currentAudit.peers.map((p, idx) => ({ p, idx }))
           .sort((a, b) => (a.p.source === 'manual' ? 0 : 1) - (b.p.source === 'manual' ? 0 : 1));
@@ -3794,7 +3794,7 @@ ${queries.map((q) => `- ${q}`).join('\n')}
 List only Instagram usernames you actually saw as instagram.com/<username> links or "@username" in the search results. Never guess or make up a username. Up to 25.
 Return JSON: {"usernames":["..."]}`;
       try {
-        const res = await callGeminiAPI([{ text: prompt }], 2, { googleSearch: true });
+        const res = await callGeminiAPI([{ text: prompt }], 4, { googleSearch: true });
         const found = new Set();
         const add = (u) => {
           u = String(u || '').toLowerCase().replace(/^@/, '').replace(/\/$/, '');
@@ -3853,8 +3853,8 @@ Return JSON: {"usernames":["..."]}`;
             usernames: seeds, maxRelatedPerAccount: 50, maxRelatedPerSeed: 50, expansionDepth: 1,
             includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
             minSeedOverlap, minFollowers: band.min, maxFollowers: band.max, activeWithinDays: 60,
-            excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 150,
-          }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS + 60000);
+            excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 240,
+          }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS + 180000);
           const rows = (items || []).filter((x) => x && x.username && !x.isSeed);
           r.costUsd += RELATED_RATES.start + rows.length * RELATED_RATES.row;
           rows.forEach((x) => keep(normalizePeerRow(x, hop ? 'hop' : 'similar')));
@@ -3871,15 +3871,37 @@ Return JSON: {"usernames":["..."]}`;
       } else if (!extend) {
         const mine = a.peers.filter((p) => p.source === 'manual').map((p) => p.username);
         await relatedRun([t.username, ...mine]);
+        // Too few? Instagram's list for the client was short. Profiles it did suggest (even too small or
+        // too big ones) share the client's audience, so their own suggested lists are the next best place.
+        const okNow = [...candidates.values()].filter((p) => hardFilterPeer(p, band, wantIndia) === 'ok').length;
+        if (okNow < FALLBACK_BELOW) {
+          const fromList = [...candidates.values()]
+            .filter((p) => !p.private && !NOT_CREATOR_CATEGORY.test(p.category) && !NOT_CREATOR_BIO.test(p.bio) && !NOT_CREATOR_NAME.test(p.username))
+            .filter((p) => !wantIndia || !FOREIGN_HINT.test(`${p.bio} ${p.fullName}`))
+            .sort((x, y) => x.listRank - y.listRank).map((p) => p.username);
+          const fromProfile = (a.targetRelated || []).filter((h) => !blocked.has(h));
+          const seeds2 = [...new Set([...fromList, ...fromProfile])].filter((h) => !(r.seeds || []).includes(h)).slice(0, 5);
+          if (seeds2.length) {
+            onStage('Few matches, so reading the suggested lists of the profiles Instagram showed next to the client');
+            await relatedRun(seeds2, 1, true);
+          }
+        }
       } else {
         // 2-hop: the best matches so far become seeds; accounts suggested next to 2+ of them come first
         const winners = pool.filter((c) => (c.status === 'picked' || c.status === 'spare') && !(r.seeds || []).includes(c.username))
           .sort((x, y) => y.rank - x.rank).slice(0, 3).map((c) => c.username);
-        if (winners.length >= 2) {
+        const mineNew = a.peers.filter((p) => p.source === 'manual' && !(r.seeds || []).includes(p.username)).map((p) => p.username);
+        if (mineNew.length) {
+          // Profiles you just added are the best seeds
+          await relatedRun(mineNew.slice(0, 5), 1, true);
+        } else if (winners.length >= 2) {
           const n = await relatedRun(winners, 2, true);
           if (!n) await relatedRun(winners, 1, true);
         } else {
-          await relatedRun(winners, 1, true);
+          // No good match yet: use profiles already seen next to the client (even if they were removed) as seeds
+          const seen = [...winners, ...(a.targetRelated || []), ...(r.opened || [])]
+            .filter((h) => !(r.seeds || []).includes(h) && !blocked.has(h));
+          await relatedRun([...new Set(seen)].slice(0, 5), 1, true);
         }
       }
 
@@ -3891,7 +3913,8 @@ Return JSON: {"usernames":["..."]}`;
         onStage('Few suggested accounts, so Gemini is searching Google for Instagram bios');
         r.googleSearched = true;
         const g = await googleBioSearch(dna);
-        if (g.error) r.googleError = g.error;
+        r.googleError = g.error || '';
+        if (g.error) r.googleSearched = false; // failed (e.g. Gemini busy): try again on the next search
         r.googleFound = g.handles.length;
         g.handles.filter((h) => !skip(h) && !candidates.has(h)).forEach((h) => toOpen.push([h, 'google']));
       }
