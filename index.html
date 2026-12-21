@@ -3614,7 +3614,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         </div>`;
       }).join('');
       return `<details class="mt-3 border border-amber-200 bg-amber-50/40 rounded-xl p-3">
-        <summary class="text-xs font-bold text-amber-800 cursor-pointer">Near matches (${near.length}): scored ${NEAR_KEEP}-${SCORE_KEEP - 1}/100. Check and add the good ones.</summary>
+        <summary class="text-xs font-bold text-amber-800 cursor-pointer">Near matches (${near.length}): scored ${NEAR_KEEP}-${SCORE_KEEP - 1}/100 or not scored. Check and add the good ones.</summary>
         <div class="mt-2 space-y-2">${rows}</div>
       </details>`;
     }
@@ -3813,14 +3813,23 @@ ${JSON.stringify(rows)}
 Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"size":0,"reason":"max 14 words on why it matches or not"}]}`;
         try {
           const res = await callGeminiAPI([{ text: prompt }]);
-          (res?.results || []).forEach((x) => {
-            const u = String(x?.username || '').toLowerCase().replace(/^@/, '');
+          // Gemini sometimes answers with a bare list or another key name: accept any list of results
+          const list = Array.isArray(res) ? res
+            : Array.isArray(res?.results) ? res.results
+              : (Object.values(res || {}).find((v) => Array.isArray(v)) || []);
+          const before = Object.keys(out).length;
+          list.forEach((x) => {
+            const u = String(x?.username || x?.handle || x?.account || '').toLowerCase().trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
             if (!rows.some((r) => r.username === u)) return;
             const c = (v) => Math.max(0, Math.min(25, Math.round(Number(v) || 0)));
-            const s = { niche: c(x.niche), lang: c(x.language_region), format: c(x.format), size: c(x.size) };
+            const y = (x.scores && typeof x.scores === 'object') ? { ...x, ...x.scores } : x;
+            const s = { niche: c(y.niche), lang: c(y.language_region ?? y.languageRegion ?? y.language ?? y.lang), format: c(y.format), size: c(y.size) };
             const country = /india/i.test(String(x.country || '')) ? 'india' : /other/i.test(String(x.country || '')) ? 'other' : 'unknown';
             out[u] = { ...s, total: s.niche + s.lang + s.format + s.size, reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60) };
           });
+          if (Object.keys(out).length === before) {
+            currentAudit.peerDiscovery.aiError = `Gemini answered but scored none of ${rows.length} profiles (reply started: ${JSON.stringify(res).slice(0, 120)})`;
+          }
         } catch (e) {
           if (e.message === 'CANCELLED') throw e;
           currentAudit.peerDiscovery.aiError = e.message;
@@ -3922,6 +3931,8 @@ Return JSON: {"usernames":["..."]}`;
         try {
           const items = await runApifyAsync(LOOKALIKE_ACTOR, {
             seedUsernames: seeds, platform: 'instagram', similarBy: 'content', maxResultsPerSeed: perSeed,
+            // Same follower band as the rules, so we do not pay for accounts that would be removed (tested: works in content mode)
+            followersMin: Math.max(1000, Math.floor(band.min / 1000) * 1000), followersMax: Math.ceil(band.max / 5000) * 5000,
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
           const rows = (items || []).filter((x) => x && x.username);
           r.costUsd += rows.length * LOOKALIKE_RATE;
@@ -4042,7 +4053,18 @@ Return JSON: {"usernames":["..."]}`;
       try {
         for (const p of toScore) {
           const s = scores?.[p.username];
-          if (scores && !s) { count('not_scored'); continue; }
+          if (scores && !s) {
+            // Gemini skipped it: do not throw it away, show it in Near matches for you to check
+            if (wantIndia && FOREIGN_HINT.test(`${p.bio} ${p.fullName}`) && !INDIA_HINT.test(`${p.bio} ${p.fullName}`)) { count('not_country'); continue; }
+            count('not_scored');
+            pool.push({
+              ...peerFromCandidate({ username: p.username, followers: p.followers, bio: p.bio.slice(0, 160), source: p.from, overlap: p.overlap, foundUnder: p.seeds.slice(0, 5), lookalike: Boolean(p.lookalike), lookSeed: p.lookSeed || '', google: Boolean(p.google), collab: Boolean(p.collab) }),
+              aiReason: 'Not scored by Gemini: check it yourself',
+              related: [], activePass: true, rank: 400 - Math.min(p.listRank, 50), status: 'near',
+            });
+            taken.add(p.username);
+            continue;
+          }
           // India only: a creator must look Indian. "Unknown" passes only with an Indian clue in the bio/name/captions.
           if (wantIndia) {
             const text = `${p.bio} ${p.fullName} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`;
@@ -4077,7 +4099,7 @@ Return JSON: {"usernames":["..."]}`;
           });
           taken.add(p.username);
         }
-        if (passed.length > toScore.length) count('not_scored', passed.length - toScore.length);
+        if (passed.length > toScore.length) count('over_limit', passed.length - toScore.length);
         if (!pool.some((c) => c.status === 'spare') && !r.note) {
           r.note = `No profile scored ${SCORE_KEEP}+ this time.${pool.some((c) => c.status === 'near') ? ' Check the Near matches below and add the good ones.' : ''} Click "Find more similar profiles" again, add 1 to 2 similar profiles you know, or fix the sub-niche.`;
         }
@@ -4140,8 +4162,8 @@ Return JSON: {"usernames":["..."]}`;
         box.classList.add('hidden');
         return;
       }
-      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${NEAR_KEEP}/100 (Gemini)`, near: `scored ${NEAR_KEEP}-${SCORE_KEEP - 1} (in Near matches)`, not_scored: 'not scored (Gemini limit)' };
-      const removed = Object.entries(r.reasons || {}).filter(([k, v]) => v && k !== 'near').map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
+      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${NEAR_KEEP}/100 (Gemini)`, near: `scored ${NEAR_KEEP}-${SCORE_KEEP - 1} (in Near matches)`, not_scored: 'not scored by Gemini (in Near matches)', over_limit: 'not checked (over 100 per search)' };
+      const removed = Object.entries(r.reasons || {}).filter(([k, v]) => v && k !== 'near' && k !== 'not_scored').map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
       const passed = (currentAudit.peerPool || []).filter((c) => c.status !== 'near' && (!c.aiScore || c.aiScore.total >= SCORE_KEEP)).length;
       const nearCount = (currentAudit.peerPool || []).filter((c) => c.status === 'near').length;
       const routes = [
@@ -4153,7 +4175,7 @@ Return JSON: {"usernames":["..."]}`;
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
           <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
-          ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100) are waiting below for you to check.</div>` : ''}
+          ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100 or not scored by Gemini) are waiting below for you to check.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           <div>Apify cost ~₹${Math.round((r.costUsd || 0) * INR_RATE)}.</div>
           ${r.missingSeeds?.length ? `<div class="text-amber-700">Could not open ${r.missingSeeds.map((s) => '@' + escapeHtml(s)).join(', ')}: check the spelling.</div>` : ''}
