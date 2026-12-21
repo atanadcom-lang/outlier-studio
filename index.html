@@ -1775,6 +1775,7 @@
         engine: reelRun && /apidojo/.test(reelRun.actor) ? 'apidojo' : 'official',
         reels: has('reels') ? { usd: sum('reels', 'usd'), items: sum('reels', 'items'), requested: sum('reels', 'requested'), sec: sum('reels', 'sec') } : null,
         peers: has('peers') ? { usd: sum('peers', 'usd'), sec: sum('peers', 'sec') } : null,
+        clientread: has('clientread') ? { usd: sum('clientread', 'usd'), sec: sum('clientread', 'sec') } : null,
         video: has('video') ? { usd: sum('video', 'usd'), count: log.filter((e) => e.phase === 'video').length, sec: sum('video', 'sec') } : null,
       };
       const history = (settings.costHistory || []).filter((h) => h.id !== audit.id);
@@ -1793,15 +1794,19 @@
       const d = COST_DEFAULTS;
       const peerUsd = peerHist.map((x) => x.peers.usd);
       const peerSec = peerHist.map((x) => x.peers.sec);
+      const clientHist = h.filter((x) => x.clientread && x.clientread.usd > 0);
       return {
         audits: h.length,
+        learned: { reels: reelHist.length, peers: peerHist.length, client: clientHist.length, video: videoHist.length },
+        clientUsd: clientHist.length ? avg(clientHist.map((x) => x.clientread.usd)) : null,
         reelRate: avg(reelHist.map((x) => x.reels.usd / x.reels.items)) ?? d.reelRate[engine],
         fill: Math.min(1, avg(fillHist.map((x) => x.reels.items / x.reels.requested)) ?? 1),
         reelsSecPerReel: avg(reelHist.map((x) => Math.max(0, x.reels.sec - d.reelsBaseSec) / x.reels.items)) ?? d.reelsSecPerReel,
         peer: peerHist.length
           ? {
-              min: Math.min(d.peerSearch.min, ...peerUsd), typ: avg(peerUsd), max: Math.max(d.peerSearch.max, ...peerUsd),
-              minSec: Math.min(d.peerSearch.minSec, ...peerSec), typSec: avg(peerSec), maxSec: Math.max(d.peerSearch.maxSec, ...peerSec),
+              // Only your own real searches once there is one (no starting guesses mixed in)
+              min: Math.min(...peerUsd), typ: avg(peerUsd), max: Math.max(...peerUsd),
+              minSec: Math.min(...peerSec), typSec: avg(peerSec), maxSec: Math.max(...peerSec),
             }
           : d.peerSearch,
         videoUsd: avg(videoHist.map((x) => x.video.usd / x.video.count)) ?? d.videoUsd,
@@ -1860,7 +1865,7 @@
       const typedHandle = extractHandle(document.getElementById('ig-target-input')?.value || '');
       const briefSaved = Boolean(typedHandle && settings.clientBriefs?.[typedHandle]?.text);
       const clientReelsUsd = briefSaved ? 0 : (settings.clientReelsCount || 30) * m.reelRate;
-      const client = COST_DEFAULTS.clientUsd + clientReelsUsd;
+      const client = briefSaved ? COST_DEFAULTS.clientUsd : (m.clientUsd ?? (COST_DEFAULTS.clientUsd + clientReelsUsd));
 
       // Claude: brief + ideas, from token prices (Gemini is free)
       const claudeOn = usingClaude();
@@ -1889,6 +1894,16 @@
       document.getElementById('est-cost-range').textContent = minUsd.toFixed(2) === maxUsd.toFixed(2)
         ? `At most $${maxUsd.toFixed(2)} (${inr(maxUsd)})`
         : `Range $${minUsd.toFixed(2)} to $${maxUsd.toFixed(2)} (${inr(minUsd)} to ${inr(maxUsd)})`;
+      {
+        const L = m.learned;
+        const parts = [['Reels scan', L.reels], ['peer search', needsPeerSearch ? L.peers : -1], ['client read', briefSaved ? -1 : L.client], ['videos', deep ? L.video : -1]]
+          .filter(([, n]) => n >= 0);
+        const real = parts.filter(([, n]) => n > 0).map(([p, n]) => `${p} (${n} run${n === 1 ? '' : 's'})`);
+        const guess = parts.filter(([, n]) => n === 0).map(([p]) => p);
+        document.getElementById('est-cost-range').textContent += real.length
+          ? ` • Learned from your real Apify bills: ${real.join(', ')}.${guess.length ? ` Starting guess for: ${guess.join(', ')}.` : ''}`
+          : ' • Starting guess: no real run saved in this browser yet. It updates after each run.';
+      }
       document.getElementById('est-time').textContent = `~${fmtDuration(typSec)}`;
       document.getElementById('est-time-range').textContent = `Up to ${fmtDuration(maxSec)}`;
 
