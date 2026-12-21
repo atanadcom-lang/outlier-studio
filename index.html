@@ -3739,8 +3739,9 @@ Return JSON:
       for (let i = 0; i < list.length; i += SCORE_BATCH) {
         const rows = list.slice(i, i + SCORE_BATCH).map((p) => ({
           username: p.username, followers: p.followers, category: p.category,
+          full_name: p.fullName || '',
           bio: p.bio.slice(0, 200),
-          recent_captions: p.posts.slice(0, 4).map((x) => String(x.caption || '').replace(/\s+/g, ' ').slice(0, 120)).filter(Boolean),
+          recent_captions: p.posts.slice(0, 5).map((x) => String(x.caption || '').replace(/\s+/g, ' ').slice(0, 120)).filter(Boolean),
         }));
         const prompt = `You judge whether Instagram accounts are true peers (competitors) of a client creator.
 
@@ -3752,12 +3753,16 @@ Score EACH account below from 0 to 25 on four things:
 - language_region: same language and cultural region as the client? This is a hard gate: a different country or language scores 0 to 5.
 - format: could the client realistically recreate their video style?
 - size: is it a realistic benchmark? Inside the follower band scores high; far outside scores low.
+Also name the creator's COUNTRY from the bio, name, city, phone code, currency and caption language.
+Clues for India: Indian city or state, +91, ₹, Hindi or Hinglish words, Devanagari or other Indian scripts, Indian names with Indian context, MBBS / AIIMS / NEET / Indian college.
+Clues for other countries: a foreign city, flag, phone code or currency, a foreign licence (e.g. MD in USA, NHS, GP in UK), captions only in a foreign style with no Indian context.
+An Indian-origin name alone does NOT make a creator Indian (many doctors abroad have Indian names). If there is no clear clue either way, say "unknown".
 Judge only from the data given. Do not add any account that is not in the list.
 
 ACCOUNTS (JSON):
 ${JSON.stringify(rows)}
 
-Return JSON: {"results":[{"username":"...","niche":0,"language_region":0,"format":0,"size":0,"reason":"max 14 words on why it matches or not"}]}`;
+Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"size":0,"reason":"max 14 words on why it matches or not"}]}`;
         try {
           const res = await callGeminiAPI([{ text: prompt }]);
           (res?.results || []).forEach((x) => {
@@ -3765,7 +3770,8 @@ Return JSON: {"results":[{"username":"...","niche":0,"language_region":0,"format
             if (!rows.some((r) => r.username === u)) return;
             const c = (v) => Math.max(0, Math.min(25, Math.round(Number(v) || 0)));
             const s = { niche: c(x.niche), lang: c(x.language_region), format: c(x.format), size: c(x.size) };
-            out[u] = { ...s, total: s.niche + s.lang + s.format + s.size, reason: String(x.reason || '').slice(0, 140) };
+            const country = /india/i.test(String(x.country || '')) ? 'india' : /other/i.test(String(x.country || '')) ? 'other' : 'unknown';
+            out[u] = { ...s, total: s.niche + s.lang + s.format + s.size, reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60) };
           });
         } catch (e) {
           if (e.message === 'CANCELLED') throw e;
@@ -3934,6 +3940,12 @@ Return JSON: {"usernames":["..."]}`;
         for (const p of toScore) {
           const s = scores?.[p.username];
           if (scores && !s) { count('not_scored'); continue; }
+          // India only: a creator must look Indian. "Unknown" passes only with an Indian clue in the bio/name/captions.
+          if (wantIndia) {
+            const text = `${p.bio} ${p.fullName} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`;
+            const indianClue = INDIA_HINT.test(text) && !FOREIGN_HINT.test(`${p.bio} ${p.fullName}`);
+            if (s ? (s.country === 'other' || (s.country === 'unknown' && !indianClue) || s.lang < 12) : !indianClue) { count('not_country'); continue; }
+          }
           if (s && s.total < SCORE_KEEP) { count('low_score'); continue; }
           const timesSuggested = Math.max(p.overlap, p.seeds.length);
           pool.push({
@@ -3948,7 +3960,7 @@ Return JSON: {"usernames":["..."]}`;
             google: Boolean(p.google),
             kinds: (p.seeds.length ? 1 : 0) + (p.google ? 1 : 0) + (p.collab ? 1 : 0),
             aiMatch: s ? 'yes' : '',
-            aiReason: s?.reason || '',
+            aiReason: [s?.reason, s?.country === 'india' && s?.countryClue ? `India: ${s.countryClue}` : ''].filter(Boolean).join(' • '),
             aiScore: s || null,
             related: [],
             recentReels: null,
@@ -4021,7 +4033,7 @@ Return JSON: {"usernames":["..."]}`;
         box.classList.add('hidden');
         return;
       }
-      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'from another country', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${SCORE_KEEP}/100 (Gemini)`, not_scored: 'not scored (Gemini limit)' };
+      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${SCORE_KEEP}/100 (Gemini)`, not_scored: 'not scored (Gemini limit)' };
       const removed = Object.entries(r.reasons || {}).filter(([, v]) => v).map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
       const passed = (currentAudit.peerPool || []).length;
       const routes = [
