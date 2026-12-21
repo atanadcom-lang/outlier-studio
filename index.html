@@ -4305,7 +4305,69 @@ Return JSON: {"usernames":["..."]}`;
         posts: (rawItems || []).length, reels: reels.length, outliers: outliers.length,
         minScore: fs.minOutlierScore, minViews: fs.minViews,
         actor: actorId, sec, at: Date.now(), perPeer,
+        dropped: droppedPostsFrom(rawItems),
       };
+    }
+
+    // Posts the scan returned that are not counted as Reels, with the reason (same rules as normalizeScrapedReels)
+    function droppedPostsFrom(items) {
+      const out = [];
+      (items || []).forEach((post, i) => {
+        if (!post) return;
+        const videoUrl = typeof post.videoUrl === 'string' ? post.videoUrl : typeof post.video === 'string' ? post.video : post.video?.url || null;
+        const plays = Number(post.videoPlayCount ?? post.playCount ?? post.videoViewCount ?? post.video?.playCount ?? 0);
+        const isVideo = Boolean(post.type === 'Video' || post.productType === 'clips' || post.isVideo || videoUrl || plays > 0);
+        let reason = '';
+        if (post.isPinned) reason = 'Pinned post (old post kept at the top, would distort the median)';
+        else if (!isVideo) reason = /sidecar|carousel/i.test(String(post.type || '')) ? 'Carousel (photo slides, not a Reel)' : 'Photo (not a Reel)';
+        else if (plays <= 0) reason = 'Video with no view count from Instagram';
+        if (!reason) return;
+        const username = String(post.ownerUsername ?? post.owner?.username ?? extractHandle(post.inputUrl || '') ?? 'unknown').toLowerCase();
+        const code = post.shortCode ?? post.code ?? '';
+        out.push({
+          username, reason,
+          url: post.url || (code ? `https://www.instagram.com/p/${code}/` : ''),
+          type: String(post.type || (isVideo ? 'Video' : 'Image')),
+          views: plays,
+          at: post.timestamp || post.createdAt || '',
+          caption: String(post.caption || '').replace(/\s+/g, ' ').slice(0, 90),
+        });
+      });
+      return out.slice(0, 400);
+    }
+
+    function droppedPostsHtml(s) {
+      if (!Array.isArray(s.dropped)) {
+        return `<div class="text-[11px] text-slate-600">The list of removed posts is only kept for scans made from today. Run a new scan to see it. (${Math.max(0, s.posts - s.reels)} posts were removed in this scan: pinned posts, photos or carousels.)</div>`;
+      }
+      if (!s.dropped.length) return '<div class="text-[11px] text-slate-600">No posts were removed: every post was a Reel.</div>';
+      const rows = s.dropped.map((d) => `<tr class="border-t border-slate-100">
+        <td class="py-1 pr-2 font-semibold">@${escapeHtml(d.username)}</td>
+        <td class="py-1 pr-2">${d.url ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:underline">Open post</a>` : '-'}</td>
+        <td class="py-1 pr-2 text-slate-500 whitespace-nowrap">${d.at ? new Date(d.at).toLocaleDateString() : ''}</td>
+        <td class="py-1 pr-2">${escapeHtml(d.reason)}</td>
+        <td class="py-1 text-slate-500 max-w-xs truncate" title="${escapeHtml(d.caption)}">${escapeHtml(d.caption)}</td>
+      </tr>`).join('');
+      return `<div class="overflow-x-auto"><table class="w-full text-[11px] text-slate-700">
+        <thead><tr class="text-slate-500"><th class="text-left">Creator</th><th class="text-left">Link</th><th class="text-left">Posted</th><th class="text-left">Why removed</th><th class="text-left">Caption</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+    }
+
+    // The 4 boxes on "Scan complete"
+    function scanBoxClick(which) {
+      const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (which === 'outliers') { navigateStep(3); return; }
+      if (which === 'posts') {
+        const d = document.getElementById('s2-dropped');
+        if (d) { d.classList.remove('hidden'); d.open = true; go('s2-dropped'); }
+        return;
+      }
+      if (which === 'reels') {
+        document.querySelectorAll('#s2-all-reels details').forEach((d) => { d.open = true; });
+        go('s2-all-reels');
+        return;
+      }
+      if (which === 'peers') go('s2-peer-table');
     }
 
     function renderScanSummary() {
@@ -4347,13 +4409,17 @@ Return JSON: {"usernames":["..."]}`;
           </button>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Posts returned</div><div class="text-lg font-extrabold text-slate-900">${s.posts}</div></div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Reels kept</div><div class="text-lg font-extrabold text-slate-900">${s.reels}</div></div>
-          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700">Outliers (${s.minScore}x and ${formatNumber(s.minViews)}+ views)</div><div class="text-lg font-extrabold text-emerald-800">${s.outliers}</div></div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Peers scanned</div><div class="text-lg font-extrabold text-slate-900">${s.perPeer.length}</div></div>
+          <button type="button" onclick="scanBoxClick('posts')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Posts returned</div><div class="text-lg font-extrabold text-slate-900">${s.posts}</div><div class="text-[10px] text-indigo-700">See removed posts &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('reels')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Reels kept</div><div class="text-lg font-extrabold text-slate-900">${s.reels}</div><div class="text-[10px] text-indigo-700">See all Reels &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('outliers')" class="text-left p-3 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 cursor-pointer"><div class="text-[11px] text-emerald-700">Outliers (${s.minScore}x and ${formatNumber(s.minViews)}+ views)</div><div class="text-lg font-extrabold text-emerald-800">${s.outliers}</div><div class="text-[10px] text-emerald-700">Open in Step 3 &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('peers')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Peers scanned</div><div class="text-lg font-extrabold text-slate-900">${s.perPeer.length}</div><div class="text-[10px] text-indigo-700">See peer table &rarr;</div></button>
         </div>
+        <details id="s2-dropped" class="hidden rounded-xl border border-slate-200 p-3">
+          <summary class="text-xs font-bold text-slate-800 cursor-pointer">Removed posts (${Math.max(0, s.posts - s.reels)}): not counted as Reels</summary>
+          <div class="mt-2">${droppedPostsHtml(s)}</div>
+        </details>
         <p class="text-xs text-slate-600">${s.posts} posts → ${s.reels} Reels${skipped > 0 ? ` (${skipped} pinned posts, photos or carousels removed)` : ''} → ${s.outliers} outliers${s.spikes ? ` (${s.spikes} of them one-off spikes such as celebrity cameos, personal news, giveaways or boosted ads, hidden in Step 3)` : ''}. A Reel is an outlier when it got at least ${s.minScore}x its creator's normal (median) views and ${formatNumber(s.minViews)}+ views; at most 2 per creator are shown so one creator can't fill the list. To see more, lower the sliders in Step 3 (free, no new scan).</p>
-        <div class="overflow-x-auto">
+        <div id="s2-peer-table" class="overflow-x-auto">
           <table class="w-full text-xs text-slate-700">
             <thead><tr class="text-[11px] text-slate-500"><th class="text-left pb-1.5">Peer</th><th class="text-right pb-1.5 pr-3">Followers</th><th class="text-right pb-1.5 pr-3">Reels</th><th class="text-right pb-1.5 pr-3">Median views</th><th class="text-right pb-1.5">Outliers</th></tr></thead>
             <tbody>${rows}</tbody>
@@ -4415,7 +4481,7 @@ Return JSON: {"usernames":["..."]}`;
           </div>
         </details>`;
       }).join('');
-      return `<div class="space-y-2">
+      return `<div id="s2-all-reels" class="space-y-2">
         <div class="text-sm font-bold text-slate-900">All scanned Reels (${reels.length})</div>
         <p class="text-[11px] text-slate-600">Every Reel the scan found, with its link. Click a profile to see each Reel and why it is or is not an outlier. Pinned posts, photos and carousels are not counted, so a profile can show fewer than ${asked}.</p>
         ${blocks}
