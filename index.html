@@ -1522,7 +1522,7 @@
         desiredPeers: audit.desiredPeers,
         peerDiscovery: audit.peerDiscovery || null,
         // Spare scored candidates, so Swap still works after reopening a saved audit
-        peerPool: (audit.peerPool || []).filter((c) => c.status === 'spare').slice(0, 30)
+        peerPool: (audit.peerPool || []).filter((c) => c.status === 'spare' || c.status === 'near').slice(0, 60)
           .map(({ captions, biography, related, ...c }) => c),
         outlierChecks: audit.outlierChecks || null,
       };
@@ -3284,6 +3284,13 @@ Return JSON:
 
       const countEl = document.getElementById('s1-pool-count');
       if (countEl) countEl.textContent = pool.length ? `${spares.length} more matches ready for Swap.` : '';
+      let nearBox = document.getElementById('s1-near-box');
+      if (!nearBox) {
+        nearBox = document.createElement('div');
+        nearBox.id = 's1-near-box';
+        listEl.insertAdjacentElement('afterend', nearBox);
+      }
+      nearBox.innerHTML = nearMatchesHtml();
       renderDiscoveryReport();
       if (!currentAudit.isSample && currentStep === 1) updateStepperUI({ 1: `${currentAudit.peers.length} peers ready` });
       lucide.createIcons();
@@ -3300,6 +3307,7 @@ Return JSON:
       const found = [];
       if ((p.foundUnder || []).length) found.push(`Instagram suggests it next to ${p.foundUnder.slice(0, 3).map((h) => '@' + escapeHtml(h)).join(', ')}`);
       if ((p.tags || []).length) found.push(`Posts Reels under ${p.tags.slice(0, 3).map((x) => '#' + escapeHtml(x)).join(', ')}`);
+      if (p.lookalike) found.push(`Lookalike database: same content as ${p.lookSeed ? '@' + escapeHtml(p.lookSeed) : 'the client'}`);
       if (p.google) found.push('Found by Google bio search');
       if (p.collab) found.push('Has collaborated with the client');
       const why = mine ? 'Added by you' : (found.join(' &bull; ') || 'Similar profile');
@@ -3583,7 +3591,43 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         tags: c.tags || [], collab: Boolean(c.collab), kinds: c.kinds || 0,
         aiMatch: c.aiMatch || '', aiReason: c.aiReason || '',
         aiScore: c.aiScore || null, google: Boolean(c.google),
+        lookalike: Boolean(c.lookalike), lookSeed: c.lookSeed || '',
       };
+    }
+
+    // "Near matches" (score 55-69): you decide. Add = it becomes your pick (extra, always scanned).
+    function nearMatchesHtml() {
+      const near = (currentAudit?.peerPool || []).filter((c) => c.status === 'near').sort((x, y) => y.rank - x.rank);
+      if (!near.length) return '';
+      const rows = near.map((c) => {
+        const sc = c.aiScore;
+        return `<div class="flex items-start justify-between gap-2 border border-slate-200 rounded-lg p-2 bg-white">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800"><a href="https://www.instagram.com/${escapeHtml(c.username)}/" target="_blank" rel="noopener" class="hover:underline">@${escapeHtml(c.username)}</a>
+              <span class="font-normal text-slate-500">&bull; ${formatNumber(c.followers)} followers</span>
+              ${sc ? `<span class="ml-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold bg-amber-50 border-amber-200 text-amber-800">Match ${sc.total}/100</span>` : ''}</div>
+            ${sc ? `<div class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format} &bull; Size ${sc.size}</div>` : ''}
+            ${c.aiReason ? `<div class="text-[11px] text-slate-600">${escapeHtml(c.aiReason)}</div>` : ''}
+            ${c.bio ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.bio)}</div>` : ''}
+          </div>
+          <button onclick="addNearMatch('${escapeHtml(c.username)}')" class="shrink-0 px-2 py-1 rounded-md border border-sky-300 text-sky-700 text-[11px] font-bold hover:bg-sky-50">+ Add</button>
+        </div>`;
+      }).join('');
+      return `<details class="mt-3 border border-amber-200 bg-amber-50/40 rounded-xl p-3">
+        <summary class="text-xs font-bold text-amber-800 cursor-pointer">Near matches (${near.length}): scored ${NEAR_KEEP}-${SCORE_KEEP - 1}/100. Check and add the good ones.</summary>
+        <div class="mt-2 space-y-2">${rows}</div>
+      </details>`;
+    }
+
+    function addNearMatch(username) {
+      const a = currentAudit;
+      const c = (a?.peerPool || []).find((x) => x.username === username && x.status === 'near');
+      if (!c) return;
+      c.status = 'picked';
+      a.peers.push({ ...peerFromCandidate(c), source: 'manual' });
+      renderStep1Panel();
+      upsertCurrentAudit();
+      showToast(`@${username} added as your pick.`);
     }
 
     // ---------------------------------------------------------
@@ -3599,7 +3643,11 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const RELATED_ACTOR = 'automation_craft~instagram-related-profiles-scraper';
     const RELATED_RATES = { start: 0.01, row: 0.00089 };
     const FALLBACK_BELOW = 15;   // fewer good candidates than this -> Google bio search
-    const SCORE_KEEP = 75;       // Gemini score needed to be kept
+    const LOOKALIKE_ACTOR = 'influencer-data~similar-influencers-finder'; // creator database: same content as the client
+    const LOOKALIKE_RATE = 0.004; // USD per creator returned (empty searches are free)
+    const LOOKALIKE_MAX = 100;    // lookalikes for the client on the first search
+    const SCORE_KEEP = 70;       // Gemini score needed to be picked
+    const NEAR_KEEP = 55;        // 55-69: shown under "Near matches" for you to add by hand
     const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
     const SCORE_BATCH = 30;      // profiles per Gemini scoring call
 
@@ -3865,11 +3913,39 @@ Return JSON: {"usernames":["..."]}`;
           return 0;
         }
       };
+      // Lookalike creator database: creators who post the same kind of content (does not need Instagram's suggested list)
+      const lookalikeRun = async (seeds, perSeed) => {
+        seeds = seeds.filter((s) => s && !(r.lookSeeds || []).includes(s)).slice(0, 10);
+        if (!seeds.length) return 0;
+        onStage(`Finding creators with the same content as ${seeds.slice(0, 3).map((s) => '@' + s).join(', ')} (lookalike database)`);
+        r.lookSeeds = [...new Set([...(r.lookSeeds || []), ...seeds])];
+        try {
+          const items = await runApifyAsync(LOOKALIKE_ACTOR, {
+            seedUsernames: seeds, platform: 'instagram', similarBy: 'content', maxResultsPerSeed: perSeed,
+          }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
+          const rows = (items || []).filter((x) => x && x.username);
+          r.costUsd += rows.length * LOOKALIKE_RATE;
+          r.lookFound = (r.lookFound || 0) + rows.length;
+          rows.forEach((x, i) => {
+            const p = normalizePeerRow({ username: x.username, fullName: x.fullName, followersCount: x.followers, biography: x.bio }, 'lookalike');
+            p.listRank = i + 1;
+            p.lookSeed = String(x.seed || seeds[0] || '').toLowerCase().replace(/^@/, '');
+            keep(p, { lookalike: true });
+          });
+          return rows.length;
+        } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+          r.lookError = e.message;
+          return 0;
+        }
+      };
 
       if (focus) {
+        await lookalikeRun([focus], 50);
         await relatedRun([focus], 1, true);
       } else if (!extend) {
         const mine = a.peers.filter((p) => p.source === 'manual').map((p) => p.username);
+        await lookalikeRun([t.username], LOOKALIKE_MAX);
         await relatedRun([t.username, ...mine]);
         // Too few? Instagram's list for the client was short. Profiles it did suggest (even too small or
         // too big ones) share the client's audience, so their own suggested lists are the next best place.
@@ -3893,7 +3969,11 @@ Return JSON: {"usernames":["..."]}`;
         const mineNew = a.peers.filter((p) => p.source === 'manual' && !(r.seeds || []).includes(p.username)).map((p) => p.username);
         if (mineNew.length) {
           // Profiles you just added are the best seeds
+          await lookalikeRun(mineNew.slice(0, 2), 50);
           await relatedRun(mineNew.slice(0, 5), 1, true);
+        } else if (!(r.lookSeeds || []).includes(t.username)) {
+          // Older search made before the lookalike database was added
+          await lookalikeRun([t.username], LOOKALIKE_MAX);
         } else if (winners.length >= 2) {
           const n = await relatedRun(winners, 2, true);
           if (!n) await relatedRun(winners, 1, true);
@@ -3954,7 +4034,7 @@ Return JSON: {"usernames":["..."]}`;
 
       // Step 4: Gemini score out of 100; only 75+ are kept
       passed.sort((x, y) => (y.overlap + y.seeds.length + (y.collab ? 2 : 0)) - (x.overlap + x.seeds.length + (x.collab ? 2 : 0)) || x.listRank - y.listRank);
-      const toScore = passed.slice(0, 60);
+      const toScore = passed.slice(0, 100);
       if (settings.geminiKey) onStage(`Gemini is scoring ${toScore.length} profiles out of 100`);
       const scores = await scorePeersWithGemini(toScore, dna);
       r.aiChecked = (r.aiChecked || 0) + (scores ? Object.keys(scores).length : 0);
@@ -3969,33 +4049,37 @@ Return JSON: {"usernames":["..."]}`;
             const indianClue = INDIA_HINT.test(text) && !FOREIGN_HINT.test(`${p.bio} ${p.fullName}`);
             if (s ? (s.country === 'other' || (s.country === 'unknown' && !indianClue) || s.lang < 12) : !indianClue) { count('not_country'); continue; }
           }
-          if (s && s.total < SCORE_KEEP) { count('low_score'); continue; }
+          if (s && s.total < NEAR_KEEP) { count('low_score'); continue; }
+          const near = Boolean(s && s.total < SCORE_KEEP);
+          if (near) count('near');
           const timesSuggested = Math.max(p.overlap, p.seeds.length);
           pool.push({
             username: p.username,
             followers: p.followers,
             bio: p.bio.slice(0, 160),
             source: p.collab ? 'collab' : p.google ? 'google' : p.from,
+            lookalike: Boolean(p.lookalike),
+            lookSeed: p.lookSeed || '',
             overlap: timesSuggested,
             foundUnder: p.seeds.slice(0, 5),
             tags: [],
             collab: Boolean(p.collab),
             google: Boolean(p.google),
-            kinds: (p.seeds.length ? 1 : 0) + (p.google ? 1 : 0) + (p.collab ? 1 : 0),
+            kinds: (p.seeds.length ? 1 : 0) + (p.google ? 1 : 0) + (p.collab ? 1 : 0) + (p.lookalike ? 1 : 0),
             aiMatch: s ? 'yes' : '',
             aiReason: [s?.reason, s?.country === 'india' && s?.countryClue ? `India: ${s.countryClue}` : ''].filter(Boolean).join(' • '),
             aiScore: s || null,
             related: [],
             recentReels: null,
             activePass: true,
-            rank: (s ? s.total * 10 : 500) + timesSuggested * 15 + (p.collab ? 20 : 0) - Math.min(p.listRank, 50),
-            status: 'spare',
+            rank: (s ? s.total * 10 : 500) + timesSuggested * 15 + (p.collab ? 20 : 0) + (p.lookalike && p.seeds.length ? 15 : 0) - Math.min(p.listRank, 50),
+            status: near ? 'near' : 'spare',
           });
           taken.add(p.username);
         }
         if (passed.length > toScore.length) count('not_scored', passed.length - toScore.length);
         if (!pool.some((c) => c.status === 'spare') && !r.note) {
-          r.note = `No profile scored ${SCORE_KEEP}+ this time. Click "Find more similar profiles" again, add 1 to 2 similar profiles you know, or fix the sub-niche.`;
+          r.note = `No profile scored ${SCORE_KEEP}+ this time.${pool.some((c) => c.status === 'near') ? ' Check the Near matches below and add the good ones.' : ''} Click "Find more similar profiles" again, add 1 to 2 similar profiles you know, or fix the sub-niche.`;
         }
       } finally {
         fillPeerSlots();
@@ -4056,10 +4140,12 @@ Return JSON: {"usernames":["..."]}`;
         box.classList.add('hidden');
         return;
       }
-      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${SCORE_KEEP}/100 (Gemini)`, not_scored: 'not scored (Gemini limit)' };
-      const removed = Object.entries(r.reasons || {}).filter(([, v]) => v).map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
-      const passed = (currentAudit.peerPool || []).length;
+      const names = { not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${NEAR_KEEP}/100 (Gemini)`, near: `scored ${NEAR_KEEP}-${SCORE_KEEP - 1} (in Near matches)`, not_scored: 'not scored (Gemini limit)' };
+      const removed = Object.entries(r.reasons || {}).filter(([k, v]) => v && k !== 'near').map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
+      const passed = (currentAudit.peerPool || []).filter((c) => c.status !== 'near' && (!c.aiScore || c.aiScore.total >= SCORE_KEEP)).length;
+      const nearCount = (currentAudit.peerPool || []).filter((c) => c.status === 'near').length;
       const routes = [
+        r.lookSeeds?.length ? `lookalike database (${r.lookFound || 0} creators)` : '',
         r.seeds?.length ? `Instagram's suggested list of ${r.seeds.slice(0, 4).map((s) => '@' + s).join(', ')}` : '',
         r.googleSearched ? `Google bio search (${r.googleFound || 0} handles)` : '',
         (currentAudit.targetCollabs || []).length ? 'client collabs' : '',
@@ -4067,9 +4153,11 @@ Return JSON: {"usernames":["..."]}`;
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
           <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
+          ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100) are waiting below for you to check.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           <div>Apify cost ~₹${Math.round((r.costUsd || 0) * INR_RATE)}.</div>
           ${r.missingSeeds?.length ? `<div class="text-amber-700">Could not open ${r.missingSeeds.map((s) => '@' + escapeHtml(s)).join(', ')}: check the spelling.</div>` : ''}
+          ${r.lookError ? `<div class="text-amber-700">Lookalike database failed: ${escapeHtml(r.lookError)}</div>` : ''}
           ${r.relatedError ? `<div class="text-amber-700">Instagram suggested list failed: ${escapeHtml(r.relatedError)}</div>` : ''}
           ${r.googleError ? `<div class="text-amber-700">Google bio search failed: ${escapeHtml(r.googleError)}</div>` : ''}
           ${r.openError ? `<div class="text-amber-700">Could not open Google / collab profiles: ${escapeHtml(r.openError)}</div>` : ''}
