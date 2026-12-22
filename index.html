@@ -2840,6 +2840,45 @@
         showToast(`Gemini failed (${String(cause.message || '').slice(0, 60)}). Using the free backup model ${model}.`);
       }
       if (currentAudit) currentAudit.backupCalls = (currentAudit.backupCalls || 0) + 1;
+      const hasVideo = content.some((c) => c.type === 'input_video');
+      // Your chosen model first; if it is busy or gone, up to 2 other free models (that read video, when a video is sent)
+      const models = [model, ...(await freeBackupModels(hasVideo)).filter((m) => m !== model).slice(0, 2)];
+      const errors = [];
+      for (const m of models) {
+        const r = await orTryModel(m, content, key);
+        if (r.ok) {
+          countOpenRouter(true);
+          if (typeof r.parsed === 'object' && !Array.isArray(r.parsed)) r.parsed._readBy = `${m} (backup via OpenRouter)`;
+          return r.parsed;
+        }
+        countOpenRouter(false, `${m}: ${r.msg}`);
+        errors.push(`${m.split('/').pop()}: ${r.msg}`);
+        if (!r.tryNext) break;
+      }
+      const e = new Error(`${cause ? `Gemini: ${cause.message} | ` : ''}Backup: ${errors.join(' | ')}`);
+      throw e;
+    }
+
+    // Free OpenRouter models from OpenRouter's live list (Gemma 4 first), checked at most once an hour
+    let orFreeCache = null;
+    async function freeBackupModels(needVideo) {
+      try {
+        if (!orFreeCache || Date.now() - orFreeCache.at > 3600000) {
+          const list = (await (await fetch('https://openrouter.ai/api/v1/models')).json()).data || [];
+          orFreeCache = {
+            at: Date.now(),
+            models: list.filter((x) => /:free$/.test(x.id) && Number(x.pricing?.prompt || 0) === 0 && Number(x.pricing?.completion || 0) === 0)
+              .map((x) => ({ id: x.id, video: (x.architecture?.input_modalities || []).includes('video'), image: (x.architecture?.input_modalities || []).includes('image') })),
+          };
+        }
+        const rank = (id) => (/gemma-4-31b/.test(id) ? 0 : /gemma-4/.test(id) ? 1 : /gemini/.test(id) ? 0.5 : 2);
+        return orFreeCache.models.filter((x) => (needVideo ? x.video : x.image)).map((x) => x.id).sort((a, b) => rank(a) - rank(b));
+      } catch (_) {
+        return needVideo ? ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free'] : [];
+      }
+    }
+
+    async function orTryModel(model, content, key) {
       let resp;
       try {
         resp = await fetch('https://openrouter.ai/api/v1/responses', {
@@ -2848,35 +2887,26 @@
           body: JSON.stringify({ model, input: [{ role: 'user', content }] }),
         });
       } catch (e) {
-        countOpenRouter(false, e.message);
-        throw new Error(`Gemini failed and the backup could not be reached either (${e.message}).`);
+        return { ok: false, msg: `could not be reached (${e.message})`, tryNext: true };
       }
       let data = null;
       try { data = await resp.json(); } catch (_) {}
       if (!resp.ok || data?.error) {
+        const st = resp.ok ? Number(data?.error?.code) || 500 : resp.status;
         const detail = data?.error?.message || '';
-        let msg = `Backup model failed (HTTP ${resp.status}). ${detail}`.trim();
-        if (resp.status === 401) msg = 'Backup key (OpenRouter) is not valid. Check it in Setup.';
-        if (resp.status === 402) msg = 'Backup key has hit its spend limit or needs credit (OpenRouter).';
-        if (resp.status === 404) msg = `Backup model "${model}" is not on OpenRouter anymore. Pick another free model in Setup.`;
-        if (resp.status === 429) msg = 'Backup free limit reached for today (OpenRouter: 50 a day without credit). Resets 5:30 AM IST.';
-        countOpenRouter(false, msg);
-        const e = new Error(`${cause ? `Gemini: ${cause.message} | ` : ''}${msg}`);
-        e.status = resp.status;
-        throw e;
+        if (st === 401) return { ok: false, msg: 'key is not valid. Check it in Setup.', tryNext: false };
+        if (st === 402) return { ok: false, msg: 'key hit its spend limit or needs credit.', tryNext: false };
+        if (st === 429 && /per.?day|daily|free-models-per-day/i.test(detail)) return { ok: false, msg: 'free limit reached for today (50 a day without credit). Resets 5:30 AM IST.', tryNext: false };
+        if (st === 404) return { ok: false, msg: 'model is not on OpenRouter anymore.', tryNext: true };
+        return { ok: false, msg: `HTTP ${st}. ${detail}`.trim(), tryNext: true };
       }
       const text = data?.output_text
         || (data?.output || []).flatMap((o) => o.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join('\n')
         || data?.choices?.[0]?.message?.content || '';
       let parsed;
       try { parsed = safeParseJSON(text); } catch (_) { parsed = null; }
-      if (!parsed) {
-        countOpenRouter(false, 'Answer was not JSON');
-        throw new Error('The backup model answered, but not in the expected format.');
-      }
-      countOpenRouter(true);
-      if (typeof parsed === 'object' && !Array.isArray(parsed)) parsed._readBy = `${model} (backup via OpenRouter)`;
-      return parsed;
+      if (!parsed) return { ok: false, msg: 'answered, but not in the expected format.', tryNext: true };
+      return { ok: true, parsed };
     }
 
     async function saveAndTestOpenRouter() {
@@ -3032,12 +3062,13 @@ Rules:
 - Write everything in plain simple English, short like notes for a content team. No marketing jargon.
 - Exception: on-screen text and the first spoken line are copied exactly as they are (Hindi or Hinglish stays as it is); give the English meaning in "first_line_english".
 - Do not repeat the same text in two fields. Do not start values with a timestamp unless the field asks for one.
+- Song lyrics are NOT speech. Only a person talking (to camera or as voiceover) counts as speech. If the only voice is a song, the Reel has no speech.
 - Timestamps: use MM:SS. Only give a time you actually saw in the video. Never go past the Reel's real length given below. If you are not sure of a time, write "unclear" instead of the time.
 Return ONLY valid JSON with these exact keys:
 {
   "visual_hook_0_3s": "What the viewer sees in the very first frames: person, action, setting, prop, motion. No timestamp.",
   "on_screen_text": "Exact text overlay(s) shown on screen, word for word, separated by ' / '. 'None' if there is no text.",
-  "spoken_or_text_hook": "Exact first line a person SAYS out loud. If nobody speaks, write exactly 'No speech (music only)'. Never copy the on-screen text here.",
+  "spoken_or_text_hook": "Exact first line a person SAYS out loud. If nobody talks (only music or song lyrics), write exactly 'No speech (music only)'. Never copy song lyrics or on-screen text here.",
   "first_line_english": "English meaning of the first spoken line. Same as above if it is already English.",
   "hook_type": "One of: Curiosity gap, Contrarian / myth-buster, Identity callout, Result first, Question, POV, Relatable, Shock, List, Before/After, Story, Tutorial, Trend, Humor.",
   "structure": "The Reel's skeleton in order, short, e.g. 'Hook question -> myth -> 3 facts -> punchline'.",
@@ -3045,16 +3076,16 @@ Return ONLY valid JSON with these exact keys:
   "ending": "One of: Abrupt payoff, Seamless loop, Rewatch bait (fast text/list), Call to action, Slow sign-off. Then a few words on what happens.",
   "pacing_and_edit": "For the editor: how often the shot changes (e.g. 'cut every 2-3 sec'), zooms, B-roll, text placement, sound effects. One sentence.",
   "retention_beats": ["MM:SS-MM:SS: what happens (one short beat per line, in order, covering the whole Reel)"],
-  "share_trigger_type": "One of: Identity mirror ('this is you'), Validation ('finally someone said it'), Useful / save it, Warning ('don't fall for this'), Debate starter, Status / smart, None.",
-  "dm_line": "The few words a viewer would type when sending this Reel to a friend, e.g. 'Bro this is you'.",
+  "share_trigger_type": "Pick the ONE main reason people send or save it: Identity mirror (viewer tags a friend because it describes them exactly), Funny / entertainment (shared only because it is funny), Inspiration / aspiration (an achievement or lifestyle people admire), Validation ('finally someone said it'), Useful / save it (steps or info to use later), Warning ('don't make this mistake'), Debate starter, Status / smart (sharing makes the sender look smart), None. Use Identity mirror only when the Reel describes a specific group's exact experience; if it is mostly a joke, use Funny / entertainment.",
+  "dm_line": "The few words this Reel's audience would actually type when sending it to a friend, in their own style (Hinglish is fine). Do not start with 'Bro'.",
   "share_trigger": "One plain sentence: why people share, save or send it. Mention any call to action seen or heard.",
   "topic": "2 to 5 words: what the Reel is about.",
   "audience_width": "One of: Broad (anyone can relate), Mid (people interested in this niche), Deep (niche experts / case study). Then 3 to 6 words why.",
   "angle": "One of: Warning / mistake, Tip / how-to, Myth vs fact, Personal test / story, List, Opinion / hot take, Relatable POV, Case study, News reaction.",
-  "video_type": "One of: Talking head, UGC / testimonial, Transition, Trend (song or meme format), Skit / acting, Tutorial / demo, Voiceover + B-roll, Text on screen only, Interview / podcast clip, Before/After, Walk and talk, Green screen.",
+  "video_type": "One of: Talking head, UGC / testimonial, Transition, Trend (song or meme format), Skit / acting, Tutorial / demo, Voiceover + B-roll (a person's voice over clips), Montage (music + text/photos, nobody talks), Text on screen only, Interview / podcast clip, Before/After, Walk and talk, Green screen.",
   "emotion": "The main feeling it creates. One of: Curiosity, Worry, Surprise, Relief, Humor, Inspiration, Trust, Anger.",
   "audio": "What the audio is: 'Trending song', 'Original voice', 'Voiceover', 'Song + voice', or 'Sound effect / meme audio', plus the mood in a few words.",
-  "brand_or_product": "A brand, product or paid promotion shown or named in the video (name it and how it appears). 'None' if there is none.",
+  "brand_or_product": "A brand, product or paid promotion shown or named in the video or in the caption (discount code, brand tag, coaching institute). Name it and how it appears. 'None' if there is none.",
   "format_mechanic": "2 to 5 word repeatable format name, without the niche topic.",
   "one_line_learning": "One short line, max 15 words: what a creator can learn from this Reel.",
   "why_it_outperformed": "One or two plain sentences: the main reason this Reel got more views than usual (hook, structure, share trigger).",
@@ -3076,7 +3107,8 @@ Return ONLY valid JSON with these exact keys:
       ].filter(Boolean).join(' - ');
       const dur = Number(reel?.durationSec || 0);
       const len = dur ? `This Reel is ${dur} seconds long (from Instagram). No timestamp can be later than ${String(Math.floor(dur / 60)).padStart(2, '0')}:${String(dur % 60).padStart(2, '0')}.` : 'The Reel\'s length is not known: only give times you clearly saw.';
-      return `${VIDEO_XRAY_PROMPT_BASE}\n\n${len}\nClient: ${who || 'an Indian Instagram creator in the same niche as this Reel'}`;
+      const cap = String(reel?.caption || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      return `${VIDEO_XRAY_PROMPT_BASE}\n\n${len}\n${cap ? `Caption (from Instagram, for context and brand/promotion only; describe the video from what you see and hear): ${cap}\n` : ''}Client: ${who || 'an Indian Instagram creator in the same niche as this Reel'}`;
     }
 
     // Big videos (over ~14 MB) go through Gemini's File API: upload once, wait until ready, then watch
@@ -5234,6 +5266,22 @@ Return JSON: {"usernames":["..."]}`;
       if (brand && !/^(none|no|unclear|n\/a|-)\.?$/i.test(brand)) {
         tags.push({ key: 'brand', exclude: false, label: 'Brand/product shown (Gemini saw it)', detail: brand });
       }
+      // Promotion words in the caption (Instagram did not mark it paid): shown, still counted
+      if (o.paid !== true) {
+        const cap = String(o.caption || '');
+        const hits = [
+          [/\b(?:use|with|apply)\s+(?:my\s+)?code\b|\bcode\s*[:\-'"‘’“”]?\s*[A-Z][A-Z0-9]{2,}\b/i, 'discount code'],
+          [/\b\d{1,2}\s?%\s?off\b|\bdiscount\b/i, '% off / discount'],
+          [/#(?:ad|sponsored|paidpartnership|gifted)\b/i, 'ad hashtag'],
+          [/\b(?:link in (?:my )?bio)\b[^.\n]{0,40}\b(?:shop|buy|order|code|discount|enrol|enroll|register)\b|\b(?:shop|buy|order)\b[^.\n]{0,40}\blink in (?:my )?bio\b/i, 'shop link in bio'],
+        ].filter(([re]) => re.test(cap)).map(([, w]) => w);
+        if (hits.length) tags.push({ key: 'promo', exclude: false, label: 'Possible promotion (caption)', detail: `Caption has: ${hits.join(', ')}. Instagram did not mark it as paid, so it is still counted.` });
+      }
+      const age = daysAgo(o.createdAt);
+      if (age !== null && age > 365) {
+        const months = Math.round(age / 30.4);
+        tags.push({ key: 'old', exclude: false, label: `Old (${months >= 24 ? `${Math.floor(months / 12)}+ years` : `${months} months`})`, detail: `Posted ${months} months ago. What worked then may not work now. Counted, but patterns built only on old Reels are marked.` });
+      }
       return tags;
     }
 
@@ -5688,7 +5736,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     }
 
     // Fixed lists from the video prompt, so the app can count them itself
-    const FORMAT_LIST = ['Talking head', 'UGC / testimonial', 'Transition', 'Trend (song or meme format)', 'Skit / acting', 'Tutorial / demo', 'Voiceover + B-roll', 'Text on screen only', 'Interview / podcast clip', 'Before/After', 'Walk and talk', 'Green screen'];
+    const FORMAT_LIST = ['Talking head', 'UGC / testimonial', 'Transition', 'Trend (song or meme format)', 'Skit / acting', 'Tutorial / demo', 'Voiceover + B-roll', 'Montage', 'Text on screen only', 'Interview / podcast clip', 'Before/After', 'Walk and talk', 'Green screen'];
 
     // Top values of one video field among watched clean outliers (real counts by the app)
     function topCounts(outliers, field, cut = (v) => v) {
@@ -5709,16 +5757,19 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     }
     const firstPart = (v) => v.split(/\s+[-–(.]\s*|\.\s|:\s/)[0].trim();
 
+    // Only things seen in 2+ watched Reels count as a 'top' item
+    const top3 = (list) => list.filter((t) => t.n >= 2).slice(0, 3);
+
     function learningsTops(outliers) {
       const formats = topCounts(outliers, 'video_type');
       const used = new Set(formats.map((f) => f.name.toLowerCase()));
       return {
-        formats: formats.slice(0, 3),
-        hooks: topCounts(outliers, 'hook_type').slice(0, 3),
-        sends: topCounts(outliers, 'share_trigger_type', firstPart).slice(0, 3),
-        endings: topCounts(outliers, 'ending', firstPart).slice(0, 3),
-        angles: topCounts(outliers, 'angle').slice(0, 3),
-        widths: topCounts(outliers, 'audience_width', firstPart).slice(0, 3),
+        formats: top3(formats),
+        hooks: top3(topCounts(outliers, 'hook_type')),
+        sends: top3(topCounts(outliers, 'share_trigger_type', firstPart)),
+        endings: top3(topCounts(outliers, 'ending', firstPart)),
+        angles: top3(topCounts(outliers, 'angle')),
+        widths: top3(topCounts(outliers, 'audience_width', firstPart)),
         unusedFormats: FORMAT_LIST.filter((f) => !used.has(f.toLowerCase())),
       };
     }
@@ -5773,11 +5824,12 @@ Task:
 1. Find 3 to 8 patterns shared by several outliers, about: hook (first 3 seconds), structure/editing, send trigger (why people shared), topic and angle, format. A pattern must be specific and repeatable (e.g. "Myth-buster question about a daily food habit in the first line"), never generic (e.g. "good editing").
 2. Rule of 3: prefer patterns found in 3 or more outliers from 2 or more different creators.
 3. For each pattern list EVERY outlier id that has it (outlier_ids), and every normal Reel id that clearly has it from its caption, length and audio (normal_ids). Use only ids given above. Never invent ids.
+3b. Proof: for EVERY outlier id you list, copy 4 to 12 words EXACTLY as they appear in that Reel's own data above (its caption, on_screen_text, first_line, structure, format, topic...) that show it has the pattern. The app checks these words against that Reel and removes the Reel if they are not there. Only list a Reel if it truly has the pattern.
 4. If 2 or more outliers use the same audio_name that is not original audio, add a pattern named "Trend: <audio name>".
 5. White space topics: topics the audience wants that NO outlier covers. If comments are given, base them ONLY on comments and list the comment ids that ask for it (comment_ids). If no comments are given, suggest at most 3 topics for the client's niche and leave comment_ids empty.
 6. Comment learnings (only if comments are given): what people ask, what they push back on, and the exact words they use. Cite comment ids.
 7. Plain simple English, short sentences.
-Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","how":"one sentence: exactly how (hook, structure, length, edit)","why":"one sentence: why it stops the scroll, keeps people watching or makes them share","client_fit":"one sentence: how the client can use this","outlier_ids":["..."],"normal_ids":["..."]}],"white_space_topics":[{"topic":"max 8 words","why":"one sentence","comment_ids":["..."]}],"comment_learnings":[{"type":"Question | Objection | Audience words | What resonated","text":"one sentence","comment_ids":["..."]}]}`;
+Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","how":"one sentence: exactly how (hook, structure, length, edit)","why":"one sentence: why it stops the scroll, keeps people watching or makes them share","client_fit":"one sentence: how the client can use this","outlier_ids":["..."],"proof":{"<outlier id>":"exact words copied from that Reel"},"normal_ids":["..."]}],"white_space_topics":[{"topic":"max 8 words","why":"one sentence","comment_ids":["..."]}],"comment_learnings":[{"type":"Question | Objection | Audience words | What resonated","text":"one sentence","comment_ids":["..."]}]}`;
       a._learnBusy = true;
       renderLearnings();
       try {
@@ -5786,14 +5838,30 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         const normSet = new Set(normals.map((r) => r.id));
         const cmtMap = new Map(cmts.map((c) => [c.id, c]));
         const s = (v, n) => String(v ?? '').trim().slice(0, n);
+        // App check: the proof words Gemini gives for a Reel must really be in that Reel's data
+        const itemText = new Map(outItems.map((it) => [it.id, JSON.stringify(it).toLowerCase()]));
+        const wordsOf = (t) => String(t || '').toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter((w) => w.length >= 4);
+        const anyProof = (Array.isArray(res?.patterns) ? res.patterns : []).some((p) => p && p.proof && typeof p.proof === 'object' && Object.keys(p.proof).length);
+        const proven = (p, id) => {
+          if (!anyProof) return true; // Gemini gave no proof at all: cannot check, keep as is
+          const w = wordsOf(p.proof?.[id]);
+          if (w.length < 2) return false;
+          const txt = itemText.get(id) || '';
+          return w.filter((x) => txt.includes(x)).length / w.length >= 0.6;
+        };
+        let removedTotal = 0;
         const patterns = (Array.isArray(res?.patterns) ? res.patterns : []).map((p) => {
-          const ids = [...new Set((Array.isArray(p.outlier_ids) ? p.outlier_ids : []).map(String))].filter((id) => outMap.has(id));
+          const listed = [...new Set((Array.isArray(p.outlier_ids) ? p.outlier_ids : []).map(String))].filter((id) => outMap.has(id));
+          const ids = listed.filter((id) => proven(p, id));
+          removedTotal += listed.length - ids.length;
           const nids = [...new Set((Array.isArray(p.normal_ids) ? p.normal_ids : []).map(String))].filter((id) => normSet.has(id));
           return {
             name: s(p.name, 70), what: s(p.what, 240), how: s(p.how, 240), why: s(p.why, 240), client_fit: s(p.client_fit, 240),
             outlier_ids: ids, normal_ids: nids,
             creators: [...new Set(ids.map((id) => outMap.get(id).username))],
             recent: ids.filter((id) => { const d = daysAgo(outMap.get(id).createdAt); return d !== null && d <= 90; }).length,
+            old: ids.filter((id) => { const d = daysAgo(outMap.get(id).createdAt); return d !== null && d > 365; }).length,
+            removed: listed.filter((id) => !ids.includes(id)),
           };
         }).filter((p) => p.name && p.outlier_ids.length >= 2);
         if (!patterns.length) throw new Error('Gemini answered, but found no pattern shared by 2 or more outliers. Watch more videos and try again.');
@@ -5811,6 +5879,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           outliersTotal: outliers.length, watched: watched.length, normalsTotal: normals.length,
           creatorsTotal: new Set(outliers.map((o) => o.username)).size,
           tops: learningsTops(outliers), whiteTopics, commentLearnings, commentsUsed: cmts.length,
+          checked: anyProof, removedTotal,
         };
         learnFilter = '';
         upsertCurrentAudit();
@@ -5831,6 +5900,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
       const outShare = L.outliersTotal ? n / L.outliersTotal : 0;
       const normShare = L.normalsTotal ? p.normal_ids.length / L.normalsTotal : null;
       if (c === 1) return { key: 'own', label: "One creator's style", cls: 'bg-amber-50 border-amber-200 text-amber-800', rank: 2 };
+      if (n && (p.old || 0) / n > 0.5) return { key: 'old', label: 'Mostly old Reels (1+ year)', cls: 'bg-amber-50 border-amber-200 text-amber-800', rank: 2 };
       if (normShare !== null && normShare > 0 && outShare < normShare * 1.5) {
         return { key: 'common', label: 'Also common in normal Reels', cls: 'bg-slate-100 border-slate-200 text-slate-600', rank: 3 };
       }
@@ -6006,7 +6076,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">${cards}</div>
           </details>
           ${commentsBox}
-          <p class="text-[10px] text-slate-500">Counts are made by the app. Strong = 3+ outliers from 2+ creators (rule of 3). Tagged outliers (boosted, paid, collab...) are not counted. Normal Reels are judged from caption, length and audio only. Made ${new Date(L.at).toLocaleString('en-IN')} by ${escapeHtml(L.by || 'Gemini')}.</p>
+          <p class="text-[10px] text-slate-500">Counts are made by the app. Strong = 3+ outliers from 2+ creators (rule of 3). Tagged outliers (boosted, paid, collab...) are not counted. Normal Reels are judged from caption, length and audio only.${L.checked ? ` App check: every Reel in a pattern must have Gemini's proof words in its own data${L.removedTotal ? `; ${L.removedTotal} wrong match${L.removedTotal === 1 ? ' was' : 'es were'} removed` : ''}.` : ''} Made ${new Date(L.at).toLocaleString('en-IN')} by ${escapeHtml(L.by || 'Gemini')}.</p>
           ${fp ? `<div class="text-xs font-semibold text-indigo-800 flex flex-wrap items-center gap-2">Showing only: ${escapeHtml(fp.name)} <button type="button" onclick="setLearnFilter(${Number(learnFilter)})" class="px-2 py-0.5 rounded-full border border-indigo-200 bg-white hover:bg-indigo-50">Show all</button></div>` : ''}
         </div>`;
       lucide.createIcons();
@@ -7030,7 +7100,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         const wins = new Set(winningElements(L).map((w) => w.i));
         const patRow = ({ p, st }) => ({
           name: p.name, what: p.what, how: p.how || '', why: p.why, fit: p.client_fit,
-          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creators (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days`,
+          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creators (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}`,
           link: linkOf(p.outlier_ids[0]), linkText: 'Open Reel', refs: refsText(p.outlier_ids),
         });
         const sp = sortedPatterns(L);
