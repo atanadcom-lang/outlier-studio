@@ -1129,7 +1129,7 @@
         <!-- Backup AI: used only when Gemini is busy or out of limit -->
         <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-slate-900">Backup AI (OpenRouter, free model)</div>
-          <p class="text-[11px] text-slate-500">Used only when Gemini fails after 3 tries (busy, 503, daily limit). The card then says which model read the video. The key stays in this browser only.</p>
+          <p class="text-[11px] text-slate-500">Used only when Gemini fails after 3 tries (busy, 503, daily limit). The card then says which model read the video. The key is saved to your login, like the other keys.</p>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="setup-or-key" type="password" placeholder="sk-or-..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none text-sm text-slate-900" />
             <button id="btn-test-or" onclick="saveAndTestOpenRouter()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap">Save &amp; Check</button>
@@ -1336,7 +1336,7 @@
     const VAULT_URL = 'https://outlier-login.atanad-com.workers.dev';
     const VAULT_SESSION = 'outlier_vault_session';
     const vaultOn = location.protocol === 'https:' || location.hostname === '127.0.0.1';
-    let vaultSynced = { apifyToken: null, geminiKey: null };
+    let vaultSynced = { apifyToken: null, geminiKey: null, openrouterKey: null };
     let vaultPushTimer = null;
 
     function vaultToken() {
@@ -1417,7 +1417,14 @@
     async function vaultLoadKeys() {
       try {
         const keys = await vaultFetch('/settings');
-        vaultSynced = { apifyToken: keys.apifyToken || '', geminiKey: keys.geminiKey || '' };
+        vaultSynced = { apifyToken: keys.apifyToken || '', geminiKey: keys.geminiKey || '', openrouterKey: keys.openrouterKey || '' };
+        if (keys.openrouterKey && keys.openrouterKey !== settings.openrouterKey) {
+          settings.openrouterKey = keys.openrouterKey;
+          saveSettings();
+          const orEl = document.getElementById('setup-or-key');
+          if (orEl) orEl.value = keys.openrouterKey;
+          checkOpenRouter();
+        }
         const apifyEl = document.getElementById('setup-apify-token');
         const geminiEl = document.getElementById('setup-gemini-key');
         if (keys.apifyToken && keys.apifyToken !== settings.apifyToken) { apifyEl.value = keys.apifyToken; await saveAndTestApify(); }
@@ -1437,6 +1444,7 @@
         const body = {};
         if (settings.apifyToken && settings.apifyToken !== vaultSynced.apifyToken) body.apifyToken = settings.apifyToken;
         if (settings.geminiKey && settings.geminiKey !== vaultSynced.geminiKey) body.geminiKey = settings.geminiKey;
+        if (settings.openrouterKey && settings.openrouterKey !== vaultSynced.openrouterKey) body.openrouterKey = settings.openrouterKey;
         if (!Object.keys(body).length) return;
         try {
           await vaultFetch('/settings', { method: 'PUT', body: JSON.stringify(body) });
@@ -2875,6 +2883,7 @@
       settings.openrouterKey = document.getElementById('setup-or-key').value.trim();
       settings.openrouterModel = document.getElementById('setup-or-model').value.trim() || 'nvidia/nemotron-3.5-super-vl:free';
       saveSettings();
+      vaultPushKeys();
       await checkOpenRouter();
     }
 
