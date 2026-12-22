@@ -5988,7 +5988,8 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
     }
 
     function topList(title, list, total) {
-      if (!list?.length) return '';
+      list = (list || []).filter((t) => t.n >= 2);
+      if (!list.length) return '';
       return `<div class="p-2.5 rounded-xl bg-white border border-slate-200">
         <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">${title}</div>
         ${list.map((t) => `<div class="text-xs text-slate-800 flex justify-between gap-2"><span>${escapeHtml(t.name)}</span><span class="text-slate-500 whitespace-nowrap">${t.n}/${total} &bull; ${t.c} cr.</span></div>`).join('')}
@@ -6050,7 +6051,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
       }).join('');
       const winList = wins.map(({ p }, k) => `
         <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-0.5">
-          <div class="font-bold text-slate-900">${k + 1}. ${escapeHtml(p.name)} <span class="font-normal text-slate-500">&bull; ${p.outlier_ids.length} outliers, ${p.creators.length} creators</span></div>
+          <div class="font-bold text-slate-900">${k + 1}. ${escapeHtml(p.name)} <span class="font-normal text-slate-500">&bull; ${p.outlier_ids.length} outliers, ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'}</span></div>
           ${p.how ? `<div><span class="text-slate-500">How:</span> ${escapeHtml(p.how)}</div>` : ''}
           ${p.why ? `<div><span class="text-slate-500">Why:</span> ${escapeHtml(p.why)}</div>` : ''}
           ${p.client_fit ? `<div class="text-indigo-800"><span class="text-indigo-500">For your client:</span> ${escapeHtml(p.client_fit)}</div>` : ''}
@@ -6068,7 +6069,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           </div>
           ${stale ? `<div class="text-[11px] text-amber-800 p-2 rounded-lg bg-amber-50 border border-amber-200">New data since these learnings (now ${watchedNow} watched, ${all.length} outliers${cm && !(L.commentsUsed) ? ', comments fetched' : ''}). Refresh to include it.</div>` : ''}
           ${L.summary ? `<div class="text-xs text-slate-900 p-2 rounded-lg bg-white border border-slate-200"><strong>Biggest learning:</strong> ${escapeHtml(L.summary)}</div>` : ''}
-          ${winList ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">Winning elements</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${winList}</div></div>` : ''}
+          ${winList ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">${sortedPatterns(L).some((x) => x.st.key === 'strong') ? 'Winning elements' : 'Early signals (no pattern reached 3 Reels yet)'}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${winList}</div></div>` : ''}
           ${total ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">Top 3 (counted from ${total} watched videos)</div><div class="grid grid-cols-2 lg:grid-cols-3 gap-2">${topList('Formats', T.formats, total)}${topList('Hooks', T.hooks, total)}${topList('Send triggers', T.sends, total)}${topList('Angles', T.angles, total)}${topList('Endings', T.endings, total)}${topList('Audience width', T.widths, total)}</div></div>` : ''}
           ${ws ? `<div class="p-2.5 rounded-xl bg-white border border-dashed border-indigo-300 text-xs text-slate-800 space-y-1"><div class="text-[11px] font-bold text-slate-600">White space (what no outlier does)</div>${ws}</div>` : ''}
           ${(L.commentLearnings || []).length ? `<div class="p-2.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1"><div class="text-[11px] font-bold text-slate-600">From the comments</div>${L.commentLearnings.map((c) => `<div><strong>${escapeHtml(c.type)}:</strong> ${escapeHtml(c.text)} <span class="text-slate-500">(${c.comment_ids.length} comments)</span></div>`).join('')}</div>` : ''}
@@ -7100,14 +7101,15 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         const wins = new Set(winningElements(L).map((w) => w.i));
         const patRow = ({ p, st }) => ({
           name: p.name, what: p.what, how: p.how || '', why: p.why, fit: p.client_fit,
-          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creators (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}`,
+          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'} (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}`,
           link: linkOf(p.outlier_ids[0]), linkText: 'Open Reel', refs: refsText(p.outlier_ids),
         });
         const sp = sortedPatterns(L);
-        lrows.push({ _section: 'Winning elements (rule of 3: 3+ outliers from 2+ creators)' }, ...sp.filter((x) => wins.has(x.i)).map(patRow));
+        const anyStrong = sp.some((x) => x.st.key === 'strong');
+        lrows.push({ _section: anyStrong ? 'Winning elements (rule of 3: 3+ outliers from 2+ creators)' : 'Early signals (no pattern reached the rule of 3 yet: only 2 Reels each)' }, ...sp.filter((x) => wins.has(x.i)).map(patRow));
         const others = sp.filter((x) => !wins.has(x.i));
         if (others.length) lrows.push({ _section: 'Other patterns (weaker: fewer Reels, one creator, or also common in normal Reels)' }, ...others.map(patRow));
-        const topRows = (title, arr) => (arr?.length ? [{ _section: `${title} (counted by the app from ${total} watched videos)` }, ...arr.map((t) => ({ name: t.name, proof: `${t.n} of ${total} watched outliers, ${t.c} creators`, link: linkOf(t.ids[0]), linkText: 'Open Reel', refs: refsText(t.ids) }))] : []);
+        const topRows = (title, arr) => ((arr = (arr || []).filter((t) => t.n >= 2)).length ? [{ _section: `${title} (counted by the app from ${total} watched videos)` }, ...arr.map((t) => ({ name: t.name, proof: `${t.n} of ${total} watched outliers, ${t.c} creator${t.c === 1 ? '' : 's'}`, link: linkOf(t.ids[0]), linkText: 'Open Reel', refs: refsText(t.ids) }))] : []);
         lrows.push(...topRows('Top 3 formats', T.formats), ...topRows('Top 3 hooks', T.hooks), ...topRows('Top 3 send triggers', T.sends), ...topRows('Top 3 angles', T.angles), ...topRows('Top 3 endings', T.endings), ...topRows('Audience width', T.widths));
         const wsRows = [];
         if (T.unusedFormats?.length && total >= 3) wsRows.push({ name: 'Formats no outlier used', what: T.unusedFormats.join(', '), why: 'Nobody in these outliers uses them, so the client could stand out. It may also mean they do not work in this niche.', proof: `Counted by the app from ${total} watched videos. Test idea, not a proven learning.` });
