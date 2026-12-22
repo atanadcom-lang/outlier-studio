@@ -1125,6 +1125,22 @@
           <div id="gemini-usage-note" class="text-[11px] text-slate-600"></div>
           <a href="https://aistudio.google.com/usage" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-indigo-700 hover:underline">See Google's real usage and limits (AI Studio) &rarr;</a>
         </div>
+
+        <!-- Backup AI: used only when Gemini is busy or out of limit -->
+        <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-900">Backup AI (OpenRouter, free model)</div>
+          <p class="text-[11px] text-slate-500">Used only when Gemini fails after 3 tries (busy, 503, daily limit). The card then says which model read the video. The key stays in this browser only.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="setup-or-key" type="password" placeholder="sk-or-..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none text-sm text-slate-900" />
+            <button id="btn-test-or" onclick="saveAndTestOpenRouter()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap">Save &amp; Check</button>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label for="setup-or-model" class="text-xs font-medium text-slate-500 whitespace-nowrap">Backup model</label>
+            <input id="setup-or-model" type="text" onchange="settings.openrouterModel = this.value.trim() || 'nvidia/nemotron-3.5-super-vl:free'; saveSettings();" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none text-xs font-mono text-slate-900" />
+          </div>
+          <div id="setup-or-status" class="text-[11px] text-slate-700 space-y-0.5"></div>
+          <a href="https://openrouter.ai/activity" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-indigo-700 hover:underline">See OpenRouter's own activity page &rarr;</a>
+        </div>
       </div>
 
       <!-- Ideas (written by Gemini) -->
@@ -1256,6 +1272,8 @@
       geminiKey: '',
       geminiVerified: false,
       geminiModel: 'gemini-flash-latest',
+      openrouterKey: '',          // backup when Gemini is busy (kept in this browser only)
+      openrouterModel: 'nvidia/nemotron-3.5-super-vl:free',
       voice: 'Direct English',
       audienceNote: '',
       avoidNote: 'No corporate jargon. Keep opening hooks under 8 words.',
@@ -2071,6 +2089,9 @@
       renderVoiceChips();
       document.getElementById('setup-gemini-key').value = settings.geminiKey || '';
       document.getElementById('setup-gemini-model').value = settings.geminiModel || 'gemini-flash-latest';
+      document.getElementById('setup-or-key').value = settings.openrouterKey || '';
+      document.getElementById('setup-or-model').value = settings.openrouterModel || 'nvidia/nemotron-3.5-super-vl:free';
+      renderOpenRouterStatus();
       updateGeminiStatusBadge();
       document.getElementById('setup-idea-count').value = String(settings.ideaCount || 12);
       renderGeminiUsage();
@@ -2557,7 +2578,7 @@
       feedback.classList.add('hidden');
 
       const testModel = async () => {
-        const result = await callGeminiAPI([{ text: 'Return ONLY this JSON: {"ok": true}' }], 1);
+        const result = await callGeminiAPI([{ text: 'Return ONLY this JSON: {"ok": true}' }], 1, { noBackup: true });
         if (!result || result.ok !== true) throw new Error('Gemini replied, but not in the expected format. Try again.');
       };
 
@@ -2761,7 +2782,162 @@
     // 7. GEMINI MULTIMODAL API HELPERS (SAFE FILEREADER BASE64)
     // ---------------------------------------------------------
     // opts.googleSearch: Gemini searches Google (grounding); returns { data, titles, links } instead of plain JSON
+    // Gemini first (3 tries, longer waits when Google is busy); if it still fails and a backup key is saved,
+    // the same request goes to the free OpenRouter model
     async function callGeminiAPI(parts, retries = 3, opts = {}) {
+      try {
+        return await callGeminiDirect(parts, retries, opts);
+      } catch (err) {
+        if (!canUseBackup(err, parts, opts)) throw err;
+        return await callOpenRouterAPI(parts, err);
+      }
+    }
+
+    function canUseBackup(err, parts, opts = {}) {
+      if (!settings.openrouterKey || opts.noBackup || opts.googleSearch) return false;
+      if (err?.message === 'CANCELLED') return false;
+      if ((parts || []).some((p) => p.fileData)) return false; // uploaded to Google: handled by the video code
+      const st = err?.status;
+      return st === undefined || st === 0 || st === 429 || st >= 500;
+    }
+
+    function orDayKey() { return new Date().toISOString().slice(0, 10); } // OpenRouter's free limit resets at 00:00 UTC
+
+    function countOpenRouter(ok, msg = '') {
+      const day = orDayKey();
+      const u = settings.orUsage && settings.orUsage.day === day ? settings.orUsage : { day, sent: 0, ok: 0, failed: 0 };
+      u.sent++;
+      if (ok) u.ok++; else { u.failed++; u.lastError = String(msg).slice(0, 160); }
+      settings.orUsage = u;
+      saveSettings();
+      renderOpenRouterStatus();
+    }
+
+    let orToastShown = false;
+    async function callOpenRouterAPI(parts, cause = null) {
+      const key = settings.openrouterKey;
+      const model = settings.openrouterModel || 'nvidia/nemotron-3.5-super-vl:free';
+      const content = [];
+      (parts || []).forEach((p) => {
+        if (p.text) content.push({ type: 'input_text', text: p.text });
+        else if (p.inlineData) {
+          const mime = p.inlineData.mimeType || 'video/mp4';
+          const url = `data:${mime};base64,${p.inlineData.data}`;
+          content.push(mime.startsWith('video') ? { type: 'input_video', video_url: url } : { type: 'input_image', image_url: url });
+        }
+      });
+      content.push({ type: 'input_text', text: 'Answer with ONLY valid JSON. No text before or after it.' });
+      if (!orToastShown && cause) {
+        orToastShown = true;
+        showToast(`Gemini failed (${String(cause.message || '').slice(0, 60)}). Using the free backup model ${model}.`);
+      }
+      if (currentAudit) currentAudit.backupCalls = (currentAudit.backupCalls || 0) + 1;
+      let resp;
+      try {
+        resp = await fetch('https://openrouter.ai/api/v1/responses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'X-Title': 'Outlier Studio' },
+          body: JSON.stringify({ model, input: [{ role: 'user', content }] }),
+        });
+      } catch (e) {
+        countOpenRouter(false, e.message);
+        throw new Error(`Gemini failed and the backup could not be reached either (${e.message}).`);
+      }
+      let data = null;
+      try { data = await resp.json(); } catch (_) {}
+      if (!resp.ok || data?.error) {
+        const detail = data?.error?.message || '';
+        let msg = `Backup model failed (HTTP ${resp.status}). ${detail}`.trim();
+        if (resp.status === 401) msg = 'Backup key (OpenRouter) is not valid. Check it in Setup.';
+        if (resp.status === 402) msg = 'Backup key has hit its spend limit or needs credit (OpenRouter).';
+        if (resp.status === 404) msg = `Backup model "${model}" is not on OpenRouter anymore. Pick another free model in Setup.`;
+        if (resp.status === 429) msg = 'Backup free limit reached for today (OpenRouter: 50 a day without credit). Resets 5:30 AM IST.';
+        countOpenRouter(false, msg);
+        const e = new Error(`${cause ? `Gemini: ${cause.message} | ` : ''}${msg}`);
+        e.status = resp.status;
+        throw e;
+      }
+      const text = data?.output_text
+        || (data?.output || []).flatMap((o) => o.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join('\n')
+        || data?.choices?.[0]?.message?.content || '';
+      let parsed;
+      try { parsed = safeParseJSON(text); } catch (_) { parsed = null; }
+      if (!parsed) {
+        countOpenRouter(false, 'Answer was not JSON');
+        throw new Error('The backup model answered, but not in the expected format.');
+      }
+      countOpenRouter(true);
+      if (typeof parsed === 'object' && !Array.isArray(parsed)) parsed._readBy = `${model} (backup via OpenRouter)`;
+      return parsed;
+    }
+
+    async function saveAndTestOpenRouter() {
+      settings.openrouterKey = document.getElementById('setup-or-key').value.trim();
+      settings.openrouterModel = document.getElementById('setup-or-model').value.trim() || 'nvidia/nemotron-3.5-super-vl:free';
+      saveSettings();
+      await checkOpenRouter();
+    }
+
+    // Real numbers from OpenRouter: key limit and use, free requests left today, and if the model still exists
+    async function checkOpenRouter() {
+      const box = document.getElementById('setup-or-status');
+      if (!box) return;
+      if (!settings.openrouterKey) { renderOpenRouterStatus(); return; }
+      box.innerHTML = '<div class="text-slate-500">Checking OpenRouter...</div>';
+      const info = { at: Date.now() };
+      try {
+        const r = await fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${settings.openrouterKey}` } });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) info.keyError = r.status === 401 ? 'Key is not valid.' : `OpenRouter said HTTP ${r.status}. ${j?.error?.message || ''}`;
+        else info.key = j.data || j;
+      } catch (e) { info.keyError = `Could not reach OpenRouter (${e.message}).`; }
+      try {
+        const r = await fetch('https://openrouter.ai/api/v1/models');
+        const list = (await r.json()).data || [];
+        const m = list.find((x) => x.id === settings.openrouterModel);
+        info.model = m ? {
+          found: true,
+          video: (m.architecture?.input_modalities || []).includes('video'),
+          free: Number(m.pricing?.prompt || 0) === 0 && Number(m.pricing?.completion || 0) === 0,
+        } : { found: false };
+      } catch (_) { info.model = null; }
+      settings.orCheck = info;
+      saveSettings();
+      renderOpenRouterStatus();
+    }
+
+    function renderOpenRouterStatus() {
+      const box = document.getElementById('setup-or-status');
+      if (!box) return;
+      if (!settings.openrouterKey) { box.innerHTML = '<div class="text-slate-500">No backup key saved. When Gemini is busy, the app just shows the error.</div>'; return; }
+      const c = settings.orCheck || {};
+      const k = c.key || {};
+      const usd = (v) => (typeof v === 'number' ? `$${v.toFixed(2)}` : '-');
+      const u = settings.orUsage && settings.orUsage.day === orDayKey() ? settings.orUsage : { sent: 0, ok: 0, failed: 0 };
+      const fd = k.free_model_daily_requests;
+      const rows = [];
+      if (c.keyError) rows.push(`<div class="text-rose-700 font-semibold">Key: ${escapeHtml(c.keyError)}</div>`);
+      else if (c.key) {
+        rows.push(`<div><strong>Key limit:</strong> ${k.limit == null ? 'no limit' : usd(k.limit)} &bull; used ${usd(k.usage)}${k.limit_remaining != null ? ` &bull; left ${usd(k.limit_remaining)}` : ''}</div>`);
+        if (fd && typeof fd === 'object') {
+          const lim = fd.limit ?? fd.ceiling ?? fd.max;
+          const rem = fd.remaining ?? (lim != null && fd.used != null ? lim - fd.used : null);
+          rows.push(`<div><strong>Free requests today (OpenRouter):</strong> ${rem != null ? `${rem} left` : ''}${lim != null ? ` of ${lim}` : ''}</div>`);
+        }
+        if (k.expires_at) rows.push(`<div><strong>Key expires:</strong> ${escapeHtml(new Date(k.expires_at).toLocaleDateString('en-IN'))}</div>`);
+      }
+      if (c.model) {
+        rows.push(c.model.found
+          ? `<div class="${c.model.video && c.model.free ? 'text-emerald-700' : 'text-amber-700'}"><strong>Model:</strong> ${c.model.free ? 'free' : 'NOT free anymore'} &bull; ${c.model.video ? 'reads video' : 'does NOT read video'}</div>`
+          : '<div class="text-rose-700 font-semibold">Model: not on OpenRouter anymore. Pick another free model.</div>');
+      }
+      rows.push(`<div><strong>Backup used today (counted by this app):</strong> ${u.sent} sent, ${u.ok} worked${u.failed ? `, ${u.failed} failed` : ''}</div>`);
+      if (u.lastError) rows.push(`<div class="text-rose-700">Last backup error: ${escapeHtml(u.lastError)}</div>`);
+      if (c.at) rows.push(`<div class="text-slate-400">Checked ${new Date(c.at).toLocaleString('en-IN')} &bull; <button type="button" onclick="checkOpenRouter()" class="underline">check again</button></div>`);
+      box.innerHTML = rows.join('');
+    }
+
+    async function callGeminiDirect(parts, retries = 3, opts = {}) {
       const apiKey = settings.geminiKey;
       if (!apiKey) {
         const missing = new Error('Gemini API key is missing. Add it in Setup under Gemini AI Connection.');
@@ -2804,7 +2980,7 @@
             httpErr.noRetry = perDay || (resp.status >= 400 && resp.status < 500 && resp.status !== 429);
             // Per-minute limit: wait as long as Google asks (default 30s) before the next try
             const wait = Number(String(detail).match(/retry in ([\d.]+)s/i)?.[1] || 0);
-            httpErr.waitMs = resp.status === 429 ? Math.min(60000, Math.max(15000, wait * 1000 + 1000)) : 0;
+            httpErr.waitMs = resp.status === 429 ? Math.min(60000, Math.max(15000, wait * 1000 + 1000)) : resp.status >= 500 ? 5000 * (attempt + 1) : 0;
             throw httpErr;
           }
           const result = await resp.json();
@@ -2963,11 +3139,20 @@ Return ONLY valid JSON with these exact keys:
         if (blob.size > MAX_UPLOAD_MB * 1024 * 1024) {
           throw new Error(`Video is ${(blob.size / 1048576).toFixed(1)} MB, too big even for upload (max ${MAX_UPLOAD_MB} MB).`);
         }
-        const f = await uploadVideoToGeminiFiles(blob);
-        return await callGeminiAPI([
-          { fileData: { mimeType: f.mimeType, fileUri: f.uri } },
-          { text: videoWatchPrompt(reel) },
-        ]);
+        try {
+          const f = await uploadVideoToGeminiFiles(blob);
+          return await callGeminiAPI([
+            { fileData: { mimeType: f.mimeType, fileUri: f.uri } },
+            { text: videoWatchPrompt(reel) },
+          ]);
+        } catch (err) {
+          const big = [{ inlineData: { mimeType: blob.type || 'video/mp4', data: '' } }, { text: '' }];
+          if (!canUseBackup(err, big)) throw err;
+          return await callOpenRouterAPI([
+            { inlineData: { mimeType: blob.type || 'video/mp4', data: await blobToBase64Safe(blob) } },
+            { text: videoWatchPrompt(reel) },
+          ], err);
+        }
       }
       const base64 = await blobToBase64Safe(blob);
       // Place video inlineData BEFORE the text prompt
@@ -5352,6 +5537,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             ['Views', `${formatNumber(o.plays)} (creator median ${formatNumber(o.creatorMedianPlays || 0)}, ${o.outlierScore}x)`],
             ['Likes and comments', eng ? eng.line : ''],
             ['Engagement', eng ? eng.skew : ''],
+            ['Video read by', ready ? (x._readBy || `Gemini${x.model ? ` (${x.model})` : ''}`) : ''],
           ] },
         ].map((g) => ({ ...g, rows: g.rows.filter(([, val]) => val && String(val).trim()) })).filter((g) => g.rows.length),
         why: v('why_it_outperformed'),
