@@ -5263,7 +5263,8 @@ Return JSON: {"usernames":["..."]}`;
       }
       const x = audit?.xrays?.[o.id];
       const brand = x?.status === 'ready' ? String(x.brand_or_product || '').trim() : '';
-      if (brand && !/^(none|no|unclear|n\/a|-)\.?$/i.test(brand)) {
+      // A brand only named in a scam warning or news is not a promotion
+      if (brand && !/^(none|no|unclear|n\/a|-)\.?$/i.test(brand) && !/\b(scam|scammer|impersonat\w*|fake|fraud|warning|news)\b/i.test(brand)) {
         tags.push({ key: 'brand', exclude: false, label: 'Brand/product shown (Gemini saw it)', detail: brand });
       }
       // Promotion words in the caption (Instagram did not mark it paid): shown, still counted
@@ -5273,6 +5274,8 @@ Return JSON: {"usernames":["..."]}`;
           [/\b(?:use|with|apply)\s+(?:my\s+)?code\b|\bcode\s*[:\-'"‘’“”]?\s*[A-Z][A-Z0-9]{2,}\b/i, 'discount code'],
           [/\b\d{1,2}\s?%\s?off\b|\bdiscount\b/i, '% off / discount'],
           [/#(?:ad|sponsored|paidpartnership|gifted)\b/i, 'ad hashtag'],
+          [/\b(?:comment|dm)\s+(?:me\s+)?["'“”‘’]?\s*(?:link|links|product|products|shop|list)\b|\bfor (?:the )?product (?:link|list)\b/i, '"comment for link" (affiliate style)'],
+          [/\b(?:by|from|try|using|use)\s+@[\w.]+/i, 'brand tagged in caption'],
           [/\b(?:link in (?:my )?bio)\b[^.\n]{0,40}\b(?:shop|buy|order|code|discount|enrol|enroll|register)\b|\b(?:shop|buy|order)\b[^.\n]{0,40}\blink in (?:my )?bio\b/i, 'shop link in bio'],
         ].filter(([re]) => re.test(cap)).map(([, w]) => w);
         if (hits.length) tags.push({ key: 'promo', exclude: false, label: 'Possible promotion (caption)', detail: `Caption has: ${hits.join(', ')}. Instagram did not mark it as paid, so it is still counted.` });
@@ -5715,6 +5718,13 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       // Only clean outliers count for learnings; tagged ones (boosted, paid, collab...) are left out
       return computeOutliers(source, currentAudit.filterSettings).filter((o) => isCleanOutlier(o));
     }
+    // Tagged outliers (paid, collab, boosted...) whose video was watched: extra examples, never counted
+    function step3TaggedWatched() {
+      if (!currentAudit) return [];
+      const source = currentAudit.rawReels?.length ? currentAudit.rawReels : currentAudit.outliers || [];
+      return computeOutliers(source, currentAudit.filterSettings)
+        .filter((o) => !isCleanOutlier(o) && currentAudit.xrays?.[o.id]?.status === 'ready');
+    }
 
     function daysAgo(d) {
       const t = new Date(d || '').getTime();
@@ -5757,6 +5767,56 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     }
     const firstPart = (v) => v.split(/\s+[-–(.]\s*|\.\s|:\s/)[0].trim();
 
+    // Series: Reels by the same creator that share a running phrase (caption or on-screen text),
+    // e.g. "59 seconds with doctors". One series counts as ONE idea in the rule of 3.
+    const SERIES_MARK = /\b(?:episode|ep\.?|part)\s*#?\s*\d+\b|\bseries\b/i;
+    const SERIES_STOP = new Set(['the', 'and', 'for', 'this', 'that', 'with', 'you', 'your', 'are', 'is', 'to', 'of', 'in', 'a', 'it', 'my', 'me', 'on', 'so', 'be', 'do', 'ki', 'ka', 'ke', 'hai', 'se', 'ko', 'aur']);
+    function seriesGroups(reels, audit = currentAudit) {
+      const norm = (t) => String(t || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[#@][\w.]+/g, ' ')
+        .replace(/[^a-z0-9\u0900-\u097f' ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 2);
+      const info = reels.map((o) => {
+        const x = audit?.xrays?.[o.id];
+        const raw = `${o.caption || ''} ${x?.status === 'ready' ? x.on_screen_text || '' : ''}`;
+        const w = norm(raw);
+        const g = new Set();
+        for (let i = 0; i + 2 < w.length; i++) {
+          const tri = w.slice(i, i + 3);
+          if (tri.filter((t) => !SERIES_STOP.has(t)).length >= 2) g.add(tri.join(' '));
+        }
+        return { o, g, mark: SERIES_MARK.test(raw) };
+      });
+      const parent = new Map(reels.map((o) => [o.id, o.id]));
+      const find = (id) => (parent.get(id) === id ? id : find(parent.get(id)));
+      const phrase = new Map();
+      for (let i = 0; i < info.length; i++) {
+        for (let j = i + 1; j < info.length; j++) {
+          const A = info[i], B = info[j];
+          if (A.o.username !== B.o.username) continue;
+          const shared = [...A.g].filter((t) => B.g.has(t));
+          if (shared.length >= 2 || (shared.length === 1 && (A.mark || B.mark))) {
+            parent.set(find(A.o.id), find(B.o.id));
+            phrase.set(A.o.id, phrase.get(A.o.id) || shared[0]);
+            phrase.set(B.o.id, phrase.get(B.o.id) || shared[0]);
+          }
+        }
+      }
+      const groups = {};
+      reels.forEach((o) => { const r = find(o.id); (groups[r] = groups[r] || []).push(o.id); });
+      return Object.values(groups).filter((ids) => ids.length > 1)
+        .map((ids) => ({ ids, creator: reels.find((o) => o.id === ids[0]).username, phrase: ids.map((id) => phrase.get(id)).find(Boolean) || '' }));
+    }
+    // Ideas = Reels after merging each series into one
+    function uniqueIdeas(ids, series) {
+      const seen = new Set();
+      let n = 0;
+      ids.forEach((id) => {
+        const s = (series || []).find((g) => g.ids.includes(id));
+        const key = s ? 's:' + s.ids[0] : id;
+        if (!seen.has(key)) { seen.add(key); n++; }
+      });
+      return n;
+    }
+
     // Only things seen in 2+ watched Reels count as a 'top' item
     const top3 = (list) => list.filter((t) => t.n >= 2).slice(0, 3);
 
@@ -5782,12 +5842,17 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       if (outliers.length < 2) { showToast('At least 2 clean outliers are needed to find patterns. Lower the Step 3 filters.', 'error'); return; }
       const normals = learningsBaseline(a, outliers);
       const watched = outliers.filter((o) => a.xrays?.[o.id]?.status === 'ready');
-      const outItems = outliers.map((o) => {
+      const taggedRs = step3TaggedWatched().slice(0, 20);
+      const series = seriesGroups([...outliers, ...taggedRs], a);
+      const seriesOf = (id) => series.find((g) => g.ids.includes(id));
+      const toItem = (o) => {
         const x = a.xrays?.[o.id];
         const w = x?.status === 'ready';
         const eng = engagementFor(o, a);
+        const sg = seriesOf(o.id);
         return {
           id: o.id, creator: '@' + o.username, x_median: o.outlierScore, views: o.plays,
+          ...(sg ? { series: `"${sg.phrase}" series by @${sg.creator}` } : {}),
           posted: String(o.createdAt || '').slice(0, 10), length_sec: o.durationSec || null,
           audio_name: o.audioName || '', original_audio: Boolean(o.originalAudio),
           engagement: eng ? eng.skew : '', caption: String(o.caption || '').slice(0, 200), video_watched: w,
@@ -5799,7 +5864,9 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             angle: x.angle || '', emotion: x.emotion || '', why: x.why_it_outperformed || '',
           } : {}),
         };
-      });
+      };
+      const outItems = outliers.map(toItem);
+      const tagItems = taggedRs.map((o) => ({ ...toItem(o), not_counted_because: reelTags(o, a).filter((t) => t.exclude).map((t) => t.label.split(':')[0]).join(', ') }));
       const normItems = normals.map((r) => ({
         id: r.id, creator: '@' + r.username, views: r.plays, length_sec: r.durationSec || null,
         audio_name: r.audioName || '', caption: String(r.caption || '').slice(0, 140),
@@ -5818,18 +5885,23 @@ OUTLIERS (${outItems.length}). "video_watched": true means the video was watched
 ${JSON.stringify(outItems)}
 NORMAL REELS from the same creators (${normItems.length}), not watched: only caption, length and audio.
 ${normItems.length ? JSON.stringify(normItems) : '(none available for this audit)'}
+TAGGED REELS (${tagItems.length}): videos were watched, but they are NOT counted (paid partnership, collab, boosted-looking...: their views may come from ads or another account). Use them only as extra examples.
+${tagItems.length ? JSON.stringify(tagItems) : '(none)'}
 COMMENTS on the outliers (${cmts.length})${cmts.length ? ':' : ': none fetched.'}
 ${cmts.length ? JSON.stringify(cmts.slice(0, 900)) : ''}
 Task:
 1. Find 3 to 8 patterns shared by several outliers, about: hook (first 3 seconds), structure/editing, send trigger (why people shared), topic and angle, format. A pattern must be specific and repeatable (e.g. "Myth-buster question about a daily food habit in the first line"), never generic (e.g. "good editing").
 2. Rule of 3: prefer patterns found in 3 or more outliers from 2 or more different creators.
 3. For each pattern list EVERY outlier id that has it (outlier_ids), and every normal Reel id that clearly has it from its caption, length and audio (normal_ids). Use only ids given above. Never invent ids.
-3b. Proof: for EVERY outlier id you list, copy 4 to 12 words EXACTLY as they appear in that Reel's own data above (its caption, on_screen_text, first_line, structure, format, topic...) that show it has the pattern. The app checks these words against that Reel and removes the Reel if they are not there. Only list a Reel if it truly has the pattern.
+3b. Proof: for EVERY outlier id you list, copy 4 to 12 words EXACTLY as they appear in that Reel's own caption, on_screen_text, first_line, structure or topic (not the format, hook_type or angle labels) that show it has the pattern. The app checks these words against that Reel and removes the Reel if they are not there.
+3c. A Reel belongs to a pattern only if BOTH its topic and its form match. A numbered list about dating is not a "career breakdown". Same format with a different topic = different pattern.
+3d. Reels marked with the same "series" are episodes of one series by one creator: they count as ONE idea, not several.
+3e. If a TAGGED REEL clearly has a pattern, list it in tagged_ids with proof words the same way. It is shown as an extra example but never counted.
 4. If 2 or more outliers use the same audio_name that is not original audio, add a pattern named "Trend: <audio name>".
 5. White space topics: topics the audience wants that NO outlier covers. If comments are given, base them ONLY on comments and list the comment ids that ask for it (comment_ids). If no comments are given, suggest at most 3 topics for the client's niche and leave comment_ids empty.
 6. Comment learnings (only if comments are given): what people ask, what they push back on, and the exact words they use. Cite comment ids.
 7. Plain simple English, short sentences.
-Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","how":"one sentence: exactly how (hook, structure, length, edit)","why":"one sentence: why it stops the scroll, keeps people watching or makes them share","client_fit":"one sentence: how the client can use this","outlier_ids":["..."],"proof":{"<outlier id>":"exact words copied from that Reel"},"normal_ids":["..."]}],"white_space_topics":[{"topic":"max 8 words","why":"one sentence","comment_ids":["..."]}],"comment_learnings":[{"type":"Question | Objection | Audience words | What resonated","text":"one sentence","comment_ids":["..."]}]}`;
+Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","how":"one sentence: exactly how (hook, structure, length, edit)","why":"one sentence: why it stops the scroll, keeps people watching or makes them share","client_fit":"one sentence: how the client can use this","outlier_ids":["..."],"proof":{"<outlier or tagged id>":"exact words copied from that Reel"},"tagged_ids":["..."],"normal_ids":["..."]}],"white_space_topics":[{"topic":"max 8 words","why":"one sentence","comment_ids":["..."]}],"comment_learnings":[{"type":"Question | Objection | Audience words | What resonated","text":"one sentence","comment_ids":["..."]}]}`;
       a._learnBusy = true;
       renderLearnings();
       try {
@@ -5839,8 +5911,11 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         const cmtMap = new Map(cmts.map((c) => [c.id, c]));
         const s = (v, n) => String(v ?? '').trim().slice(0, n);
         // App check: the proof words Gemini gives for a Reel must really be in that Reel's data
-        const itemText = new Map(outItems.map((it) => [it.id, JSON.stringify(it).toLowerCase()]));
-        const wordsOf = (t) => String(t || '').toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter((w) => w.length >= 4);
+        // Only the Reel's own content counts as proof (not labels like format or hook type), and common words are ignored
+        const PROOF_GENERIC = new Set(['list', 'lists', 'numbered', 'format', 'video', 'videos', 'reel', 'reels', 'talking', 'head', 'trend', 'trending', 'hook', 'style', 'with', 'that', 'this', 'from', 'text', 'screen', 'first', 'line', 'music', 'song', 'audio', 'original', 'voice', 'none', 'speech', 'only', 'what', 'your', 'they', 'have', 'about']);
+        const contentOf = (it) => [it.caption, it.on_screen_text, it.first_line, it.first_frame, it.structure, it.topic, it.mid_video_hook, it.series].filter(Boolean).join(' ').toLowerCase().replace(/[’‘`´]/g, "'");
+        const itemText = new Map([...outItems, ...tagItems].map((it) => [it.id, contentOf(it)]));
+        const wordsOf = (t) => String(t || '').toLowerCase().replace(/[’‘`´]/g, "'").split(/[^a-z0-9\u0900-\u097f']+/).filter((w) => w.length >= 4 && !PROOF_GENERIC.has(w));
         const anyProof = (Array.isArray(res?.patterns) ? res.patterns : []).some((p) => p && p.proof && typeof p.proof === 'object' && Object.keys(p.proof).length);
         const proven = (p, id) => {
           if (!anyProof) return true; // Gemini gave no proof at all: cannot check, keep as is
@@ -5849,15 +5924,20 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           const txt = itemText.get(id) || '';
           return w.filter((x) => txt.includes(x)).length / w.length >= 0.6;
         };
+        const tagMap = new Map(taggedRs.map((o) => [o.id, o]));
         let removedTotal = 0;
         const patterns = (Array.isArray(res?.patterns) ? res.patterns : []).map((p) => {
           const listed = [...new Set((Array.isArray(p.outlier_ids) ? p.outlier_ids : []).map(String))].filter((id) => outMap.has(id));
           const ids = listed.filter((id) => proven(p, id));
           removedTotal += listed.length - ids.length;
+          const tids = [...new Set((Array.isArray(p.tagged_ids) ? p.tagged_ids : []).map(String))].filter((id) => tagMap.has(id) && proven(p, id));
           const nids = [...new Set((Array.isArray(p.normal_ids) ? p.normal_ids : []).map(String))].filter((id) => normSet.has(id));
+          const pSeries = series.filter((g) => g.ids.filter((id) => ids.includes(id)).length >= 2)
+            .map((g) => ({ ...g, ids: g.ids.filter((id) => ids.includes(id)) }));
           return {
             name: s(p.name, 70), what: s(p.what, 240), how: s(p.how, 240), why: s(p.why, 240), client_fit: s(p.client_fit, 240),
-            outlier_ids: ids, normal_ids: nids,
+            outlier_ids: ids, normal_ids: nids, tagged_ids: tids,
+            ideas: uniqueIdeas(ids, series), series: pSeries,
             creators: [...new Set(ids.map((id) => outMap.get(id).username))],
             recent: ids.filter((id) => { const d = daysAgo(outMap.get(id).createdAt); return d !== null && d <= 90; }).length,
             old: ids.filter((id) => { const d = daysAgo(outMap.get(id).createdAt); return d !== null && d > 365; }).length,
@@ -5868,7 +5948,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         const cite = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((id) => cmtMap.has(id));
         const whiteTopics = (Array.isArray(res?.white_space_topics) ? res.white_space_topics : []).map((t) => {
           const ids = cite(t.comment_ids);
-          return { topic: s(t.topic, 80), why: s(t.why, 200), comment_ids: ids, reels: [...new Set(ids.map((id) => cmtMap.get(id).reel))], from: ids.length ? 'comments' : 'suggestion' };
+          return { topic: s(t.topic, 80), why: s(t.why, 200), comment_ids: ids, reels: [...new Set(ids.map((id) => cmtMap.get(id).reel))], from: ids.length ? 'comments' : 'suggestion', weak: ids.length === 1 };
         }).filter((t) => t.topic && (t.from === 'comments' || !cmts.length)).slice(0, 6);
         const commentLearnings = (Array.isArray(res?.comment_learnings) ? res.comment_learnings : []).map((c) => {
           const ids = cite(c.comment_ids);
@@ -5879,7 +5959,8 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           outliersTotal: outliers.length, watched: watched.length, normalsTotal: normals.length,
           creatorsTotal: new Set(outliers.map((o) => o.username)).size,
           tops: learningsTops(outliers), whiteTopics, commentLearnings, commentsUsed: cmts.length,
-          checked: anyProof, removedTotal,
+          checked: anyProof, removedTotal, taggedUsed: tagItems.length,
+          seriesFound: series.map((g) => ({ creator: g.creator, phrase: g.phrase, ids: g.ids })),
         };
         learnFilter = '';
         upsertCurrentAudit();
@@ -5904,8 +5985,10 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
       if (normShare !== null && normShare > 0 && outShare < normShare * 1.5) {
         return { key: 'common', label: 'Also common in normal Reels', cls: 'bg-slate-100 border-slate-200 text-slate-600', rank: 3 };
       }
-      if (n >= 3 && c >= 2) return { key: 'strong', label: 'Strong (rule of 3)', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', rank: 0 };
-      return { key: 'early', label: 'Early signal (2 Reels)', cls: 'bg-sky-50 border-sky-200 text-sky-800', rank: 1 };
+      // A series by one creator counts once
+      const ideas = Number.isFinite(p.ideas) ? p.ideas : n;
+      if (ideas >= 3 && c >= 2) return { key: 'strong', label: 'Strong (rule of 3)', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', rank: 0 };
+      return { key: 'early', label: ideas < n ? `Early signal (${ideas} ideas: a series counts once)` : `Early signal (${n} Reels)`, cls: 'bg-sky-50 border-sky-200 text-sky-800', rank: 1 };
     }
 
     function sortedPatterns(L) {
@@ -5987,6 +6070,16 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
       }
     }
 
+    function wsProofText(t) {
+      if (t.from !== 'comments') return "Gemini's suggestion, not seen in the data. Test it.";
+      const n = t.comment_ids.length, r = t.reels.length;
+      return `Asked in ${n} comment${n === 1 ? '' : 's'} on ${r} Reel${r === 1 ? '' : 's'}. No outlier covers it.${n < 2 ? ' Weak: only 1 comment, test it before betting on it.' : ''}`;
+    }
+    function commentById(a, id) {
+      const rid = String(id).split('#')[0];
+      return (a?.comments?.[rid] || []).find((c) => c.id === id);
+    }
+
     function topList(title, list, total) {
       list = (list || []).filter((t) => t.n >= 2);
       if (!list.length) return '';
@@ -6046,6 +6139,8 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         return `<button type="button" onclick="setLearnFilter(${i})" class="text-left p-2.5 rounded-xl bg-white ${on ? 'border-2 border-indigo-500' : 'border border-slate-200 hover:border-indigo-300'} space-y-1">
           <div class="flex items-start justify-between gap-2"><div class="text-xs font-bold text-slate-900">${escapeHtml(p.name)}</div><span class="shrink-0 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${st.cls}">${escapeHtml(st.label)}</span></div>
           <div class="text-[11px] text-slate-500">${p.outlier_ids.length}/${L.outliersTotal} outliers &bull; ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'}${L.normalsTotal ? ` &bull; ${p.normal_ids.length}/${L.normalsTotal} normal` : ''}</div>
+          ${(p.series || []).length ? `<div class="text-[11px] text-amber-700">${p.series.map((g) => `${g.ids.length} are one series by @${escapeHtml(g.creator)}${g.phrase ? ` ("${escapeHtml(g.phrase)}")` : ''}, counted once`).join('; ')}</div>` : ''}
+          ${p.tagged_ids?.length ? `<div class="text-[11px] text-slate-500">+${p.tagged_ids.length} tagged Reel${p.tagged_ids.length === 1 ? '' : 's'} (paid/collab) as extra example, not counted</div>` : ''}
           ${p.why ? `<div class="text-[11px] text-slate-700">${escapeHtml(p.why)}</div>` : ''}
         </button>`;
       }).join('');
@@ -6058,7 +6153,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         </div>`).join('');
       const ws = [
         T.unusedFormats?.length && total >= 3 ? `<div><strong>Formats no outlier used</strong> (counted by the app from ${total} watched videos): ${escapeHtml(T.unusedFormats.join(', '))}. Test idea, not a proven learning.</div>` : '',
-        ...(L.whiteTopics || []).map((t) => `<div><strong>Topic:</strong> ${escapeHtml(t.topic)} <span class="text-slate-500">${t.from === 'comments' ? `(asked in ${t.comment_ids.length} comments on ${t.reels.length} Reels; no outlier covers it)` : "(Gemini's suggestion, not seen in the data: test it)"}</span></div>`),
+        ...(L.whiteTopics || []).map((t) => `<div><strong>Topic:</strong> ${escapeHtml(t.topic)} <span class="${t.from === 'comments' && t.comment_ids.length < 2 ? 'text-amber-700' : 'text-slate-500'}">(${escapeHtml(wsProofText(t))})</span></div>`),
       ].filter(Boolean).join('');
       const fp = learnFilter && L.patterns[Number(learnFilter)];
       box.innerHTML = `
@@ -6085,7 +6180,12 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
 
     // Patterns (by name) that a Reel belongs to
     function patternsForReel(id) {
-      return (currentAudit?.learnings?.patterns || []).filter((p) => p.outlier_ids.includes(id)).map((p) => p.name);
+      const L = currentAudit?.learnings;
+      const out = (L?.patterns || []).filter((p) => p.outlier_ids.includes(id)).map((p) => p.name)
+        .concat((L?.patterns || []).filter((p) => (p.tagged_ids || []).includes(id)).map((p) => `${p.name} (extra example, not counted)`));
+      const sg = (L?.seriesFound || []).find((g) => g.ids.includes(id));
+      if (sg) out.push(`Series by @${sg.creator}${sg.phrase ? `: "${sg.phrase}"` : ''} (${sg.ids.length} Reels, counted once)`);
+      return out;
     }
 
     // ---------------------------------------------------------
@@ -6346,6 +6446,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           funnel: spikeCheckFor(r).funnel,
           url: r.postUrl,
           caption: String(r.caption || '').slice(0, 220),
+          ...(reelTags(r).some((t) => t.exclude) ? { note: `Tagged (${reelTags(r).filter((t) => t.exclude).map((t) => t.label.split(':')[0]).join(', ')}): views may come from ads or another account. Use its idea and format, not its view count as proof.` } : {}),
           xray: x?.status === 'ready'
             ? { visual_hook_0_3s: x.visual_hook_0_3s, on_screen_text: x.on_screen_text, spoken_hook: x.spoken_or_text_hook, format: x.format_mechanic, why: x.why_it_outperformed, pacing: x.pacing_and_edit, audio: x.audio || '', hook_type: x.hook_type || '', share_trigger: x.share_trigger || '', effort: x.effort || '', copy_for_client: x.copy_for_client || '' }
             : null,
@@ -7101,8 +7202,8 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         const wins = new Set(winningElements(L).map((w) => w.i));
         const patRow = ({ p, st }) => ({
           name: p.name, what: p.what, how: p.how || '', why: p.why, fit: p.client_fit,
-          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'} (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}`,
-          link: linkOf(p.outlier_ids[0]), linkText: 'Open Reel', refs: refsText(p.outlier_ids),
+          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'} (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}${(p.series || []).map((g) => `\n${g.ids.length} Reels are one series by @${g.creator}${g.phrase ? ` ("${g.phrase}")` : ''}, counted once`).join('')}${p.tagged_ids?.length ? `\nAlso seen in ${p.tagged_ids.length} tagged Reel${p.tagged_ids.length === 1 ? '' : 's'} (paid/collab, not counted)` : ''}`,
+          link: linkOf(p.outlier_ids[0]), linkText: 'Open Reel', refs: refsText(p.outlier_ids) + (p.tagged_ids?.length ? `\nExtra (tagged, not counted):\n${refsText(p.tagged_ids)}` : ''),
         });
         const sp = sortedPatterns(L);
         const anyStrong = sp.some((x) => x.st.key === 'strong');
@@ -7115,7 +7216,8 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         if (T.unusedFormats?.length && total >= 3) wsRows.push({ name: 'Formats no outlier used', what: T.unusedFormats.join(', '), why: 'Nobody in these outliers uses them, so the client could stand out. It may also mean they do not work in this niche.', proof: `Counted by the app from ${total} watched videos. Test idea, not a proven learning.` });
         (L.whiteTopics || []).forEach((t) => wsRows.push({
           name: `Topic: ${t.topic}`, why: t.why,
-          proof: t.from === 'comments' ? `Asked in ${t.comment_ids.length} comments on ${t.reels.length} Reels. No outlier covers it.` : "Gemini's suggestion, not seen in the data. Test it.",
+          how: (t.comment_ids || []).slice(0, 4).map((id) => commentById(a, id)).filter(Boolean).map((c) => `"${c.text}"`).join('\n'),
+          proof: wsProofText(t),
           link: t.reels?.[0] ? linkOf(t.reels[0]) : '', linkText: 'Open Reel', refs: t.reels?.length ? refsText(t.reels) : '',
         }));
         if (wsRows.length) lrows.push({ _section: 'White space (what no outlier does)' }, ...wsRows);
@@ -7124,7 +7226,35 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         }
       }
       if (tagged.length) {
-        lrows.push({ _section: 'Not counted in these learnings', _warn: true }, { name: `${tagged.length} tagged outliers`, what: 'Boosted-looking, paid, collab, giveaway, pinned or not from your list. See the "Tagged outliers" part of the Outliers sheet.' });
+        lrows.push({ _section: 'Not counted in these learnings', _warn: true }, { name: `${tagged.length} tagged outliers`, what: 'Boosted-looking, paid, collab, giveaway, pinned or not from your list. See the "Tagged outliers" part of the Outliers sheet.' + (L?.taggedUsed ? ' Their watched videos were shown to Gemini as extra examples only: they appear as "extra example, not counted".' : '') });
+      }
+      // ---- Sheet 3: Comments (the real comment lines, and where each was used) ----
+      const usedIn = {};
+      const markUse = (ids, label) => (ids || []).forEach((id) => { (usedIn[id] = usedIn[id] || []).push(label); });
+      (L?.whiteTopics || []).forEach((t) => markUse(t.comment_ids, `White space: ${t.topic}`));
+      (L?.commentLearnings || []).forEach((c) => markUse(c.comment_ids, `${c.type}: ${c.text.slice(0, 60)}`));
+      const cRows = [];
+      list.forEach((o) => {
+        const cl = a.comments?.[o.id] || [];
+        if (!cl.length) return;
+        cRows.push({ _section: `#${refNo.get(o.id)} @${o.username}: ${cl.length} comments` });
+        cl.forEach((c) => cRows.push({ n: refNo.get(o.id), creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel', text: c.text, likes: Number(c.likes || 0), used: (usedIn[c.id] || []).join('\n') }));
+      });
+      const extra = [{ sheetName: 'Outliers', titleLines: [`Every outlier Reel: @${a.targetProfile.username}`, 'One row per Reel. Same information as the cards in the app. Tags marked * are not counted in the learnings.'], columns, rows: outRows }];
+      if (cRows.length) {
+        extra.push({
+          sheetName: 'Comments',
+          titleLines: [`Comments read for the learnings: @${a.targetProfile.username}`, 'Real comment lines from Instagram. "Used in" shows which learning or white space topic cites it.'],
+          columns: [
+            { header: 'Ref #', key: 'n', width: 6, num: '0', freeze: true },
+            { header: 'Creator', key: 'creator', width: 20, bold: true },
+            { header: 'Reel Link', key: 'link', width: 11, link: true },
+            { header: 'Comment', key: 'text', width: 60, wrap: true },
+            { header: 'Likes', key: 'likes', width: 8, num: '#,##0' },
+            { header: 'Used in', key: 'used', width: 44, wrap: true },
+          ],
+          rows: cRows,
+        });
       }
       const fs = a.filterSettings || {};
       const title2 = `Outlier = ${fs.minOutlierScore || 3}x+ the creator's median views and ${(fs.minViews || 0).toLocaleString('en-IN')}+ views. ${clean.length} clean + ${tagged.length} tagged. Made ${new Date().toLocaleDateString('en-IN')}.`;
@@ -7135,7 +7265,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
           [`What worked and why: @${a.targetProfile.username}`, title2],
           lcols,
           lrows,
-          [{ sheetName: 'Outliers', titleLines: [`Every outlier Reel: @${a.targetProfile.username}`, 'One row per Reel. Same information as the cards in the app. Tags marked * are not counted in the learnings.'], columns, rows: outRows }],
+          extra,
         );
         showToast(`Excel downloaded: Learnings + ${list.length} outliers.`);
       } catch (e) {
