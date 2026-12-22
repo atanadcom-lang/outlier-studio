@@ -6266,23 +6266,34 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         return;
       }
 
+      // Already watched? Offer to watch again with the latest rules (old notes are kept if it fails)
+      const doneBefore = selected.filter((r) => currentAudit.xrays[r.id]?.status === 'ready');
+      const oldNotes = {};
+      if (doneBefore.length && !currentAudit.isSample) {
+        const saved = doneBefore.filter((r) => videoBlobUrls[r.id]).length;
+        const newOnes = selected.length - doneBefore.length;
+        const again = confirm(`${doneBefore.length} of the ${selected.length} selected videos were already watched by Gemini.\n\nWatch them AGAIN with the latest rules?\n- ${saved} video${saved === 1 ? ' is' : 's are'} saved in this browser: no Apify cost.\n- ${doneBefore.length - saved} must be downloaded again through Apify.\n- Each video uses 1 Gemini request.\n- If one fails, its old notes are kept.\n\nOK = watch again.  Cancel = ${newOnes ? `only the ${newOnes} new one${newOnes === 1 ? '' : 's'}` : 'do nothing'}.`);
+        if (again) doneBefore.forEach((r) => { oldNotes[r.id] = currentAudit.xrays[r.id]; });
+        else if (!newOnes) { showToast('All selected videos are already watched. Nothing to do.'); return; }
+      }
+      const needsWatch = (r) => currentAudit.xrays[r.id]?.status !== 'ready' || Boolean(oldNotes[r.id]);
+
       isDeepVisionRunning = true;
       currentAudit.scanDepth = 'deep';
       const btn = document.getElementById('btn-watch-videos');
       btn.disabled = true;
-      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Watching ${selected.length} Videos...</span>`;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Watching ${selected.filter(needsWatch).length} Videos...</span>`;
       lucide.createIcons();
 
       for (const r of selected) {
-        if (currentAudit.xrays[r.id]?.status !== 'ready') {
-          currentAudit.xrays[r.id] = { status: 'queued' };
-        }
+        if (needsWatch(r)) currentAudit.xrays[r.id] = { status: 'queued' };
       }
       refreshStep3UI();
 
-      // One Apify run gets the video files for every selected Reel (much faster than one run each)
+      // One Apify run gets the video files for every selected Reel (much faster than one run each).
+      // Videos already saved in this browser are reused.
       let links = {};
-      const toFetch = selected.filter((r) => currentAudit.xrays[r.id]?.status !== 'ready');
+      const toFetch = selected.filter((r) => currentAudit.xrays[r.id]?.status !== 'ready' && !(oldNotes[r.id] && videoBlobUrls[r.id]));
       if (!currentAudit.isSample && toFetch.length && settings.geminiKey) {
         btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Apify is downloading ${toFetch.length} video${toFetch.length === 1 ? '' : 's'}...</span>`;
         lucide.createIcons();
@@ -6300,6 +6311,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
 
       for (const reel of selected) {
         if (currentAudit.xrays[reel.id]?.status === 'ready') continue;
+        if (!['queued', 'fetching'].includes(currentAudit.xrays[reel.id]?.status)) continue;
 
         currentAudit.xrays[reel.id] = { status: 'fetching' };
         refreshStep3UI();
@@ -6330,7 +6342,8 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           let stage = 'download';
           try {
             if (!settings.geminiKey) throw new Error('No Gemini key in Setup, so videos cannot be watched.');
-            const blob = await downloadVideoBlob(links[reelShortcode(reel.postUrl)], reel);
+            const savedUrl = oldNotes[reel.id] && videoBlobUrls[reel.id];
+            const blob = savedUrl ? await (await fetch(savedUrl)).blob() : await downloadVideoBlob(links[reelShortcode(reel.postUrl)], reel);
 
             revokeVideoUrl(reel.id);
             videoBlobUrls[reel.id] = URL.createObjectURL(blob);
@@ -6344,9 +6357,12 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
             if (!xrayData || (!xrayData.visual_hook_0_3s && !xrayData.spoken_or_text_hook)) throw new Error('Gemini watched the video but returned an empty answer.');
             currentAudit.xrays[reel.id] = { status: 'ready', ...xrayData };
           } catch (err) {
-            if (err.message === 'CANCELLED') break;
+            if (err.message === 'CANCELLED') { if (oldNotes[reel.id]) currentAudit.xrays[reel.id] = oldNotes[reel.id]; break; }
             const reason = stage === 'gemini' ? `Gemini could not watch it: ${err.message}` : err.message;
-            currentAudit.xrays[reel.id] = {
+            if (oldNotes[reel.id]) {
+              // Watching again failed: keep the old notes
+              currentAudit.xrays[reel.id] = { ...oldNotes[reel.id], rewatchError: reason };
+            } else currentAudit.xrays[reel.id] = {
               status: 'fallback',
               error: reason,
               visual_hook_0_3s: '',
@@ -6361,7 +6377,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
             if (stage === 'gemini' && (err.status === 429 || /quota|rate limit/i.test(err.message))) {
               refreshStep3UI();
               showToast('Gemini free limit reached. The rest of the videos were not watched. Try again after 1:30 PM IST or use a paid Gemini key.', 'error');
-              selected.forEach((r) => { if (['queued', 'fetching'].includes(currentAudit.xrays[r.id]?.status)) currentAudit.xrays[r.id] = { status: 'fallback', error: 'Skipped: Gemini free limit reached for today.' }; });
+              selected.forEach((r) => { if (['queued', 'fetching'].includes(currentAudit.xrays[r.id]?.status)) currentAudit.xrays[r.id] = oldNotes[r.id] || { status: 'fallback', error: 'Skipped: Gemini free limit reached for today.' }; });
               break;
             }
           }
@@ -6382,7 +6398,10 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         const reason = currentAudit.xrays[failed[0].id]?.error || 'unknown error';
         showVisionProblem(okCount, failed.length, reason);
       } else {
-        showToast(`Gemini watched ${okCount} video${okCount === 1 ? '' : 's'}. Ready to generate shootable ideas.`);
+        const keptOld = Object.keys(oldNotes).filter((id) => currentAudit.xrays[id]?.rewatchError).length;
+        showToast(keptOld
+          ? `${keptOld} video${keptOld === 1 ? '' : 's'} could not be watched again, so the old notes were kept: ${currentAudit.xrays[Object.keys(oldNotes).find((id) => currentAudit.xrays[id]?.rewatchError)].rewatchError.slice(0, 120)}`
+          : `Gemini watched ${okCount} video${okCount === 1 ? '' : 's'}. ${Object.keys(oldNotes).length ? 'Now click "Refresh learnings" to use the new notes.' : 'Ready to generate shootable ideas.'}`, keptOld ? 'error' : undefined);
       }
     }
 
