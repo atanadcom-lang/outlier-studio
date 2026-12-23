@@ -546,7 +546,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 <label>Ideas per scan<select id="vi"><option value="8">8 ideas</option><option value="12">12 ideas (recommended)</option><option value="15">15 ideas</option><option value="20">20 ideas</option></select></label>
 </div></div>
 <details class="block more" style="margin-top:18px"><summary>Expert settings (already set, most people never need these)</summary>
-<h3>Who reads the Reels</h3><div class="duo" ><button id="eg1">Fast reader<span>$0.50 per 1,000 Reels. Needs a paid Apify plan.</span></button><button id="eg2">Official reader<span>$2.30 to $2.70 per 1,000. Works on free Apify credit.</span></button></div>
+<h3>Who reads the Reels</h3><div class="duo" ><button id="eg1">Low cost reader<span>$0.08 per 1,000 Reels. Works on free Apify credit.</span></button><button id="eg2">Official reader<span>$2.70 per 1,000 Reels. Use it only if the low cost one fails.</span></button></div>
 <h3>Who downloads the videos</h3><div class="duo" ><button id="vg1">Small and fast<span>480p videos. The usual choice.</span></button><button id="vg2">Backup downloader<span>Try this if videos do not download.</span></button></div>
 <h3>AI models</h3><div class="fields"><label>Gemini model<input id="gm"></label><label>Backup model<input id="om"></label></div>
 </details>
@@ -996,7 +996,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       apifyUsername: '',
       apifyPlanTier: '', // 'Free' | 'Paid'
       apifyRemainingUsd: null,
-      reelsEngine: 'apidojo',     // 'apidojo' | 'official'
+      reelsEngine: 'cheap',       // 'cheap' | 'official' (apidojo: old choice)
       videoEngine: 'thenetaji',   // 'thenetaji' | 'sactors'
       spendCapUsd: 1.5,
       geminiKey: '',
@@ -1195,6 +1195,13 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       try {
         const s = localStorage.getItem(STORAGE_SETTINGS);
         if (s) settings = { ...settings, ...JSON.parse(s) };
+        // Once: move to the low cost readers and forget prices learned from the dearer ones (video prices stay)
+        if (!settings.lowCostV1) {
+          settings.lowCostV1 = true;
+          settings.reelsEngine = 'cheap';
+          settings.costHistory = (settings.costHistory || []).filter((h) => h.video).map((h) => ({ ...h, reels: null, peers: null, clientread: null }));
+          localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+        }
 
         // One-time carry-over of the Apify token and Gemini key saved by the earlier Outlier Studio file
         const old = localStorage.getItem('outlier_studio_settings_v1');
@@ -1679,9 +1686,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 
     // Apify Free-plan list prices (checked on each actor's pricing page). Real audits refine these.
     const COST_DEFAULTS = {
-      reelRate: { official: 0.0027, apidojo: 0.0005 }, // per Reel returned
+      reelRate: { official: 0.0027, apidojo: 0.0005, cheap: 0.00008 }, // per Reel returned
       clientUsd: 0.0026,                                // reading the client's own profile
-      peerSearch: { min: 0.25, typ: 0.41, max: 0.85, minSec: 90, typSec: 200, maxSec: 600 }, // Reels by topic 0.13, lookalikes 0.16, suggested 0.05, opening 25 profiles 0.07; backups on top
+      peerSearch: { min: 0.08, typ: 0.18, max: 0.45, minSec: 90, typSec: 200, maxSec: 600 }, // Reels by topic about 0.11, lookalikes 0 to 0.16, suggested 0.01, opening 60 profiles 0.03
       videoUsd: 0.015,                                  // Deep Vision: one video download (~5 MB)
       videoSec: 25,                                     // download + Gemini watching it
       reelsBaseSec: 20, reelsSecPerReel: 0.16,
@@ -1701,7 +1708,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const reelRun = log.find((e) => e.phase === 'reels');
       const summary = {
         id: audit.id, at: Date.now(),
-        engine: reelRun && /apidojo/.test(reelRun.actor) ? 'apidojo' : 'official',
+        engine: reelRun && /apidojo/.test(reelRun.actor) ? 'apidojo' : reelRun && /deepmine/.test(reelRun.actor) ? 'cheap' : 'official',
         reels: has('reels') ? { usd: sum('reels', 'usd'), items: sum('reels', 'items'), requested: sum('reels', 'requested'), sec: sum('reels', 'sec') } : null,
         peers: has('peers') ? { usd: sum('peers', 'usd'), sec: sum('peers', 'sec') } : null,
         clientread: has('clientread') ? { usd: sum('clientread', 'usd'), sec: sum('clientread', 'sec') } : null,
@@ -1761,7 +1768,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       document.getElementById('val-reels').textContent = reels;
       document.getElementById('val-threshold').textContent = `${threshold}x usual views`;
 
-      const engine = settings.reelsEngine === 'apidojo' ? 'apidojo' : 'official';
+      const engine = COST_DEFAULTS.reelRate[settings.reelsEngine] ? settings.reelsEngine : 'cheap';
       const m = learnedCostModel(engine);
       const manualCount = parseManualHandles(document.getElementById('manual-peers-input')?.value || '').length;
       const needsPeerSearch = manualCount < peers;
@@ -1794,7 +1801,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const typedHandle = extractHandle(document.getElementById('ig-target-input')?.value || '');
       const savedB = typedHandle && settings.clientBriefs?.[typedHandle];
       const briefSaved = Boolean(savedB?.text && savedB.source !== 'bio' && savedB.postLines?.length);
-      const clientReelsUsd = briefSaved ? 0 : (settings.clientReelsCount || 30) * COST_DEFAULTS.reelRate.official;
+      const clientReelsUsd = briefSaved ? 0 : (settings.clientReelsCount || 30) * COST_DEFAULTS.reelRate.cheap;
       const client = briefSaved ? COST_DEFAULTS.clientUsd : (m.clientUsd ?? (COST_DEFAULTS.clientUsd + clientReelsUsd));
 
       // Claude: brief + ideas, from token prices (Gemini is free)
@@ -1868,7 +1875,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       document.getElementById('active-scraper-text').textContent =
         engine === 'apidojo'
           ? `Apidojo Fast Scraper ($${(m.reelRate * 1000).toFixed(2)} / 1K Reels)`
-          : `Official Apify Scraper ($${(m.reelRate * 1000).toFixed(2)} / 1K Reels)`;
+          : `${engine === 'cheap' ? 'Low cost reader' : 'Official Apify Scraper'} ($${(m.reelRate * 1000).toFixed(2)} / 1K Reels)`;
     }
 
     // ---------------------------------------------------------
@@ -2050,9 +2057,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
         settings.apifyBalanceAt = Date.now();
 
         if (isFree) {
-          settings.reelsEngine = 'official';
+          if (settings.reelsEngine === 'apidojo') settings.reelsEngine = 'cheap';
           msgEl.className = 'text-xs font-semibold text-amber-700';
-          msgEl.textContent = `Connected on Free Plan ($${remainingUsd.toFixed(2)} left). Automatically switched to Official Apify Scraper so you avoid Apidojo Demo Mode.`;
+          msgEl.textContent = `Connected on Free Plan ($${remainingUsd.toFixed(2)} left).`;
         } else {
           msgEl.className = 'text-xs font-semibold text-emerald-700';
           msgEl.textContent = `Connected on Paid Plan ($${remainingUsd.toFixed(2)} left). Both Apidojo Fast Scraper and Deep Vision are ready.`;
@@ -2432,6 +2439,33 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     // ---------------------------------------------------------
     // 6. ASYNC APIFY RUNNER WITH 3s POLLING & ABORT SUPPORT
     // ---------------------------------------------------------
+    const LOW_COST = { reels: 'deepmine~instagram-reels-scraper', posts: 'deepmine~instagram-scraper', profiles: 'deepmine~instagram-profile-scraper' };
+    // Reads with the low cost actor first; only what it could not read goes to Apify's own, dearer reader.
+    // maxFill: at most this many names are read again at the higher price
+    async function readLowCost(kind, names, count, onProgress, maxWaitMs, maxFill) {
+      const body = kind === 'reels' ? { profiles: names, maxReelsPerProfile: count, includeComments: false }
+        : kind === 'posts' ? { usernames: names, resultsType: 'posts', resultsLimit: count }
+          : { usernames: names };
+      let rows = [];
+      let why = '';
+      try {
+        rows = (await runApifyAsync(LOW_COST[kind], body, onProgress, maxWaitMs, true) || []).filter((x) => x && !x.error && (kind === 'profiles' ? x.username && x.followersCount != null : x.shortCode || x.url));
+      } catch (e) {
+        if (e.message === 'CANCELLED' || /token|credit limit/i.test(e.message)) throw e;
+        why = e.message;
+      }
+      const got = new Set();
+      rows.forEach((x) => [kind === 'profiles' ? x.username : x.ownerUsername, extractHandle(String(x.inputUrl || ''))].forEach((u) => u && got.add(String(u).toLowerCase())));
+      const missing = names.filter((u) => !got.has(String(u).toLowerCase()));
+      if (missing.length && missing.length <= maxFill) {
+        const more = kind === 'profiles'
+          ? await runApifyAsync('apify~instagram-profile-scraper', { usernames: missing }, onProgress, maxWaitMs)
+          : await runApifyAsync('apify~instagram-scraper', { directUrls: missing.map((u) => `https://www.instagram.com/${u}/${kind === 'reels' ? 'reels/' : ''}`), resultsType: 'posts', resultsLimit: count }, onProgress, maxWaitMs);
+        return { rows: [...rows, ...(more || [])], missing: [], why };
+      }
+      return { rows, missing, why };
+    }
+
     async function runApifyAsync(actorId, bodyObj, onProgress = null, maxWaitMs = 0, keepPartial = false) {
       const token = settings.apifyToken;
       if (!token) throw new Error('Apify token missing. Connect it in Setup.');
@@ -2473,11 +2507,12 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       let costEntry = null;
       if (currentAudit && !currentAudit.isSample) {
         currentAudit.costLog = currentAudit.costLog || [];
-        const urls = bodyObj.directUrls || bodyObj.startUrls || [];
+        const urls = bodyObj.directUrls || bodyObj.startUrls || bodyObj.profiles || [];
+        const each = bodyObj.resultsLimit || bodyObj.maxReelsPerProfile;
         costEntry = {
           actor: actorId, runId, usd: null, at: Date.now(),
           phase: costPhaseFor(actorId), tag: currentAudit.costTag || '',
-          requested: urls.length && bodyObj.resultsLimit ? urls.length * bodyObj.resultsLimit : null,
+          requested: urls.length && each ? urls.length * each : null,
         };
         currentAudit.costLog.push(costEntry);
       }
@@ -2544,7 +2579,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     function costPhaseFor(actorId) {
       if (/video-downloader/.test(actorId)) return 'video';
       if (currentAudit?.costPhase === 'clientread') return 'clientread';
-      if (/~instagram-scraper$/.test(actorId)) return 'reels';
+      if (/~instagram-(reels-)?scraper$/.test(actorId)) return 'reels';
       return currentAudit?.costPhase || 'client';
     }
 
@@ -2585,20 +2620,41 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     // Gemini first (3 tries, longer waits when Google is busy); if it still fails and a backup key is saved,
     // the same request goes to the free OpenRouter model
     // Google busy (5xx or no answer): for the next 3 minutes try Gemini once, then go straight to the backup
-    let geminiBusyUntil = 0;
     let aiNote = ''; // shown on the scan screen while the AI is slow or busy
+    // Each Google model has its own queue: when one is busy the next one is asked at once
+    const GEMINI_OTHERS = ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    const geminiRest = {}; // model -> do not ask before this time
     async function callGeminiAPI(parts, retries = 3, opts = {}) {
-      const backup = canUseBackup({ status: 503 }, parts, opts);
       const ms = opts.timeoutMs || aiLimitMs(parts, opts);
+      const short = Math.min(ms, Number(opts.maxTokens || 0) >= 16000 ? 150000 : (parts || []).some((p) => p.inlineData || p.fileData) ? 120000 : 40000);
+      const backup = canUseBackup({ status: 503 }, parts, opts);
+      const main = settings.geminiModel || 'gemini-flash-latest';
+      const all = [main, ...GEMINI_OTHERS.filter((m) => m !== main && !(main === 'gemini-flash-lite-latest' && m === 'gemini-3.5-flash-lite'))];
+      const free = all.filter((m) => !(geminiRest[m] > Date.now()));
+      const list = free.length ? free : backup ? [] : all;
+      let first = null;
       try {
-        const out = await callGeminiDirect(parts, backup && Date.now() < geminiBusyUntil ? 1 : retries, { ...opts, backup, timeoutMs: ms });
-        geminiBusyUntil = 0;
-        return out;
-      } catch (err) {
-        if (err.status >= 500) geminiBusyUntil = Date.now() + 180000;
-        if (!canUseBackup(err, parts, opts)) throw err;
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          const last = i === list.length - 1;
+          if (i) aiNote = 'Gemini is busy, asking another Google model';
+          try {
+            const out = await callGeminiDirect(parts, last && !backup ? retries : 1, { ...opts, model: m, backup, timeoutMs: last && !backup ? ms : short });
+            delete geminiRest[m];
+            if (m !== main && out && typeof out === 'object' && !Array.isArray(out) && !opts.googleSearch) out._readBy = `Gemini (${m})`;
+            return out;
+          } catch (err) {
+            if (err.message === 'CANCELLED') throw err;
+            first = first || err;
+            const st = err.status;
+            if (st === 0 || st === 400 || st === 401 || st === 403) break; // a key or request problem: another model will not help
+            if (st >= 500 || st === 429 || st === 404) geminiRest[m] = Date.now() + (st === 404 ? 86400000 : err.noRetry ? 3600000 : st === 429 ? 60000 : err.timedOut ? 600000 : 180000);
+          }
+        }
+        first = first || Object.assign(new Error('Google\'s models are busy'), { status: 503 });
+        if (!canUseBackup(first, parts, opts)) throw first;
         aiNote = 'Gemini did not answer, so the backup is doing this part';
-        return await callOpenRouterAPI(parts, err, ms);
+        return await callOpenRouterAPI(parts, first, ms);
       } finally {
         aiNote = '';
       }
@@ -2820,7 +2876,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
         missing.status = 0;
         throw missing;
       }
-      const model = settings.geminiModel || 'gemini-flash-latest';
+      const model = opts.model || settings.geminiModel || 'gemini-flash-latest';
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
       const payload = opts.googleSearch
@@ -3331,7 +3387,7 @@ Return ONLY valid JSON with these exact keys:
       updateStepperUI({ 1: 'Reading client content' });
       try {
         // Photos, carousels and Reels, newest first (Apify's own scraper)
-        const items = (await runApifyAsync('apify~instagram-scraper', { directUrls: [`https://www.instagram.com/${t.username}/`], resultsType: 'posts', resultsLimit: n }, updateScanConsoleMetrics, 180000) || []).filter((x) => x && !x.error);
+        const items = ((await readLowCost('posts', [t.username], n, updateScanConsoleMetrics, 180000, 1)).rows || []).filter((x) => x && !x.error);
         posts = items;
         currentAudit.targetCollabs = [...new Set([...(currentAudit.targetCollabs || []), ...collabHandlesFromPosts(items, t.username)])].slice(0, 10);
         own = normalizeScrapedReels(items).map((r) => ({ ...r, followers: r.followers || t.followersCount }));
@@ -3704,7 +3760,7 @@ Return JSON:
     function osPart(title, sec) {
       const k = /own Reels/.test(title) ? 1 : /similar creators/i.test(title) ? 2 : /^Collecting/.test(title) ? 3 : 0;
       if (k === 0) {
-        const m = learnedCostModel(settings.reelsEngine === 'apidojo' ? 'apidojo' : 'official');
+        const m = learnedCostModel(settings.reelsEngine);
         const a = currentAudit || {};
         const saved = Boolean(settings.clientBriefs?.[a.targetProfile?.username]?.text);
         osPlan = { k: 0, top: 0, secs: [25, saved ? 0 : 45, 170, Math.max(30, 20 + (a.desiredPeers || 10) * (a.reelsPerPeer || 36) * m.reelsSecPerReel)] };
@@ -3914,7 +3970,7 @@ Return JSON:
     //    size range, private, no recent Reels, shops / brands / meme / repost / fan / news pages,
     //    and clearly foreign accounts. Gemini then checks the niche of each real profile; no handle is ever invented.
     // ---------------------------------------------------------
-    const DISCOVERY_RATES = { profile: 0.0026, hashtagReel: 0.0026 };
+    const DISCOVERY_RATES = { profile: 0.00049, hashtagReel: 0.0026 };
     const TAGS_FIRST = 5;      // niche hashtags searched on the first search
     const TAGS_MORE = 3;       // more hashtags when "Find more" runs out of new names
     const REELS_PER_TAG = 12;  // Reels read per hashtag (each is one paid Apify result)
@@ -4128,7 +4184,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const SCORE_KEEP = 70;       // Gemini score needed to be picked
     const NEAR_KEEP = 55;        // 55-69: shown under "Near matches" for you to add by hand
     const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
-    const SCORE_BATCH = 30;      // profiles per Gemini scoring call
+    const SCORE_BATCH = 15;      // profiles per Gemini scoring call
 
     // No follower limit (decided 2026-12-23): any size can be a good match
     function dnaBand() { return { min: 0, max: 0 }; }
@@ -4281,7 +4337,7 @@ Return JSON:
         const prompt = `You judge whether Instagram accounts are true peers (competitors) of a client creator.
 
 CLIENT: @${t.username}, ${t.followersCount} followers
-CLIENT DNA: sub-niche "${dna.sub_niche}"; language "${dna.language}"; region "${dna.region}"; video format "${dna.format}"; audience "${dna.audience}"
+CLIENT DNA: sub-niche "${dna.sub_niche}"; language "${(String(currentAudit.clientBrief?.text || '').match(/^Language: (.+)$/m) || [])[1] || dna.language}"; region "${dna.region}"; video format "${dna.format}"; audience "${dna.audience}"
 CLIENT POSTS ABOUT: ${(dna.topics || []).join(', ') || dna.sub_niche}
 SAMPLE OF CLIENT POSTS:
 ${(currentAudit.clientPostLines || []).slice(0, 12).map((x) => '- ' + x.slice(0, 120)).join('\n') || 'none'}
@@ -4293,6 +4349,9 @@ Score EACH account below from 0 to 25 on three things:
 - country: if the bio, captions, place names or language show the person lives outside India, answer "other", never "unknown".
 - language_region: same country and language as the client? Another country scores 0 to 5. Same country but another language scores 12 to 18. Content that needs few words (art, food, dance) can still score high.
 - format: could the client realistically recreate their video style?
+Then answer two questions:
+- same_work: "same" if this account's main activity in its posts is the client's main activity (${dna.kind === 'brand' ? 'same kind of product' : 'same skill or subject shown on screen'}). "close" if only the setting or format is alike but the activity is another one (a photographer is never "same" for a sketch artist, a makeup artist is not "same" for a skin doctor). "different" otherwise. Having worked with the client does not make an account similar.
+- same_language: "no" if the account mainly speaks or writes another language than the client's viewers use (for a Hindi or Hinglish client: Malayalam, Tamil, Telugu, Kannada, Bengali and so on). English captions alone are not a "no". "yes" otherwise.
 Follower count does not matter: never score an account lower because it is much bigger or smaller than the client.
 Also name the creator's COUNTRY from the bio, name, city, phone code, currency and caption language.
 Clues for India: Indian city or state, +91, ₹, Hindi or Hinglish words, Devanagari or other Indian scripts, Indian names with Indian context, MBBS / AIIMS / NEET / Indian college.
@@ -4303,7 +4362,7 @@ Judge only from the data given. Do not add any account that is not in the list.
 ACCOUNTS (JSON):
 ${JSON.stringify(rows)}
 
-Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"reason":"max 14 words, name the topic both of them post about, or what is different"}]}`;
+Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"same_work":"same | close | different","same_language":"yes | no","reason":"max 14 words, name the topic both of them post about, or what is different"}]}`;
         try {
           const res = await callGeminiAPI([{ text: prompt }]);
           // Gemini sometimes answers with a bare list or another key name: accept any list of results
@@ -4318,7 +4377,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             const y = (x.scores && typeof x.scores === 'object') ? { ...x, ...x.scores } : x;
             const s = { niche: c(y.niche), lang: c(y.language_region ?? y.languageRegion ?? y.language ?? y.lang), format: c(y.format) };
             const country = /india/i.test(String(x.country || '')) ? 'india' : /other/i.test(String(x.country || '')) ? 'other' : 'unknown';
-            out[u] = { ...s, total: Math.round(((s.niche + s.lang + s.format) / 75) * 100), reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60) };
+            out[u] = { ...s, total: Math.round(((s.niche + s.lang + s.format) / 75) * 100), reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60), work: /diff/i.test(x.same_work) ? 'different' : /close/i.test(x.same_work) ? 'close' : 'same', sameLang: !/^\s*no/i.test(String(x.same_language || '')) };
           });
           if (Object.keys(out).length === before) {
             currentAudit.peerDiscovery.aiError = `Gemini answered but scored none of ${rows.length} profiles (reply started: ${JSON.stringify(res).slice(0, 120)})`;
@@ -4381,6 +4440,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       r.range = dnaBand(); // no follower limit: size never rejects a creator
       const filter = (p) => hardFilterPeer(p, null, wantIndia, dna.kind);
 
+      let later = []; // found earlier, not opened yet
       let candidates = new Map(); // username -> one merged row, whatever routes found them
       const uniq = (x, y) => [...new Set([...(x || []), ...(y || [])])];
       const keep = (p, extra = {}) => {
@@ -4406,7 +4466,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         r.seeds = uniq(r.seeds, seeds);
         try {
           const items = await runApifyAsync(RELATED_ACTOR, {
-            usernames: seeds, maxRelatedPerAccount: 50, maxRelatedPerSeed: 50, expansionDepth: 1,
+            usernames: seeds, maxRelatedPerAccount: hop ? 20 : 50, maxRelatedPerSeed: hop ? 20 : 50, expansionDepth: 1,
             includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
             minSeedOverlap, minFollowers: 0, activeWithinDays: 60,
             excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 240,
@@ -4515,7 +4575,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       };
 
       // ---- Check a list: cheap rules, shortlist, open the real profile, score on real posts ----
-      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.collab ? 3 : 0) + (p.lookalike ? 3 : 0) - Math.min(p.listRank, 50) / 25;
+      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) - Math.min(p.listRank, 50) / 25;
       const want = Math.min(40, Math.max(OPEN_FIRST, Number(a.desiredPeers || 10) * 2));
       const round = async () => {
         const drop = (p, why) => { count(why); r.checked += 1; r.opened.push(p.username); candidates.delete(p.username); };
@@ -4529,7 +4589,9 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         if (open.length) {
           onStage(`Opening ${open.length} profiles to read their real posts`);
           try {
-            const items = await runApifyAsync('apify~instagram-profile-scraper', { usernames: open.map((p) => p.username) }, updateScanConsoleMetrics, 200000);
+            const names = open.map((p) => p.username);
+            let { rows: items, missing: notRead } = await readLowCost('profiles', names, 0, updateScanConsoleMetrics, 200000, 0);
+            if (notRead.length > names.length / 2) items = [...items, ...(await runApifyAsync('apify~instagram-profile-scraper', { usernames: notRead }, updateScanConsoleMetrics, 200000) || [])]; // the low cost reader is down
             r.costUsd += (items?.length || 0) * DISCOVERY_RATES.profile;
             const byName = new Map((items || []).filter((x) => x && x.username).map((x) => [String(x.username).toLowerCase(), x]));
             open.forEach((p) => {
@@ -4552,10 +4614,19 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         });
         if (!passed.length) return;
         onStage(`Comparing the posts of ${passed.length} profiles with the client`);
-        const scores = settings.geminiKey ? await scorePeersWithGemini(passed, dna) : null;
+        let scores = settings.geminiKey ? await scorePeersWithGemini(passed, dna) : null;
+        const missing = () => (settings.geminiKey ? passed.filter((p) => !scores?.[p.username]) : []);
+        if (missing().length) {
+          if (r.aiError) { onStage('The AI is busy, trying again in a moment'); await aiWait(20000); }
+          r.aiError = '';
+          scores = { ...(scores || {}), ...(await scorePeersWithGemini(missing(), dna) || {}) };
+        }
+        a.peerUnchecked = missing().map((p) => ({ ...p, real: true }));
+        a.peerUnchecked.forEach((p) => candidates.delete(p.username));
         r.aiChecked = (r.aiChecked || 0) + (scores ? Object.keys(scores).length : 0);
         r.geminiDown = !scores || !Object.keys(scores).length;
         for (const p of passed) {
+          if (settings.geminiKey && !scores?.[p.username]) continue; // kept aside, not picked
           r.checked += 1;
           r.opened.push(p.username);
           candidates.delete(p.username);
@@ -4564,9 +4635,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           const clue = INDIA_HINT.test(`${nameBio} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`);
           const abroad = FOREIGN_HINT.test(nameBio) && !INDIA_HINT.test(nameBio);
           if (wantIndia && (s?.country === 'other' || (abroad && s?.country !== 'india'))) { count('not_country'); continue; }
-          if (s && s.total < NEAR_KEEP) { count('low_score'); continue; }
+          if (s && (s.total < NEAR_KEEP || s.work === 'different')) { count('low_score'); continue; }
           const unsure = wantIndia && s?.country !== 'india' && !clue; // no Indian sign: never picked by itself
-          const near = unsure || (s ? s.total < SCORE_KEEP : !r.geminiDown);
+          const other = [s?.work === 'close' ? 'Similar format, but different work' : '', s && !s.sameLang ? 'Different language' : ''].filter(Boolean).join(', ');
+          const near = unsure || Boolean(other) || (s ? s.total < SCORE_KEEP : !r.geminiDown);
           if (near) count(s ? 'near' : 'not_scored');
           const times = Math.max(p.overlap, p.seeds.length);
           pool.push({
@@ -4580,7 +4652,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             kinds: (p.seeds.length ? 1 : 0) + (p.hits ? 1 : 0) + (p.collab ? 1 : 0) + (p.lookalike ? 1 : 0) + (p.searched ? 1 : 0),
             medianViews: Math.round(getMedian(p.posts.map((x) => Number(x.videoPlayCount || 0)).filter((v) => v > 0)) || 0),
             aiMatch: s ? 'yes' : '',
-            aiReason: [unsure ? 'Check if they are Indian, no clear sign found' : '', s ? s.reason : 'Not scored by the AI, check it yourself', s?.country === 'india' && s?.countryClue ? `India: ${s.countryClue}` : ''].filter(Boolean).join(' • '),
+            aiReason: [other, unsure ? 'Check if they are Indian, no clear sign found' : '', s ? s.reason : 'Not scored by the AI, check it yourself', s?.country === 'india' && s?.countryClue ? `India: ${s.countryClue}` : ''].filter(Boolean).join(' • '),
             aiScore: s, related: [], recentReels: null, activePass: true,
             rank: (s ? s.total * 10 : 400) + guess(p) * 3,
             status: near ? 'near' : 'spare',
@@ -4590,17 +4662,23 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       };
 
       try {
+        later = [];
         const waiting = (a.peerWaiting || []).filter((p) => !skip(p.username));
         const mine = a.peers.filter((p) => p.source === 'manual' && !(r.seeds || []).includes(p.username)).map((p) => p.username);
         const passing = () => [...candidates.values()].filter((p) => filter(p) === 'ok').length;
-        if (focus) {
+        const unchecked = (a.peerUnchecked || []).filter((p) => !skip(p.username));
+        unchecked.forEach((p) => candidates.set(p.username, p)); // opened earlier, only the AI check is missing: no Apify cost
+        a.peerUnchecked = [];
+        const freeCheck = extend && !focus && unchecked.length > 0; // this press only finishes the check
+        if (freeCheck) {
+          waiting.forEach((p) => candidates.has(p.username) || later.push(p));
+        } else if (focus) {
           await lookalikeRun([focus], LOOKALIKE_MAX);
           await relatedRun([focus], 1, true);
         } else if (!extend) {
           await reelsRun(dna.phrases || []);
           await lookalikeRun([t.username], LOOKALIKE_MAX);
           await relatedRun([t.username, ...mine]);
-          (a.targetCollabs || []).slice(0, 6).forEach((h) => keep(normalizePeerRow({ username: h }, 'collab'), { collab: true }));
           if (passing() < FALLBACK_BELOW) {
             const next = uniq([...candidates.values()].filter((p) => filter(p) === 'ok').sort((x, y) => guess(y) - guess(x)).map((p) => p.username), (a.targetRelated || []).filter((h) => !blocked.has(h)))
               .filter((h) => !(r.seeds || []).includes(h)).slice(0, 5);
@@ -4623,23 +4701,28 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         const goodBefore = pool.filter((c) => c.status === 'spare').length;
         await round();
         const good = () => pool.filter((c) => c.status === 'spare').length - goodBefore;
-        for (let i = 0; i < (extend ? 1 : 2) && !focus && good() < Number(a.desiredPeers || 10); i++) {
+        const goal = Number(a.desiredPeers || 10) + 8; // your number, plus extra to choose from
+        for (let i = 0; i < (freeCheck ? 0 : extend ? 1 : 2) && !focus && !r.geminiDown && good() < goal; i++) {
           onStage('Learning from the good matches to search better');
-          if (!await reelsRun(await nextPhrases(a, dna))) break;
+          const best = pool.filter((c) => c.status === 'spare' && !(r.seeds || []).includes(c.username)).sort((x, y) => y.rank - x.rank).slice(0, 3).map((c) => c.username);
+          const more = best.length ? await relatedRun(best, 1, true) : 0;
+          if (!await reelsRun(await nextPhrases(a, dna)) && !more) break;
           await round();
         }
-        if (!focus && good() < 3 && !r.profileSearched) {
+        if (!focus && !freeCheck && !r.geminiDown && good() < 3 && !r.profileSearched) {
           await profileSearchRun();
           await round();
         }
-        if (!good()) {
+        if (a.peerUnchecked?.length) {
+          r.note = `The AI was too busy to check ${a.peerUnchecked.length} profiles, so they were not added. Press Find more creators in a few minutes: they are checked first and opening them again costs nothing.`;
+        } else if (!good()) {
           const names = { not_country: 'not Indian', not_creator: dna.kind === 'brand' ? 'meme, news or fan page' : 'shop, meme or news page', low_score: 'different content', not_close: 'other kind of posts', inactive_reels: 'no post in 60 days', inactive: 'too few posts', no_reels: 'no Reels', private: 'private', not_found: 'not found' };
           const why = Object.entries(r.reasons).filter(([k, v]) => v && names[k]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${v} ${names[k]}`).join(', ');
           const nearN = pool.filter((c) => c.status === 'near').length;
           r.note = `${r.checked ? `Checked ${r.checked} profiles, none matched well enough${why ? ` (${why})` : ''}.` : 'The search tools returned no profiles this time.'}${nearN ? ` ${nearN} are in the Close list.` : ''} Add 1 or 2 similar profiles you know, then press Find more creators.`;
         }
       } finally {
-        a.peerWaiting = [...candidates.values()].slice(0, 120);
+        a.peerWaiting = [...candidates.values(), ...later].slice(0, 120);
         fillPeerSlots();
       }
       return r;
@@ -4777,13 +4860,11 @@ Return JSON: {"usernames":["..."]}`;
         r.lookSeeds?.length ? `lookalike database (${r.lookFound || 0} creators)` : '',
         r.seeds?.length ? `Instagram's suggested list of ${r.seeds.slice(0, 4).map((s) => '@' + s).join(', ')}` : '',
         r.googleSearched ? `Google bio search (${r.googleFound || 0} handles)` : '',
-        (currentAudit.targetCollabs || []).length ? 'client collabs' : '',
       ].filter(Boolean).join(', ');
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
           <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
-          ${r.geminiDown && r.checked ? `<div class="text-amber-800 font-semibold">Backup mode: Gemini could not score this time${r.aiError ? ` (${escapeHtml(r.aiError)})` : ''}. Profiles with an Indian sign in the bio were picked in the lookalike order; the rest are in Near matches. Please check them yourself.</div>` : ''}
-          ${nearCount ? `<div class="text-amber-800">${nearCount} near matches (${NEAR_KEEP}-${SCORE_KEEP - 1}/100 or not scored by Gemini) are waiting below for you to check.</div>` : ''}
+          ${nearCount ? `<div class="text-amber-800">${nearCount} more are in the Close list: a lower score, different work or another language.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           ${(() => {
             const c = realCostForTag(r.costTag);
@@ -4798,7 +4879,6 @@ Return JSON: {"usernames":["..."]}`;
           ${r.profileError ? `<div class="text-amber-700">Instagram profile search failed: ${escapeHtml(r.profileError)}</div>` : ''}
           ${r.googleError ? `<div class="text-amber-700">Google bio search failed: ${escapeHtml(r.googleError)}</div>` : ''}
           ${r.openError ? `<div class="text-amber-700">Could not open some profiles: ${escapeHtml(r.openError)}</div>` : ''}
-          ${r.aiError ? `<div class="text-amber-700">Gemini scoring stopped: ${escapeHtml(r.aiError)}</div>` : ''}
           ${r.note ? `<div class="text-amber-700">${escapeHtml(r.note)}</div>` : ''}
         </div>`;
       box.classList.remove('hidden');
@@ -4982,14 +5062,14 @@ Return JSON: {"usernames":["..."]}`;
       }
 
       const engine = forceOfficial ? 'official' : settings.reelsEngine;
-      const actorId = engine === 'apidojo' ? 'apidojo~instagram-scraper' : 'apify~instagram-scraper';
+      const actorId = engine === 'apidojo' ? 'apidojo~instagram-scraper' : engine === 'cheap' ? LOW_COST.reels : 'apify~instagram-scraper';
       const scanStartedAt = Date.now();
       const peerReelUrls = currentAudit.peers.map((p) => `https://www.instagram.com/${p.username}/reels/`);
       const reelsPerPeer = currentAudit.reelsPerPeer || 36;
       const maxItems = currentAudit.peers.length * reelsPerPeer + 40;
 
       // Expected time from the learned estimates (same model as the Scan Controls estimate)
-      const learned = learnedCostModel(engine === 'apidojo' ? 'apidojo' : 'official');
+      const learned = learnedCostModel(engine);
       const expectedReels = Math.round(currentAudit.peers.length * reelsPerPeer * learned.fill);
       const expectedSec = COST_DEFAULTS.reelsBaseSec + expectedReels * learned.reelsSecPerReel;
       openScanConsole(`Collecting Reels from ${currentAudit.peers.length} creators`, actorId, expectedSec);
@@ -5002,7 +5082,21 @@ Return JSON: {"usernames":["..."]}`;
             ? { startUrls: peerReelUrls, resultsLimit: reelsPerPeer, until: '6 months', maxItems }
             : { directUrls: peerReelUrls, resultsType: 'posts', resultsLimit: reelsPerPeer };
 
-        const rawItems = await runApifyAsync(actorId, bodyObj, updateScanConsoleMetrics);
+        let rawItems;
+        if (engine === 'cheap') {
+          const got = await readLowCost('reels', currentAudit.peers.map((p) => p.username), reelsPerPeer, updateScanConsoleMetrics, 0, 2);
+          rawItems = got.rows;
+          if (!rawItems.length) {
+            stopScanConsoleTimer();
+            const most = currentAudit.peers.length * reelsPerPeer * COST_DEFAULTS.reelRate.official;
+            showWorkspaceError('The low cost reader did not work this time',
+              `${got.why || 'It returned no Reels.'} You can try it again in a few minutes, or use Apify's own reader now for at most ₹${Math.round(most * INR_RATE)}.`,
+              `<button onclick="proceedToStep2Scrape(true)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Use Apify's own reader</button>
+               <button onclick="navigateStep(1)" class="px-3.5 py-2 rounded-xl bg-white border text-xs font-semibold">Back to creators</button>`);
+            return;
+          }
+          if (got.missing.length) showToast(`No Reels could be read for ${got.missing.map((u) => '@' + u).join(', ')}.`);
+        } else rawItems = await runApifyAsync(actorId, bodyObj, updateScanConsoleMetrics);
         stopScanConsoleTimer();
         // Apify settles the final cost about a minute after a run; then learn from it for future estimates
         const auditForCost = currentAudit;
@@ -5035,7 +5129,7 @@ Return JSON: {"usernames":["..."]}`;
         if (missing.length) {
           try {
             document.getElementById('scan-console-sub').textContent = `Getting follower counts for ${missing.length} peers...`;
-            const profs = await runApifyAsync('apify~instagram-profile-scraper', { usernames: missing }, null, DISCOVERY_MAX_WAIT_MS);
+            const profs = (await readLowCost('profiles', missing, 0, null, DISCOVERY_MAX_WAIT_MS, missing.length)).rows;
             (profs || []).forEach((pr) => {
               const peer = currentAudit.peers.find((p) => p.username === String(pr?.username || '').toLowerCase());
               if (peer && pr.followersCount) peer.followers = Number(pr.followersCount);
@@ -8373,7 +8467,7 @@ const newJob=(a,i,wait)=>({a,h:a.targetProfile.username,i,wait:!!wait,done:false
  save=()=>{if(currentAudit)upsertCurrentAudit()},
  ensure=()=>{if(!job||job.a!==currentAudit){job=newJob(currentAudit,0,false);H1.clear();hitsAll=[];hcur=null;pcur=null;bk=0;sig=hk='';cur=null;sel=null;tab='good';likeOf=null;if(!currentAudit.by)currentAudit.by=me;view('r')}return job},
  blockNew=()=>{if(!busyNow())return false;showToast(running()||isDeepVisionRunning?'A scan is still working. Wait for it, or stop it first.':'Creators are still being searched. Wait a moment.','error');return true};
-{const q=buildCompactSnapshot;window.buildCompactSnapshot=a=>({...q(a),by:a.by||'',reelsPerPeer:a.reelsPerPeer,seedDna:a.seedDna||null,clientPostLines:a.clientPostLines||[],peerWaiting:(a.peerWaiting||[]).slice(0,60),targetCollabs:a.targetCollabs||[],targetRelated:(a.targetRelated||[]).slice(0,80),posts:a.posts||null,fl:a.fl||null})}
+{const q=buildCompactSnapshot;window.buildCompactSnapshot=a=>({...q(a),by:a.by||'',reelsPerPeer:a.reelsPerPeer,seedDna:a.seedDna||null,clientPostLines:a.clientPostLines||[],peerUnchecked:(a.peerUnchecked||[]).slice(0,40),peerWaiting:(a.peerWaiting||[]).slice(0,60),targetCollabs:a.targetCollabs||[],targetRelated:(a.targetRelated||[]).slice(0,80),posts:a.posts||null,fl:a.fl||null})}
 {const q=runApifyAsync;window.runApifyAsync=function(...x){return halt?Promise.reject(new Error('CANCELLED')):q.apply(this,x).then(r=>{try{dpTake(r)}catch(e){}return r})}}
 {const q=openScanConsole;window.openScanConsole=(t,ac,s)=>{q(t,ac,s);const J=ensure();if(J.i>1&&/^(Reading @|Reading their)/.test(t))J.top=0;J.i=/similar creators/i.test(t)?1:/^Collecting/.test(t)?2:0;J.wait=J.done=false;J.err=null;J.t0=Date.now();sig='';draw();if(J.i===0&&!J.sv){J.sv=1;save()}}}
 {const q=buildScanSummary;window.buildScanSummary=(raw,...x)=>{try{currentAudit.posts=postsFrom(raw)}catch(e){currentAudit.posts=null}return q(raw,...x)}}
@@ -8475,7 +8569,7 @@ function peers(msg){
  const D=detEl,at=innerWidth<=760&&document.querySelector('#board .cur');if(at)at.append(D);else if(D.parentNode!==$('board'))$('board').insertBefore(D,document.querySelector('.bench'));detail(cho,tar);
  fresh=-1;document.querySelectorAll('.ap').forEach(b=>b.disabled=!picks.length);
 }
-{const q=peers;peers=function(m){syncP();if(sel&&sel.side==='pick'&&!picks[sel.i])sel=null;q(m);client();const s=(currentAudit.scanSummary?.perPeer||[]).map(p=>p.username).sort().join(),ch=s&&s!==picks.map(p=>p.u).sort().join();document.querySelectorAll('.ap').forEach(b=>{b.hidden=!!s&&!ch;b.disabled=!picks.length;b.textContent=s?'Scan again with these creators':'Approve and scan Reels'});$('pf').disabled=peerSearchBusy;$('pf').textContent=peerSearchBusy?'Searching...':'Find more creators, about ₹10 to ₹30'}}
+{const q=peers;peers=function(m){syncP();if(sel&&sel.side==='pick'&&!picks[sel.i])sel=null;q(m);client();const s=(currentAudit.scanSummary?.perPeer||[]).map(p=>p.username).sort().join(),ch=s&&s!==picks.map(p=>p.u).sort().join();document.querySelectorAll('.ap').forEach(b=>{b.hidden=!!s&&!ch;b.disabled=!picks.length;b.textContent=s?'Scan again with these creators':'Approve and scan Reels'});$('pf').disabled=peerSearchBusy;$('pf').textContent=peerSearchBusy?'Searching...':'Find more creators, about ₹5 to ₹20'}}
 addEventListener('resize',()=>{if(job&&!$('peers').hidden)peers($('ps').textContent)});
 addEventListener('keydown',e=>{if($('peers').hidden||!/^Arrow(Up|Down)$/.test(e.key)||/INPUT|TEXTAREA/.test(e.target.tagName))return;const A=picks.includes(cur)?picks:list(),n=A.indexOf(cur)+(e.key==='ArrowDown'?1:-1);if(!A[n])return;e.preventDefault();cur=A[n];peers($('ps').textContent);document.querySelector('.cur .hit')?.focus()});
 let moved=false;
@@ -8816,7 +8910,7 @@ const MIR=[['va','setup-audience'],['vv','setup-avoid'],['vc','setup-peer-countr
 MIR.forEach(([n,o],i)=>{const f=()=>{$(o).value=$(n).value;$(o).dispatchEvent(new Event(i<3?'input':'change'))};$(n)[i<3?'oninput':'onchange']=f});
 function setupPage(){helpers();MIR.forEach(([n,o])=>{if(document.activeElement!==$(n))$(n).value=$(o).value});$('capr').value=settings.spendCapUsd||1.5;capShow();
  $('voice').replaceChildren(...VOICE_OPTIONS.map(v=>{const on=settings.voice===v,b=el('button',on?'on':'',v);b.setAttribute('aria-pressed',on);b.onclick=()=>{setVoice(v);setupPage()};return b}));
- [['eg1','apidojo','reelsEngine'],['eg2','official','reelsEngine'],['vg1','thenetaji','videoEngine'],['vg2','sactors','videoEngine']].forEach(([i,k,s])=>{const on=settings[s]===k;$(i).classList.toggle('on',on);$(i).setAttribute('aria-pressed',on);$(i).onclick=()=>{s==='reelsEngine'?selectReelsEngine(k):selectVideoEngine(k);setupPage()}})}
+ [['eg1','cheap','reelsEngine'],['eg2','official','reelsEngine'],['vg1','thenetaji','videoEngine'],['vg2','sactors','videoEngine']].forEach(([i,k,s])=>{const on=settings[s]===k;$(i).classList.toggle('on',on);$(i).setAttribute('aria-pressed',on);$(i).onclick=()=>{s==='reelsEngine'?selectReelsEngine(k):selectVideoEngine(k);setupPage()}})}
 // real account numbers: read again when Setup opens, when you come back to the tab, and every minute
 async function liveNow(){if(liveBusy||$('setup').hidden||document.hidden||Object.keys(busyKey).length)return;const s=settings,A=s.apifyToken&&s.apifyVerified&&Date.now()-(s.apifyBalanceAt||0)>45e3,O=s.openrouterKey&&Date.now()-(s.orCheck?.at||0)>45e3;if(!A&&!O)return reHelp();liveBusy=true;reHelp();try{await Promise.race([Promise.all([A&&refreshApifyBalance(true),O&&checkOpenRouter()]),new Promise(r=>setTimeout(r,15000))])}finally{liveBusy=false;reHelp()}}
 setInterval(liveNow,60000);addEventListener('focus',liveNow);document.addEventListener('visibilitychange',liveNow);
