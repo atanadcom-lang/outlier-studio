@@ -178,6 +178,8 @@
     .ev{display:grid;gap:4px}.ev li,.os .alist button{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:14px;padding:6px 10px}.ev li>div,.alist button>div{flex:1;min-width:0}.ev a{display:block;font-size:14px;color:var(--soft);text-decoration:underline}.os .ev button{min-height:0;text-align:left;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.os .ev button:hover{text-decoration:underline}
     .alist{display:grid;gap:4px}.os .alist button{width:100%;text-align:left}.os .alist button:hover{background:var(--bg)}.os .alist .cur button{background:var(--tint)}.alist b{display:block;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.alist small{color:var(--soft);font-weight:500;font-size:14px}.alist .tags i{font-size:13px;padding:1px 8px}
     .bgrp h4{font-size:18px;font-weight:800;margin:16px 0 4px}.bgrp p{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;margin:6px 0;font-size:16px;overflow-wrap:anywhere}.bgrp p>span:first-child{color:var(--soft)}
+    @media(min-width:761px){.stags{display:none}}@media(max-width:760px){.tags.side>i{display:none}.tags.side:not(:has(button)){display:none}}
+    .tags.side .w{background:var(--paper)}
     @media(max-width:900px){.rstage{gap:18px}.phonecol{flex-direction:column}.rnav{grid-auto-flow:column;align-items:center}}
     @media(max-width:760px){.rtop h2{font-size:22px}.rbtn{width:100%}.rbtn>button{flex:1;padding:0 6px!important}.rctl{margin:10px 0}.rchips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.os .rchips button{flex:none}.rstage{grid-template-columns:minmax(0,1fr)}.phonecol{gap:8px}.phone{--h:min(560px,calc(100dvh - 200px));width:100%;max-width:350px}.feed{overscroll-behavior-y:auto}.icard em{display:none}.os .icard{padding:9px 12px;gap:11px}.icard .ric{width:38px;height:38px}.why .icard .ric{display:none}.dact>*{flex:1}.rbar{gap:2px 14px;bottom:6px;padding:8px 8px 8px 14px;flex-wrap:wrap}.rbar>div{flex:1 1 40%}.rbar b{font-size:16px}.rbar span{display:block;font-size:14px;line-height:1.25}.os .rbar .go{padding:0 16px;font-size:16px;order:2}.os .rbar .lk{order:3}.lgrid{grid-template-columns:minmax(0,1fr)}.biglearn{font-size:24px}#oslearn,#ospop{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:14px 10px}.bgrp p{grid-template-columns:minmax(0,1fr);gap:0}}
     @media(prefers-reduced-motion:reduce){.owalk{display:none}}
@@ -5671,6 +5673,14 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       return osSeen(o) ? ["Creator's own", 'c'] : null;
     }
 
+    function osTags(o, cls) {
+      const kind = osKind(o), type = osType(o), T = osE('div', 'tags ' + cls);
+      if (type) T.append(osE('i', '', type));
+      if (kind) T.append(osE('i', kind[1], kind[0]));
+      if (!osSeen(o)) T.append(osE('i', 'w', 'Watch to see the type'));
+      return T;
+    }
+
     let osCur = '';        // id of the Reel on screen
     let osRows = [];       // Reels in the feed, in order
     let osSig = '';        // what the feed shows now, so it is only rebuilt when it changes
@@ -5762,10 +5772,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       s.style.setProperty('--b', ['#7B4BC4', '#B9566A', '#2F7F69', '#A8661C', '#3F76BC'][(h >>> 3) % 5]);
       const top = osE('div', 'stop');
       top.append(osFace(o.username), osWho(o.username), osE('b', 'sx', osTimes(o) + 'x'));
-      const kind = osKind(o), type = osType(o), tg = osE('div', 'tags stags');
-      if (type) tg.append(osE('i', '', type));
-      if (kind) tg.append(osE('i', kind[1], kind[0]));
-      if (!osSeen(o)) tg.append(osE('i', 'w', 'Watch to see the type'));
+      const tg = osTags(o, 'stags');
       const low = osE('div', 'slow');
       if (url) {
         const v = osE('video');
@@ -5856,16 +5863,15 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       osG('rup').disabled = i <= 0;
       osG('rdn').disabled = i < 0 || i === osRows.length - 1;
       if (!o) { Q.replaceChildren(); return; }
-      const same = Q.dataset.id === o.id, wasOpen = same && Q.querySelector('.why')?.open;
       Q.dataset.id = o.id;
       const x = osX(o) || {}, ready = osSeen(o), picked = currentAudit.selectedIds.includes(o.id), busy = ['queued', 'fetching', 'watching'].includes(x.status);
       const head = osE('div', 'qhead');
       head.append(osE('span', 'bigx', osTimes(o) + 'x'), osE('span', '', 'their usual views'));
       const K = [head, osE('p', 'qnum', `Usually ${formatNumber(o.creatorMedianPlays)} views, this one got ${formatNumber(o.plays)}${Number(o.durationSec) ? `. Video: ${Math.round(o.durationSec)} seconds` : ""}`)];
       const ser = osSeries().find((s) => s.ids.includes(o.id));
-      if (ser) {
-        const T = osE('div', 'tags');
-        { const b = osE('button', '', `Series: see all ${ser.ids.length}`); b.onclick = () => { learnFilter = ''; quickFilter = 'all'; osOnly = 'ser:' + o.id; osRender(true); }; T.append(b); }
+      {
+        const T = osTags(o, 'side');
+        if (ser) { const b = osE('button', '', `Series: see all ${ser.ids.length}`); b.onclick = () => { learnFilter = ''; quickFilter = 'all'; osOnly = 'ser:' + o.id; osRender(true); }; T.append(b); }
         K.push(T);
       }
       const risky = reelTags(o).filter((t) => t.exclude || OS_BRAND.includes(t.key));
@@ -5885,18 +5891,8 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             ['view', 'What kept them', x.why_kept || (!osBlank(x.mid_video_hook) ? x.mid_video_hook : x.structure)],
             ['send', 'Why they shared it', x.share_trigger || x.share_trigger_type],
           ].filter((r) => !osBlank(r[2]));
-          if (!osBlank(x.why_it_outperformed)) {
-            const d = osE('details', 'icard why'), s = osE('summary'), w = osE('div');
-            w.append(osE('small', '', 'Why it worked'), osE('b', '', x.why_it_outperformed));
-            s.append(osIco('stop'), w, osE('span', 'chev', '+'));
-            d.append(s, ...bits.map((r) => osCard(...r)));
-            d.open = Boolean(wasOpen);
-            K.push(d);
-          } else K.push(...bits.map((r) => osCard(...r)));
-          if (!osBlank(x.client_first_line)) K.push(osCard('say', 'Start yours like this', x.client_first_line));
-          else { const w0 = osWords(o, x)[0][1]; K.push(osCard('say', 'How this one starts', /^Nobody talks/.test(w0) && !osBlank(x.on_screen_text) ? x.on_screen_text : w0)); }
-          const mk = osMake(x.effort);
-          if (mk) K.push(osCard('easy', 'Can we make it?', mk[0], '', mk[1]));
+          if (!osBlank(x.why_it_outperformed)) K.push(osCard('easy', 'Why it worked', x.why_it_outperformed));
+          K.push(...bits.map((r) => osCard(...r)));
         } else {
           if (!osBlank(x.visual_hook_0_3s)) K.push(osCard('film', 'First shot', x.visual_hook_0_3s));
           const sp = osBlank(x.speed) ? '' : x.speed;
@@ -5905,7 +5901,6 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
           const song = o.audioName && !o.originalAudio ? o.audioName : '', snd = !osBlank(x.audio) ? x.audio : '';
           if (song || snd) K.push(osCard('music', song ? 'Music' : 'Sound', song || snd, '', song ? snd : o.originalAudio ? 'Their own audio, not a song from Instagram' : ''));
         }
-        if (!osBlank(x.copy_for_client)) K.push(osCard('bulb', 'Idea for your client', x.copy_for_client, 'yours'));
       } else {
         const cap = osE('p', '', firstLine(o.caption, 220));
         cap.style.fontWeight = '700';
@@ -6141,11 +6136,13 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const b0 = beatsCheck(osX(o), o.durationSec);
       const grp = (h, rows) => { const s = osE('section', 'bgrp'); s.append(osE('h4', '', h), ...rows.map(([k, v]) => { const p = osE('p'); p.append(osE('span', '', k), osE('span', '', v)); return p; })); return s; };
       const x = osX(o) || {}, song = o.audioName && !o.originalAudio ? o.audioName : '', FRONT = ['Beats', 'On-screen text', 'First line said', 'Editing', 'Audio', 'Format'];
+      const mk = osMake(x.effort), forClient = [['Idea', x.copy_for_client], ['Start yours like this', x.client_first_line], ['Can we make it?', mk ? mk.filter(Boolean).join(': ') : ''], ['Good to repeat', info.repeatable]].filter(([, v]) => !osBlank(v));
+      if (forClient.length) K.push(grp('For your client', forClient));
       K.push(grp('Words: start, middle, end', osWords(o, x)));
       K.push(grp('For the edit', [['Format', osType(o)], ['Speed', x.speed], ['Cuts and editing', x.pacing_and_edit], ['Music', song || (o.originalAudio ? 'Their own audio' : '')], ['Sound', x.audio]].filter(([, v]) => !osBlank(v))));
       if (b0.beats.length) K.push(grp('Scene by scene', b0.beats.map((t, i) => { const m = b0.ok && String(t).match(/^\s*([\d:]*\d\s*[-–]\s*(?:[\d:]*\d|end))\s*[:.-]?\s*(.*)$/i); return m ? [m[1], m[2]] : [`Part ${i + 1}`, t]; })));
       info.groups.forEach((g) => { const r = g.rows.filter(([k]) => !FRONT.includes(k)); if (r.length) K.push(grp(g.title, r)); });
-      const more = [['Good to repeat', info.repeatable], ['Learning', info.learning], ['Patterns', patternsForReel(o.id).join('; ')], ['Posted', o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '']].filter(([, v]) => v);
+      const more = [['Learning', info.learning], ['Patterns', patternsForReel(o.id).join('; ')], ['Posted', o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '']].filter(([, v]) => v);
       K.push(grp('More', more));
       const A = osE('div', 'dact'), w = osE('button', 'pill', 'Watch it again');
       A.style.marginTop = '14px';
@@ -8091,6 +8088,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       'espresso.lab.in_out_3': ['Tutorial', 'List', 'useful', 'People send it to friends who buy coffee daily', 'A red cross over a normal looking latte', 'Three signs, shown one by one', 'Never drink a latte if you see this.', 'Medium: new shot every 2 to 3 seconds', 'low - close shots of milk, no talking needed', 'Show three signs of a badly made cold brew and how yours looks.', 'A perfect pour and "send this to a friend"'],
       'latte.physics_out_5': ['Tutorial', 'Contrarian', 'useful', 'Easy recipe worth saving', 'Slow jaggery swirl in cold milk', 'The exact recipe comes in the middle', 'This drink outsold our cappuccino.', 'Slow: long shots', 'low - one drink, one table', 'Show your best selling drink with the exact recipe in grams.', 'First sip and "save for the weekend"'],
     }).forEach(([id, v]) => Object.assign(SAMPLE_XRAYS[id], Object.fromEntries(['video_type', 'hook_type', 'share_trigger_type', 'share_trigger', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'effort', 'copy_for_client', 'ending'].map((k, i) => [k, v[i]]))));
+    SAMPLE_XRAYS['pour.and.pause_out_2'].brand_or_product = 'Espresso machine';
 
     const SAMPLE_SHOOTABLE_IDEAS = [
       {
