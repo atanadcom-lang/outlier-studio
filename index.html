@@ -720,7 +720,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
               <ul id="s1-bench" class="plist"></ul>
               <div class="addp"><input id="s1-add-peer-input" type="text" aria-label="Add a creator you know" placeholder="Add your own, @handle" autocomplete="off" onkeydown="if(event.key==='Enter'){addPeerInStep1();}" /><button type="button" class="bdark" onclick="addPeerInStep1()">Add</button></div>
               <button type="button" id="btn-find-more-peers" class="blink" onclick="findMorePeers()"><span>Find more creators</span></button>
-              <small id="s1-pool-count" class="soft">About ₹5 to ₹15</small>
+              <small id="s1-pool-count" class="soft">About ₹3 to ₹25</small>
             </aside>
           </div>
           <details class="how"><summary>How we chose these</summary><div id="s1-discovery-report" class="hidden"></div></details>
@@ -1227,7 +1227,8 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
         const a = localStorage.getItem(STORAGE_AUDITS);
         if (a) savedAudits = JSON.parse(a);
         // Once: learn the prices again from your saved scans (videos were counted wrongly before)
-        if (!settings.lowCostV2) {
+        if (!settings.peerFlowV5) { settings.peerFlowV5 = true; (settings.costHistory || []).forEach((h) => { h.peers = null; }); } // the search changed: old prices do not fit
+      if (!settings.lowCostV2) {
           settings.lowCostV2 = true;
           settings.costHistory = (savedAudits || []).filter((x) => !x.isSample).slice(0, 10).map(costSummary).filter(Boolean).reverse();
           localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
@@ -1698,7 +1699,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       reelRate: { official: 0.0027, apidojo: 0.0005, cheap: 0.00008 }, // per Reel returned
       clientUsd: 0.0026,                                // reading the client's own profile
       peerRound: { min: 0.05, typ: 0.08, max: 0.2 }, // one round of the search; more creators need more rounds
-      peerSearch: { min: 0.05, typ: 0.08, max: 0.2, minSec: 90, typSec: 200, maxSec: 600 }, // Reels by topic about 0.11, lookalikes 0 to 0.16, suggested 0.01, opening 60 profiles 0.03
+      peerSearch: { min: 0.02, typ: 0.05, max: 0.3, minSec: 90, typSec: 200, maxSec: 600 }, // per round: suggested lists 0.015 to 0.05, opening profiles 0.01, Reels by topic 0.13 only when needed. The 100 similar creators scan (0.40) always asks first
       videoUsd: 0.015,                                  // Deep Vision: one video download (~5 MB)
       videoSec: 25,                                     // download + Gemini watching it
       reelsBaseSec: 20, reelsSecPerReel: 0.16,
@@ -3385,7 +3386,7 @@ Return ONLY valid JSON with these exact keys:
 
         // Not enough peers: read Instagram's similar accounts of your picks (and the client), then simple rules
         if (desiredPeers > 0) { // the app always finds its own set number; your picks are extra
-          openScanConsole('Finding similar creators', 'Reels by topic, lookalikes, Instagram suggested, then real posts compared', 200 + 20 * manualPeers.length);
+          openScanConsole('Finding similar creators', 'Instagram suggested first, then real posts compared, Reels by topic last', 200 + 20 * manualPeers.length);
           currentAudit.inDiscovery = true;
           try {
             await discoverPeersAutomatically((label) => {
@@ -4199,16 +4200,18 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     //   2. Candidates: Instagram's own "suggested" list for the client (and your picks), via a related-profiles actor
     //      If fewer than 15 survive, Gemini searches Google for Instagram bios (every handle is then opened on Apify,
     //      so an invented handle can never pass). Client collabs are added too.
-    //   3. Cheap rules first: private, meme / shop / news pages, inactive 60 days, other country
+    //   3. Cheap rules first: under 2,000 followers or under 0.3x of the client, private, meme / shop / news pages, inactive 60 days, other country
     //   4. Gemini scores each one out of 100 (niche, language+region, format; follower size never counts); only 75+ are kept
     //   5. You approve before any Reels are scanned
     // ---------------------------------------------------------
+    const SIMILAR_ACTOR = 'deepmine~instagram-related-profiles'; // Instagram's suggested accounts with their posts and Reels views: 100 for about 3 rupees
+    const SIMILAR_RATE = 0.00029; // filtered out accounts are free
     const RELATED_ACTOR = 'automation_craft~instagram-related-profiles-scraper';
     const RELATED_RATES = { start: 0.01, row: 0.00089 };
     const FALLBACK_BELOW = 15;   // fewer good candidates than this -> Google bio search
     const LOOKALIKE_ACTOR = 'influencer-data~similar-influencers-finder'; // creator database: same content as the client
     const LOOKALIKE_RATE = 0.004; // USD per creator returned (empty searches are free)
-    const LOOKALIKE_MAX = 40;     // lookalikes per starting profile
+    const LOOKALIKE_MAX = 100;    // similar creators per scan, about 37 rupees
     const REELS_SEARCH_ACTOR = 'deepmine~instagram-reels-search'; // Reels by topic, with the creator of each
     const REELS_SEARCH_RATE = 0.00065;
     const REEL_PHRASES = 5;       // topics searched at a time
@@ -4221,8 +4224,9 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
     const SCORE_BATCH = 15;      // profiles per Gemini scoring call
 
-    // No follower limit (decided 2026-12-23): any size can be a good match
-    function dnaBand() { return { min: 0, max: 0 }; }
+    // Follower rule (user, 2026-12-23, replaces "any size"): never under 2,000, and at least 0.3x of the client. No upper limit.
+    const MIN_FOLLOWERS = 2000;
+    function dnaBand(followers) { return { min: Math.max(MIN_FOLLOWERS, Math.round(Number(followers || 0) * 0.3)), max: 0 }; }
 
     async function buildSeedDna(a, force = false) {
       if (a.seedDna?.source === 'ai' && a.seedDna.phrases?.length && !force) return a.seedDna;
@@ -4319,7 +4323,7 @@ Return JSON:
       const u = String(x?.username || '').toLowerCase();
       const posts = (Array.isArray(x?.latestPosts) && x.latestPosts.length ? x.latestPosts : (x?.recentPosts || [])).map((p) => ({
         caption: p.caption || p.text || '',
-        timestamp: p.timestamp || p.takenAt || p.date || p.postedAt || p.createdAt || null,
+        timestamp: p.timestamp || p.takenAt || p.time || p.date || p.postedAt || p.createdAt || null,
         type: p.type || p.productType || (p.isReel || p.isVideo ? 'Video' : ''),
         videoPlayCount: p.videoPlayCount ?? p.videoViewCount ?? p.playCount ?? 0,
       }));
@@ -4335,18 +4339,20 @@ Return JSON:
         private: Boolean(x?.isPrivate || x?.private),
         posts, lastPostAt: last,
         seeds: [...new Set([x?.seedUsername, ...((x?.suggestedBySeeds || []).map((s) => s?.seedUsername))].filter(Boolean).map((s) => String(s).toLowerCase()))],
-        listRank: Number(x?.relatedRank || 99),
-        overlap: Number(x?.seedOverlap || 0),
+        listRank: Number(x?.relatedRank || x?.rank || 99),
+        overlap: Number(x?.seedOverlap || x?.seedCount || 0),
+        sim: Number(x?.similarityScore || 0), hasReels: Boolean(x?.hasReels), views: Number(x?.reelsMedianViews || 0),
       };
     }
 
     function hardFilterPeer(p, band, wantIndia, kind = 'creator') {
       if (!p || !p.username) return 'not_found';
       if (p.private) return 'private';
+      if (band && p.followers > 0 && p.followers < band.min) return 'too_small';
       if (p.postsCount != null && Number(p.postsCount) < 15) return 'inactive';
       if (p.lastPostAt && Date.now() - p.lastPostAt > 60 * 86400000) return 'inactive_reels';
       const typed = p.posts.filter((x) => x.type);
-      if (typed.length >= 6 && !p.posts.some(isVideoPost)) return 'no_reels';
+      if (typed.length >= 6 && !p.hasReels && !p.posts.some(isVideoPost)) return 'no_reels';
       // A rule the client breaks too cannot be used to remove others
       const t = currentAudit?.targetProfile || {};
       const hit = (re, mine, theirs) => re.test(theirs || '') && !re.test(mine || '');
@@ -4379,6 +4385,7 @@ ${(currentAudit.clientPostLines || []).slice(0, 12).map((x) => '- ' + x.slice(0,
 ${dna.kind === 'brand' ? 'The client is a BRAND. True peers are brands selling the same kind of product to the same buyers. Individual creators, repost and news pages score 0 on niche.' : 'The client is a CREATOR. True peers are individual people making the same content. They may also sell courses, take orders or run an academy: that is fine. Shops, companies and repost pages score 0 on niche.'}
 
 Compare what they POST with what the client posts. A similar bio with different posts is not a match.
+Aesthetic, mood, quote, edit and theme pages, and accounts that mostly show pretty pictures or lifestyle without the client's main activity, are not peers: give them 0 on niche and same_work "different", unless the client is such a page.
 Score EACH account below from 0 to 25 on three things:
 - niche: does it solve the same viewer problem in the same sub-niche? (0 if a different niche, or a meme, news or fan page)
 - country: if the bio, captions, place names or language show the person lives outside India, answer "other", never "unknown".
@@ -4473,8 +4480,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       const dna = await buildSeedDna(a, Boolean(a.seedDnaStale));
       a.seedDnaStale = false;
       a.costPhase = 'peers';
-      r.range = dnaBand(); // no follower limit: size never rejects a creator
-      const filter = (p) => hardFilterPeer(p, null, wantIndia, dna.kind);
+      const band = dnaBand(t.followersCount);
+      r.range = band;
+      const filter = (p) => hardFilterPeer(p, band, wantIndia, dna.kind);
+      for (let i = pool.length - 1; i >= 0; i--) if (['spare', 'near'].includes(pool[i].status) && pool[i].followers < band.min) pool.splice(i, 1); // found before this rule
 
       let later = []; // found earlier, not opened yet
       let candidates = new Map(); // username -> one merged row, whatever routes found them
@@ -4487,6 +4496,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           fullName: o.fullName || p.fullName, bio: o.bio || p.bio, category: o.category || p.category,
           followers: o.followers || p.followers, postsCount: o.postsCount ?? p.postsCount,
           private: o.private || p.private, real: o.real || p.real,
+          sim: Math.max(o.sim || 0, p.sim || 0), hasReels: o.hasReels || p.hasReels, views: o.views || p.views,
           posts: p.real || p.posts.length > o.posts.length ? p.posts : o.posts,
           lastPostAt: Math.max(o.lastPostAt || 0, p.lastPostAt || 0),
           seeds: uniq(o.seeds, p.seeds), overlap: Math.max(o.overlap, p.overlap), listRank: Math.min(o.listRank, p.listRank),
@@ -4500,16 +4510,33 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         if (!seeds.length) return 0;
         onStage(`Reading Instagram's suggested accounts for ${seeds.slice(0, 3).map((s) => '@' + s).join(', ')}`);
         r.seeds = uniq(r.seeds, seeds);
+        const each = hop ? 30 : 50;
+        const add = (rows) => rows.forEach((x) => { const p = normalizePeerRow(x, hop ? 'hop' : 'similar'); p.real = p.followers > 0 && p.posts.filter((y) => y.caption).length >= 3; keep(p); });
+        try {
+          const items = await runApifyAsync(SIMILAR_ACTOR, {
+            usernames: seeds, mode: 'related', maxDepth: 1, maxResultsPerProfile: each, maxResults: each * seeds.length,
+            includeStats: true, includeDetails: true, includeReels: true, includeLatestPosts: true, taggedNetworkFallback: true,
+            minFollowers: band.min, minPosts: 15, lastReelDays: 60, isPrivate: 'no', sortBy: 'instagram',
+          }, updateScanConsoleMetrics, 240000, true);
+          r.costUsd += (items || []).length * SIMILAR_RATE;
+          const rows = (items || []).filter((x) => x && x.username && !x.noResults);
+          if (rows.length) { r.relatedError = ''; add(rows); return rows.length; }
+        } catch (e) {
+          if (e.message === 'CANCELLED' || /token|credit limit/i.test(e.message)) throw e;
+          r.relatedError = e.message;
+        }
+        // The first tool gave nothing: a second one reads the same lists (about 1 rupee to start)
         try {
           const items = await runApifyAsync(RELATED_ACTOR, {
-            usernames: seeds, maxRelatedPerAccount: hop ? 15 : 50, maxRelatedPerSeed: hop ? 15 : 50, expansionDepth: 1,
+            usernames: seeds, maxRelatedPerAccount: each, maxRelatedPerSeed: each, expansionDepth: 1,
             includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
-            minSeedOverlap, minFollowers: 0, activeWithinDays: 60,
+            minSeedOverlap, minFollowers: band.min, activeWithinDays: 60,
             excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 240,
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS + 180000);
           const rows = (items || []).filter((x) => x && x.username && !x.isSeed);
           r.costUsd += RELATED_RATES.start + rows.length * RELATED_RATES.row;
-          rows.forEach((x) => { const p = normalizePeerRow(x, hop ? 'hop' : 'similar'); p.real = p.posts.filter((y) => y.caption).length >= 3; keep(p); });
+          r.relatedError = '';
+          add(rows);
           return rows.length;
         } catch (e) {
           if (e.message === 'CANCELLED') throw e;
@@ -4520,11 +4547,12 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       const lookalikeRun = async (seeds, perSeed) => {
         seeds = seeds.filter((s) => s && !(r.lookSeeds || []).includes(s)).slice(0, 10);
         if (!seeds.length) return 0;
-        onStage(`Looking up creators like ${seeds.slice(0, 3).map((s) => '@' + s).join(', ')} in the lookalike database`);
+        onStage(`Getting ${perSeed} creators similar to ${seeds.slice(0, 3).map((s) => '@' + s).join(', ')}`);
         r.lookSeeds = uniq(r.lookSeeds, seeds);
         try {
           const items = await runApifyAsync(LOOKALIKE_ACTOR, {
             seedUsernames: seeds, platform: 'instagram', similarBy: 'content', maxResultsPerSeed: perSeed,
+            followersMin: Math.max(MIN_FOLLOWERS, Math.floor(band.min / 1000) * 1000), // not paying for accounts the rule removes
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
           const rows = (items || []).filter((x) => x && x.username);
           r.costUsd += rows.length * LOOKALIKE_RATE;
@@ -4611,7 +4639,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       };
 
       // ---- Check a list: cheap rules, shortlist, open the real profile, score on real posts ----
-      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) - Math.min(p.listRank, 50) / 25;
+      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) + (p.sim || 0) / 10 - Math.min(p.listRank, 50) / 25;
       const want = Math.min(40, Math.max(OPEN_FIRST, Number(a.desiredPeers || 10) * 2));
       const round = async () => {
         const show = (p, v, why = '') => { try { window.peerFeed?.(p.username, v, why); } catch (e) {} };
@@ -4622,7 +4650,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         if (all.length > want) onStage(`Choosing the ${want} closest of ${all.length} profiles`);
         const chosen = all.length > want ? await shortlistPeers(all.slice(0, 120), dna, want) : all;
         if (chosen.picky) all.forEach((p) => { if (!chosen.includes(p)) drop(p, 'not_close'); });
-        const open = chosen.filter((p) => !p.real);
+        const open = chosen.filter((p) => !p.real || !p.followers);
         if (open.length) {
           onStage(`Opening ${open.length} profiles to read their real posts`);
           try {
@@ -4647,6 +4675,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           if (!candidates.has(p.username)) return;
           const v = filter(p);
           if (v !== 'ok') { drop(p, v); return; }
+          if (!p.followers) { later.push(p); candidates.delete(p.username); return; } // size not known yet: never shown unchecked
           passed.push(p);
         });
         if (!passed.length) return;
@@ -4688,7 +4717,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             phrases: (p.phrases || []).slice(0, 4), hits: p.hits || 0,
             caps: p.posts.slice(0, 3).map((x) => String(x.caption || '').replace(/\s+/g, ' ').slice(0, 80)),
             kinds: (p.seeds.length ? 1 : 0) + (p.hits ? 1 : 0) + (p.collab ? 1 : 0) + (p.lookalike ? 1 : 0) + (p.searched ? 1 : 0),
-            medianViews: Math.round(getMedian(p.posts.map((x) => Number(x.videoPlayCount || 0)).filter((v) => v > 0)) || 0),
+            medianViews: p.views || Math.round(getMedian(p.posts.map((x) => Number(x.videoPlayCount || 0)).filter((v) => v > 0)) || 0),
             aiMatch: s ? 'yes' : '',
             aiReason: [other, unsure ? 'Check if they are Indian, no clear sign found' : '', s ? s.reason : 'Not scored by the AI, check it yourself', s?.country === 'india' && s?.countryClue ? `India: ${s.countryClue}` : ''].filter(Boolean).join(' • '),
             aiScore: s, related: [], recentReels: null, activePass: true,
@@ -4712,10 +4741,9 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           waiting.forEach((p) => candidates.has(p.username) || later.push(p));
         } else if (focus) {
           await relatedRun([focus], 1, true);
-          if (passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. A bigger creator database can look for more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
+          if (passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
         } else if (!extend) {
-          await reelsRun(dna.phrases || []);
-          await relatedRun([t.username, ...mine]);
+          await relatedRun([t.username, ...mine]); // 1. the cheapest and richest: Instagram's own suggestions
           if (passing() < FALLBACK_BELOW) {
             const next = uniq([...candidates.values()].filter((p) => filter(p) === 'ok').sort((x, y) => guess(y) - guess(x)).map((p) => p.username), (a.targetRelated || []).filter((h) => !blocked.has(h)))
               .filter((h) => !(r.seeds || []).includes(h)).slice(0, 5);
@@ -4728,26 +4756,35 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           waiting.forEach((p) => candidates.set(p.username, p)); // found earlier but not opened yet: no new search needed
         } else {
           waiting.forEach((p) => candidates.set(p.username, p));
-          const n = await reelsRun(await nextPhrases(a, dna));
-          if (!n) {
-            const best = pool.filter((c) => (c.status === 'picked' || c.status === 'spare') && !(r.seeds || []).includes(c.username)).sort((x, y) => y.rank - x.rank).slice(0, 3).map((c) => c.username);
-            await relatedRun(best.length ? best : (a.targetRelated || []).filter((h) => !(r.seeds || []).includes(h) && !blocked.has(h)).slice(0, 5), 1, true);
-          }
         }
         const goodBefore = pool.filter((c) => c.status === 'spare').length;
         await round();
         const good = () => pool.filter((c) => c.status === 'spare').length - goodBefore;
         const goal = Number(a.desiredPeers || 10) + 8; // your number, plus extra to choose from
-        for (let i = 0; i < (freeCheck ? 0 : extend ? 1 : 2) && !focus && !r.geminiDown && good() < goal; i++) {
+        const enough = Number(a.desiredPeers || 10);
+        const on = () => !focus && !freeCheck && !r.geminiDown;
+        const few = () => on() && good() < (extend ? 3 : Math.min(8, enough));
+        // Profiles already paid for are checked before anything new is bought
+        const rest = async () => { for (let i = 0; i < 2 && on() && good() < goal && passing() >= 5; i++) { const n = candidates.size; await round(); if (candidates.size >= n) break; } };
+        await rest();
+        // 2. Suggestions around the best matches: they lead to more of the same kind
+        for (let i = 0; i < (extend ? 1 : 2) && on() && good() < (extend ? 3 : enough); i++) { // enough good ones: nothing more is bought
+          const best = pool.filter((c) => (c.status === 'spare' || c.status === 'picked') && !(r.seeds || []).includes(c.username)).sort((x, y) => y.rank - x.rank).slice(0, 4).map((c) => c.username);
+          const from = best.length ? best : (a.targetRelated || []).filter((h) => !(r.seeds || []).includes(h) && !blocked.has(h)).slice(0, 5);
+          if (!from.length) break;
           onStage('Learning from the good matches to search better');
-          const best = pool.filter((c) => c.status === 'spare' && !(r.seeds || []).includes(c.username)).sort((x, y) => y.rank - x.rank).slice(0, 3).map((c) => c.username);
-          const more = best.length ? await relatedRun(best, 1, true) : 0;
-          if (!await reelsRun(await nextPhrases(a, dna)) && !more) break;
+          if (!await relatedRun(from, 1, true)) break;
           await round();
+          await rest();
         }
-        const few = () => !focus && !freeCheck && !r.geminiDown && good() < (extend ? 3 : Math.min(8, Number(a.desiredPeers || 10)));
-        if (few() && !(r.lookSeeds || []).includes(t.username) && await askSpend('lookalike', `Only ${good()} good matches so far with the low cost tools. A bigger creator database can look for more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) {
-          if (await lookalikeRun([t.username], LOOKALIKE_MAX)) await round();
+        // 3. The scan of 100 similar creators: only when still short, and only after a yes
+        if (on() && good() < enough && !(r.lookSeeds || []).includes(t.username) && await askSpend('lookalike', `${good()} good matches so far with the cheapest tools. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) {
+          if (await lookalikeRun([t.username], LOOKALIKE_MAX)) { await round(); await rest(); }
+        }
+        // 4. Last: people who post the same kind of Reels
+        for (let i = 0; i < (extend ? 1 : 2) && on() && good() < (extend ? 3 : enough); i++) {
+          if (!await reelsRun(i || extend ? await nextPhrases(a, dna) : (dna.phrases || []))) break;
+          await round();
         }
         if (few() && good() < 3 && !r.profileSearched && await askSpend('names', 'Still very few matches. Instagram\'s own search can look for them by name.', 30 * IG_SEARCH_RATE)) {
           await profileSearchRun();
@@ -4756,7 +4793,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         if (a.peerUnchecked?.length) {
           r.note = `The AI was too busy to check ${a.peerUnchecked.length} profiles, so they were not added. Press Find more creators in a few minutes: they are checked first and opening them again costs nothing.`;
         } else if (!good()) {
-          const names = { not_country: 'not Indian', not_creator: dna.kind === 'brand' ? 'meme, news or fan page' : 'shop, meme or news page', low_score: 'different content', not_close: 'other kind of posts', inactive_reels: 'no post in 60 days', inactive: 'too few posts', no_reels: 'no Reels', private: 'private', not_found: 'not found' };
+          const names = { not_country: 'not Indian', not_creator: dna.kind === 'brand' ? 'meme, news or fan page' : 'shop, meme or news page', too_small: `under ${formatNumber(band.min)} followers`, low_score: 'different content', not_close: 'other kind of posts', inactive_reels: 'no post in 60 days', inactive: 'too few posts', no_reels: 'no Reels', private: 'private', not_found: 'not found' };
           const why = Object.entries(r.reasons).filter(([k, v]) => v && names[k]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${v} ${names[k]}`).join(', ');
           const nearN = pool.filter((c) => c.status === 'near').length;
           r.note = `${r.checked ? `Checked ${r.checked} profiles, none matched well enough${why ? ` (${why})` : ''}.` : 'The search tools returned no profiles this time.'}${nearN ? ` ${nearN} are in the Close list.` : ''} Add 1 or 2 similar profiles you know, then press Find more creators.`;
@@ -4824,7 +4861,7 @@ Return JSON: {"phrases":["..."]}`;
       const prompt = `Pick up to ${n} accounts most likely to be true peers of this Instagram client, best first.
 CLIENT: @${currentAudit.targetProfile.username}. ${dna.kind === 'brand' ? 'A brand: peers are brands in the same product category.' : 'A creator: peers are individual creators, not shops or repost pages.'}
 Makes: ${dna.sub_niche}. Topics: ${(dna.topics || []).join(', ') || 'see sub-niche'}. Audience: ${dna.audience}. Region: ${dna.region}.
-Prefer accounts that make the same content for the same region. Leave out clearly foreign accounts, meme, repost, fan and news pages. Leave out accounts whose posts are plainly a different kind of content. Fewer good ones are better than filling the number, but keep those you are unsure about. Follower count does not matter. Use only usernames from the list.
+Prefer accounts that make the same content for the same region. Leave out clearly foreign accounts, meme, repost, fan and news pages. Aesthetic, mood, quote, edit and theme pages, and accounts that mostly show pretty pictures or lifestyle without the client's main activity, are not peers: leave them out too, unless the client is such a page. Leave out accounts whose posts are plainly a different kind of content. Fewer good ones are better than filling the number, but keep those you are unsure about. Follower count does not matter. Use only usernames from the list.
 ACCOUNTS: ${JSON.stringify(list)}
 Return JSON: {"usernames":["..."]}`;
       try {
@@ -4890,14 +4927,14 @@ Return JSON: {"usernames":["..."]}`;
         box.classList.add('hidden');
         return;
       }
-      const names = { not_close: 'different content by their captions', not_found: 'not found on Instagram', private: 'private', too_small: 'too small', too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${NEAR_KEEP}/100 (Gemini)`, near: `scored ${NEAR_KEEP}-${SCORE_KEEP - 1} (in Near matches)`, not_scored: 'not scored by Gemini (in Near matches)', over_limit: 'not checked (over 100 per search)' };
+      const names = { not_close: 'different content by their captions', not_found: 'not found on Instagram', private: 'private', too_small: `under ${formatNumber(r.range?.min || MIN_FOLLOWERS)} followers`, too_big: 'too big', inactive: 'too few posts', no_reels: 'no Reels', inactive_reels: 'no posts in 60 days', not_creator: 'shop, brand, meme or news page', not_country: 'not Indian (or no Indian sign)', duplicate: 'duplicates', not_niche: 'different niche (Gemini)', low_score: `scored under ${NEAR_KEEP}/100 (Gemini)`, near: `scored ${NEAR_KEEP}-${SCORE_KEEP - 1} (in Near matches)`, not_scored: 'not scored by Gemini (in Near matches)', over_limit: 'not checked (over 100 per search)' };
       const removed = Object.entries(r.reasons || {}).filter(([k, v]) => v && k !== 'near' && k !== 'not_scored').map(([k, v]) => `${v} ${names[k] || k}`).join(', ');
       const passed = (currentAudit.peerPool || []).filter((c) => c.status !== 'near' && (!c.aiScore || c.aiScore.total >= SCORE_KEEP)).length;
       const nearCount = (currentAudit.peerPool || []).filter((c) => c.status === 'near').length;
       const routes = [
         r.phrasesUsed?.length ? `Reels about "${r.phrasesUsed.slice(0, 5).join('", "')}" (${r.reelPeople || 0} people${r.reelsBackup ? ', backup search used' : ''})` : '',
         r.profileSearched ? `Instagram profile search (${r.profileFound || 0} profiles)` : '',
-        r.lookSeeds?.length ? `lookalike database (${r.lookFound || 0} creators)` : '',
+        r.lookSeeds?.length ? `the similar creators scan (${r.lookFound || 0} creators)` : '',
         r.seeds?.length ? `Instagram's suggested list of ${r.seeds.slice(0, 4).map((s) => '@' + s).join(', ')}` : '',
         r.googleSearched ? `Google bio search (${r.googleFound || 0} handles)` : '',
       ].filter(Boolean).join(', ');
@@ -4913,7 +4950,7 @@ Return JSON: {"usernames":["..."]}`;
             return `<div>Apify bill for this search (real, from Apify): <strong>$${c.usd.toFixed(3)}</strong> (₹${inr} at ₹${INR_RATE}/$), ${c.runs} run${c.runs === 1 ? '' : 's'}${c.pending ? `, ${c.pending} still being counted by Apify` : ''}.</div>`;
           })()}
           ${r.missingSeeds?.length ? `<div class="text-amber-700">Could not open ${r.missingSeeds.map((s) => '@' + escapeHtml(s)).join(', ')}: check the spelling.</div>` : ''}
-          ${r.lookError ? `<div class="text-amber-700">Lookalike database failed: ${escapeHtml(r.lookError)}</div>` : ''}
+          ${r.lookError ? `<div class="text-amber-700">Similar creators scan failed: ${escapeHtml(r.lookError)}</div>` : ''}
           ${r.relatedError ? `<div class="text-amber-700">Instagram suggested list failed: ${escapeHtml(r.relatedError)}</div>` : ''}
           ${r.reelsError ? `<div class="text-amber-700">Reels topic search failed: ${escapeHtml(r.reelsError)}</div>` : ''}
           ${r.profileError ? `<div class="text-amber-700">Instagram profile search failed: ${escapeHtml(r.profileError)}</div>` : ''}
@@ -8614,7 +8651,7 @@ function peers(msg){
  const D=detEl,at=innerWidth<=760&&document.querySelector('#board .cur');if(at)at.append(D);else if(D.parentNode!==$('board'))$('board').insertBefore(D,document.querySelector('.bench'));detail(cho,tar);
  fresh=-1;document.querySelectorAll('.ap').forEach(b=>b.disabled=!picks.length);
 }
-{const q=peers;peers=function(m){syncP();if(sel&&sel.side==='pick'&&!picks[sel.i])sel=null;q(m);client();const s=(currentAudit.scanSummary?.perPeer||[]).map(p=>p.username).sort().join(),ch=s&&s!==picks.map(p=>p.u).sort().join();document.querySelectorAll('.ap').forEach(b=>{b.hidden=!!s&&!ch;b.disabled=!picks.length;b.textContent=s?'Scan again with these creators':'Approve and scan Reels'});$('pf').disabled=peerSearchBusy;$('pf').textContent=peerSearchBusy?'Searching...':'Find more creators, about ₹5 to ₹20'}}
+{const q=peers;peers=function(m){syncP();if(sel&&sel.side==='pick'&&!picks[sel.i])sel=null;q(m);client();const s=(currentAudit.scanSummary?.perPeer||[]).map(p=>p.username).sort().join(),ch=s&&s!==picks.map(p=>p.u).sort().join();document.querySelectorAll('.ap').forEach(b=>{b.hidden=!!s&&!ch;b.disabled=!picks.length;b.textContent=s?'Scan again with these creators':'Approve and scan Reels'});$('pf').disabled=peerSearchBusy;$('pf').textContent=peerSearchBusy?'Searching...':'Find more creators, about ₹3 to ₹25'}}
 addEventListener('resize',()=>{if(job&&!$('peers').hidden)peers($('ps').textContent)});
 addEventListener('keydown',e=>{if($('peers').hidden||!/^Arrow(Up|Down)$/.test(e.key)||/INPUT|TEXTAREA/.test(e.target.tagName))return;const A=picks.includes(cur)?picks:list(),n=A.indexOf(cur)+(e.key==='ArrowDown'?1:-1);if(!A[n])return;e.preventDefault();cur=A[n];peers($('ps').textContent);document.querySelector('.cur .hit')?.focus()});
 let moved=false;
@@ -8987,7 +9024,7 @@ async function goHome(){if(busyNow()){if(!await box2(clean()?'Stop this scan?':'
 $('navh').onclick=goHome;
 const FQ=[],yes2=[];let bsN=0,bsId='';
 window.peerFeed=(u,v,why)=>{FQ.push([u,v,why]);if(FQ.length>40)FQ.shift();if(v==='yes'&&!yes2.includes(u))yes2.push(u)};
-const pick3=a=>a[bsN%a.length],NOPE={not_country:['Lovely, but the party is only for India!'],not_creator:['That is a shop. Shops cannot dance!'],no_reels:['No Reels? No entry!'],private:['That one is locked. Knock knock... nothing.'],inactive_reels:['Shh, that one has slept for 60 days'],inactive:['Too few posts to know you. Sorry!'],low_score:['Wrong party! Different work.','Nice moves, but not our kind'],not_found:['Poof! Gone.']};
+const pick3=a=>a[bsN%a.length],NOPE={too_small:['So tiny! Grow a little, then come back.'],not_country:['Lovely, but the party is only for India!'],not_creator:['That is a shop. Shops cannot dance!'],no_reels:['No Reels? No entry!'],private:['That one is locked. Knock knock... nothing.'],inactive_reels:['Shh, that one has slept for 60 days'],inactive:['Too few posts to know you. Sorry!'],low_score:['Wrong party! Different work.','Nice moves, but not our kind'],not_found:['Poof! Gone.']};
 // little scenes: who speaks (0 to 3), what they say, how everybody moves
 const SK=[[[2,'Do we have snacks?'],[1,'We have captions. Many captions.'],[3,'I read one so long, I had a birthday in between'],[2,'Oops! Who mixed up the letters?','mix'],[1,'Quick, put them back before anybody sees!'],[0,'Everybody, jump!','wave'],[2,'I have no legs, but okay','wave'],[1,'So THIS is what they are famous for!'],[3,'Shh, I am reading. With my eyes closed.']],
 [[0,'Open the doors! Similar creators are coming!'],[2,'Is there a dress code?'],[0,'Yes. Good Reels.'],[1,'Psst. Try the light switch!'],[0,'Dance break!','conga'],[2,'Left! No, the other left!','conga'],[3,'I am dizzy, but in a good way','spin'],[1,'Big or small, every creator is welcome'],[3,'I sneezed and the letters flew away','mix'],[0,'Bless you. Letters, back in line!'],[0,'That was fun. Letters, do it again!','again'],[3,'I checked the kitchen too. No creators there.'],[2,'Three friends walk into a Reel...'],[1,'And?'],[2,'I forgot the rest. It was very funny.'],[0,'Wave if you can hear me!','wave']],
