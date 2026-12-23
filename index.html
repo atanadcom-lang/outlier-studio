@@ -140,6 +140,7 @@
     .ini{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);color:#241A45;font-weight:800;font-size:16px}
     .stop .who{flex:1;min-width:0;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere;line-height:1.2}
     .sx{background:#A9EBCF;color:#241A45;border-radius:12px;padding:3px 10px;font-size:16px}
+    .tags .b{background:#FFB3D3}.tags .w{background:rgba(255,255,255,.88)}.stags{position:relative;padding:0 14px;margin-top:-14px}.stags i{font-size:14px}
     .rcap{position:relative;margin:auto 16px;align-self:center;text-align:center;font-size:21px;font-weight:800;line-height:1.25;background:rgba(20,10,45,.6);border-radius:14px;padding:10px 14px;text-wrap:balance;overflow-wrap:anywhere}
     .slow{position:relative;display:flex;align-items:center;gap:10px;padding:0 14px;min-height:46px;font-size:14px;font-weight:600;margin-top:auto}
     .rcap+.slow{margin-top:0}
@@ -1569,7 +1570,7 @@
           one_line_learning: v.one_line_learning || '',
           retention_beats: Array.isArray(v.retention_beats) ? v.retention_beats : [],
         };
-        ['first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_score', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'share_trigger', 'watchedAt', 'model', '_readBy']
+        ['first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_score', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'text_first_3s', 'words_middle', 'words_end', 'share_trigger', 'watchedAt', 'model', '_readBy']
           .forEach((f) => { cleanXrays[k][f] = v[f] || ''; });
       }
 
@@ -3105,7 +3106,8 @@ Goal: explain why this Reel got far more views than the creator's usual Reels: w
 Rules:
 - Describe only what you can actually see or hear. If something is not clearly visible or audible, write "unclear". Never guess or invent.
 - Write everything in plain simple English, short like notes for a content team. No marketing jargon.
-- Exception: on-screen text and the first spoken line are copied exactly as they are (Hindi or Hinglish stays as it is); give the English meaning in "first_line_english".
+- Every reason must be so simple and exact that a 10 year old understands it: say what happens in this video and what the viewer feels, not marketing terms.
+- Exception: on-screen text and spoken lines are copied exactly as they are (Hindi or Hinglish stays as it is); give the English meaning in "first_line_english".
 - Do not repeat the same text in two fields. Do not start values with a timestamp unless the field asks for one.
 - Song lyrics are NOT speech. Only a person talking (to camera or as voiceover) counts as speech. If the only voice is a song, the Reel has no speech.
 - Timestamps: use MM:SS. Only give a time you actually saw in the video. Never go past the Reel's real length given below. If you are not sure of a time, write "unclear" instead of the time.
@@ -3113,6 +3115,9 @@ Return ONLY valid JSON with these exact keys:
 {
   "visual_hook_0_3s": "What the viewer sees in the very first frames: person, action, setting, prop, motion. No timestamp.",
   "on_screen_text": "Exact text overlay(s) shown on screen, word for word, separated by ' / '. 'None' if there is no text.",
+  "text_first_3s": "Exact text on screen during the first 3 seconds only, word for word. 'None' if there is no text then.",
+  "words_middle": "The most important line said or shown in the middle, word for word. 'None' if nothing is said or shown.",
+  "words_end": "The last line said or shown, word for word. 'None' if nothing is said or shown.",
   "spoken_or_text_hook": "Exact first line a person SAYS out loud. If nobody talks (only music or song lyrics), write exactly 'No speech (music only)'. Never copy song lyrics or on-screen text here.",
   "first_line_english": "English meaning of the first spoken line. Same as above if it is already English.",
   "hook_type": "One of: Curiosity gap, Contrarian / myth-buster, Identity callout, Result first, Question, POV, Relatable, Shock, List, Before/After, Story, Tutorial, Trend, Humor.",
@@ -3209,7 +3214,7 @@ Return ONLY valid JSON with these exact keys:
         out.spoken_or_text_hook = 'Same as on-screen text (likely no speech)';
       }
       ['audio', 'hook_type', 'share_trigger', 'effort', 'copy_for_client', 'pacing_and_edit', 'format_mechanic', 'why_it_outperformed', 'video_type', 'topic', 'emotion', 'one_line_learning',
-        'first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed']
+        'first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'text_first_3s', 'words_middle', 'words_end']
         .forEach((k) => { out[k] = s(x[k]); });
       const rs = Math.round(Number(x.repeatable_score));
       out.repeatable_score = rs >= 1 && rs <= 5 ? String(rs) : '';
@@ -5630,6 +5635,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       film: '<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3.500v9L15 13z"/>',
       time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
       easy: '<path d="M5 12l4.500 4.500L19 7"/>',
+      music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
       bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0012 3z"/>',
       play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>',
       mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM17 8.500a5 5 0 010 7"/>',
@@ -5651,6 +5657,19 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     // Gemini's 13 formats, in simple words
     const OS_TYPE = { 'talking head': 'Talking', 'walk and talk': 'Talking', 'green screen': 'Reaction', 'interview': 'Interview', 'transition': 'Trendy, no talking', 'trend': 'Trendy, no talking', 'montage': 'Trendy, no talking', 'text on screen only': 'Only text', 'skit': 'Acting', 'tutorial': 'Shows how', 'voiceover + b-roll': 'Voice over clips', 'ugc': 'Real person review', 'before/after': 'Before and after' };
     const osType = (o) => { const f = String(osX(o)?.video_type || '').toLowerCase(); const k = Object.keys(OS_TYPE).find((n) => f.startsWith(n)); return k ? OS_TYPE[k] : ''; };
+
+    // Whose video is it? Paid, product shown or promotion words = brand video, kept apart from the creator's own
+    const OS_BRAND = ['paid', 'brand', 'promo'];
+    const osIsBrand = (o) => reelTags(o).some((t) => OS_BRAND.includes(t.key));
+    function osKind(o) {
+      const T = reelTags(o), has = (k) => T.find((t) => t.key === k);
+      if (has('paid')) return ['Paid partnership', 'b'];
+      if (has('brand')) return ['Product shown', 'b'];
+      if (has('promo')) return ['Maybe a promotion', 'b'];
+      if (has('collab') || has('outsider')) return ['Collab', 'f'];
+      if (has('giveaway')) return ['Giveaway', 'f'];
+      return osSeen(o) ? ["Creator's own", 'c'] : null;
+    }
 
     let osCur = '';        // id of the Reel on screen
     let osRows = [];       // Reels in the feed, in order
@@ -5695,6 +5714,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       }
       if (sel.value) list = list.filter((o) => osType(o) === sel.value);
       if (osOnly === 'cm') list = list.filter(osHasCm);
+      else if (osOnly === 'brand') list = list.filter(osIsBrand);
       else if (osOnly) { const g = osSeries().find((s) => s.ids.includes(osOnly.slice(4))); list = g ? list.filter((o) => g.ids.includes(o.id)) : list; }
       osRows = [...list.filter((o) => isCleanOutlier(o)), ...list.filter((o) => !isCleanOutlier(o))];
       if (!osRows.some((o) => o.id === osCur)) osCur = osRows[0]?.id || '';
@@ -5709,13 +5729,15 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       if (watched) chips.push(['xray', `Watched (${watched})`]);
       if (small && small < all.length) chips.push(['small', `Small accounts (${small})`]);
       if (cm) chips.push(['cm', `Comments scanned (${cm})`]);
+      const br = all.filter(osIsBrand).length;
+      if (br) chips.push(['brand', `Brand videos (${br})`]);
       if (osOnly.startsWith('ser:')) chips.push([osOnly, 'This series']);
       if (learnFilter) chips.push(['learn', 'From this pattern']);
       const now = learnFilter ? 'learn' : osOnly || quickFilter;
       osG('os-chips').replaceChildren(...chips.map(([k, n]) => {
         const b = osE('button', k === now ? 'on' : '', n);
         b.setAttribute('aria-pressed', k === now);
-        b.onclick = () => { if (k === 'learn') return; learnFilter = ''; osOnly = k === 'cm' || k.startsWith('ser:') ? k : ''; quickFilter = osOnly ? 'all' : k; osRender(true); };
+        b.onclick = () => { if (k === 'learn') return; learnFilter = ''; osOnly = ['cm', 'brand'].includes(k) || k.startsWith('ser:') ? k : ''; quickFilter = osOnly ? 'all' : k; osRender(true); };
         return b;
       }));
 
@@ -5740,6 +5762,10 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       s.style.setProperty('--b', ['#7B4BC4', '#B9566A', '#2F7F69', '#A8661C', '#3F76BC'][(h >>> 3) % 5]);
       const top = osE('div', 'stop');
       top.append(osFace(o.username), osWho(o.username), osE('b', 'sx', osTimes(o) + 'x'));
+      const kind = osKind(o), type = osType(o), tg = osE('div', 'tags stags');
+      if (type) tg.append(osE('i', '', type));
+      if (kind) tg.append(osE('i', kind[1], kind[0]));
+      if (!osSeen(o)) tg.append(osE('i', 'w', 'Watch to see the type'));
       const low = osE('div', 'slow');
       if (url) {
         const v = osE('video');
@@ -5753,12 +5779,12 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
         v.ontimeupdate = () => { const d = v.duration || 0; bar.firstChild.style.width = d ? `${(v.currentTime / d) * 100}%` : '0'; t.textContent = `${fmtClock(v.currentTime)} / ${fmtClock(d || o.durationSec || 0)}`; };
         v.onclick = () => { osPlay = !osPlay; osSync(); };
         low.append(pp, t, bar, mu);
-        s.append(v, top, low);
+        s.append(v, top, tg, low);
       } else {
         const st = x?.status;
         const msg = st === 'queued' ? 'Waiting for its turn...' : st === 'fetching' ? 'Getting the video...' : st === 'watching' ? 'Gemini is watching it...' : osTitle(o);
         low.append(osIg(o, 'Play on Instagram', 'playig'));
-        s.append(top, osE('p', 'rcap', msg), low);
+        s.append(top, tg, osE('p', 'rcap', msg), low);
       }
       const row = osE('div', 'srow4');
       [['view', o.plays, 'views'], ['like', o.likes, 'likes'], ['talk', o.comments, 'comments'], ['send', o.shares, 'shares']].forEach(([k, n, t]) => {
@@ -5802,6 +5828,22 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       return n;
     }
 
+    // Every word of the Reel in order: said, written on screen, middle, end, caption
+    function osWords(o, x) {
+      const noTalk = osBlank(x.spoken_or_text_hook) || /^(no speech|same as on-screen)/i.test(x.spoken_or_text_hook), said = noTalk ? '' : x.spoken_or_text_hook;
+      const eng = said && !osBlank(x.first_line_english) && !/^same as/i.test(x.first_line_english) && x.first_line_english.trim().toLowerCase() !== said.trim().toLowerCase() ? `In English: ${x.first_line_english}` : '';
+      const first3 = !osBlank(x.text_first_3s) ? x.text_first_3s : '';
+      return [
+        ['First words said', said || 'Nobody talks, only music'],
+        ['In English', eng.replace('In English: ', '')],
+        ['Text in the first 3 seconds', first3 || (osBlank(x.on_screen_text) ? 'No text' : '')],
+        ['All text on screen', x.on_screen_text !== first3 ? x.on_screen_text : ''],
+        ['In the middle', !osBlank(x.words_middle) ? x.words_middle : x.mid_video_hook],
+        ['At the end', !osBlank(x.words_end) ? x.words_end : x.ending],
+        ['Caption', String(o.caption || '').slice(0, 400)],
+      ].filter((r) => !osBlank(r[1]));
+    }
+
     function osMake(e) {
       const m = String(e || '').match(/^(low|medium|high)\b\s*[-–:,.]?\s*(.*)$/i);
       if (!m) return osBlank(e) ? null : [e, ''];
@@ -5814,23 +5856,22 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       osG('rup').disabled = i <= 0;
       osG('rdn').disabled = i < 0 || i === osRows.length - 1;
       if (!o) { Q.replaceChildren(); return; }
-      const wasOpen = Q.dataset.id === o.id && Q.querySelector('.why')?.open;
+      const same = Q.dataset.id === o.id, wasOpen = same && Q.querySelector('.why')?.open;
       Q.dataset.id = o.id;
       const x = osX(o) || {}, ready = osSeen(o), picked = currentAudit.selectedIds.includes(o.id), busy = ['queued', 'fetching', 'watching'].includes(x.status);
       const head = osE('div', 'qhead');
       head.append(osE('span', 'bigx', osTimes(o) + 'x'), osE('span', '', 'their usual views'));
-      const K = [head, osE('p', 'qnum', `Usually ${formatNumber(o.creatorMedianPlays)} views, this one got ${formatNumber(o.plays)}`)];
-      const type = osType(o), ser = osSeries().find((s) => s.ids.includes(o.id));
-      if (type || ser) {
+      const K = [head, osE('p', 'qnum', `Usually ${formatNumber(o.creatorMedianPlays)} views, this one got ${formatNumber(o.plays)}${Number(o.durationSec) ? `. Video: ${Math.round(o.durationSec)} seconds` : ""}`)];
+      const ser = osSeries().find((s) => s.ids.includes(o.id));
+      if (ser) {
         const T = osE('div', 'tags');
-        if (type) T.append(osE('i', '', type));
-        if (ser) { const b = osE('button', '', `Series: see all ${ser.ids.length}`); b.onclick = () => { learnFilter = ''; quickFilter = 'all'; osOnly = 'ser:' + o.id; osRender(true); }; T.append(b); }
+        { const b = osE('button', '', `Series: see all ${ser.ids.length}`); b.onclick = () => { learnFilter = ''; quickFilter = 'all'; osOnly = 'ser:' + o.id; osRender(true); }; T.append(b); }
         K.push(T);
       }
-      const risky = reelTags(o).filter((t) => t.exclude);
+      const risky = reelTags(o).filter((t) => t.exclude || OS_BRAND.includes(t.key));
       if (risky.length) {
         const w = osE('p', 'warn');
-        w.append(osE('strong', '', 'Be careful: '), risky.map((t) => t.detail ? `${t.label} (${t.detail})` : t.label).join('. '));
+        w.append(osE('strong', '', 'Be careful: '), risky.map((t) => t.key === 'brand' ? `this video shows a product: ${t.detail}` : t.detail ? `${t.label} (${t.detail})` : t.label).join('. '));
         K.push(w);
       }
       if (ready) {
@@ -5852,9 +5893,8 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             d.open = Boolean(wasOpen);
             K.push(d);
           } else K.push(...bits.map((r) => osCard(...r)));
-          const said = /^(no speech|same as on-screen)/i.test(x.spoken_or_text_hook || '') ? '' : x.first_line_english || x.spoken_or_text_hook;
-          if (!osBlank(x.client_first_line)) K.push(osCard('say', 'Start like this', x.client_first_line));
-          else if (!osBlank(said) || !osBlank(x.on_screen_text)) K.push(osCard('say', 'How this one starts', `"${firstLine(!osBlank(said) ? said : x.on_screen_text, 160)}"`));
+          if (!osBlank(x.client_first_line)) K.push(osCard('say', 'Start yours like this', x.client_first_line));
+          else { const w0 = osWords(o, x)[0][1]; K.push(osCard('say', 'How this one starts', /^Nobody talks/.test(w0) && !osBlank(x.on_screen_text) ? x.on_screen_text : w0)); }
           const mk = osMake(x.effort);
           if (mk) K.push(osCard('easy', 'Can we make it?', mk[0], '', mk[1]));
         } else {
@@ -5862,8 +5902,8 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
           const sp = osBlank(x.speed) ? '' : x.speed;
           if (sp || !osBlank(x.pacing_and_edit)) K.push(osCard('time', 'Speed', sp || x.pacing_and_edit, '', sp ? x.pacing_and_edit : ''));
           K.push(osCard('talk', 'Words on screen', osBlank(x.on_screen_text) ? 'No words on screen' : x.on_screen_text));
-          const snd = !osBlank(x.audio) ? x.audio : o.audioName;
-          if (snd) K.push(osCard('like', 'Sound', snd, '', o.audioName && !o.originalAudio && snd !== o.audioName ? `On Instagram: ${o.audioName}` : ''));
+          const song = o.audioName && !o.originalAudio ? o.audioName : '', snd = !osBlank(x.audio) ? x.audio : '';
+          if (song || snd) K.push(osCard('music', song ? 'Music' : 'Sound', song || snd, '', song ? snd : o.originalAudio ? 'Their own audio, not a song from Instagram' : ''));
         }
         if (!osBlank(x.copy_for_client)) K.push(osCard('bulb', 'Idea for your client', x.copy_for_client, 'yours'));
       } else {
@@ -5876,16 +5916,18 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
 
       const A = osE('div', 'dact'), L = osE('div', 'dlinks');
       if (ready) {
-        const b = osE('button', 'solid', picked ? 'Used for ideas ✓' : 'Use for ideas');
+        const b = osE('button', 'solid', picked ? 'Picked for ideas ✓' : 'Pick for ideas');
         b.setAttribute('aria-pressed', picked);
-        b.onclick = () => { toggleCardSelection(o.id); osSide(); osBar(); };
-        const who = osRole, c = osE('button', 'pill', `Copy for ${who}`);
+        b.title = 'Picks this Reel. Then press Write ideas below to get ideas for your client';
+        b.onclick = () => { toggleCardSelection(o.id); osSide(); osBar(); if (!picked) showToast('Picked. Press Write ideas below when you are ready.'); };
+        const who = osRole, c = osE('button', 'pill', `Copy text for ${who}`);
+        c.title = 'Copies what you see here, ready to paste in WhatsApp';
         c.onclick = () => copyText([`@${o.username}: ${osTitle(o)}`, `${osTimes(o)}x their usual views`, ...[...Q.querySelectorAll('.icard')].map((n) => { const h = n.querySelector('small'), t = n.querySelector('b'); return h && t ? `${h.textContent}: ${t.textContent}` : ''; }).filter(Boolean), o.postUrl].join('\n'), `Copied for the ${who}.`);
         A.append(b, c);
-        const n = osCards().filter((k) => k.ids.includes(o.id)).length;
-        const f = osE('button', 'lk', 'Full breakdown'); f.onclick = () => osBreakdown(o); L.append(f);
+        const n = osCards(osIsBrand(o)).filter((k) => k.ids.includes(o.id)).length;
+        const f = osE('button', 'pill', 'Full breakdown'); f.onclick = () => osBreakdown(o); A.append(f);
         L.append(osIg(o, 'Open on Instagram'));
-        if (n) { const u = osE('button', 'lk', `Used in ${n} learning${n === 1 ? '' : 's'}`); u.onclick = () => osLearn(); L.append(u); }
+        if (n) { const u = osE('button', 'lk', `Used in ${n} learning${n === 1 ? '' : 's'}`); u.onclick = () => { osLearnBrand = osIsBrand(o); osLearn(); }; L.append(u); }
       } else {
         const b = osE('button', 'solid', busy ? 'Watching...' : 'Watch this Reel');
         b.disabled = isDeepVisionRunning || busy;
@@ -6021,8 +6063,10 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     const OS_END = { 'identity mirror': 'Make a friend say "this is you"', 'funny': 'End on the laugh', 'inspiration': 'Show something people admire', 'validation': 'Say what they always felt', 'useful': 'Give something worth saving', 'warning': 'Warn them about a mistake', 'debate starter': 'End with something to argue about', 'status': 'Make the person sharing look smart' };
     const osPickText = (map, v) => { const k = Object.keys(map).find((n) => String(v).toLowerCase().startsWith(n.toLowerCase())); return k ? map[k] : ''; };
 
-    function osCards() {
-      const W = step3AllOutliers().filter(osSeen), N = W.length;
+    const osBrandSeen = () => osAll().filter((o) => osSeen(o) && osIsBrand(o));
+    let osLearnBrand = false;
+    function osCards(brand = false) {
+      const W = brand ? osBrandSeen() : step3AllOutliers().filter(osSeen), N = W.length;
       if (!N) return [];
       const out = [], byId = new Map(W.map((o) => [o.id, o]));
       const add = (h, t, ids, ex) => { if (t && ids.length) out.push({ h, t, ids: [...ids].sort((p, q) => byId.get(q).outlierScore - byId.get(p).outlierScore), ex, N }); };
@@ -6062,7 +6106,12 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     }
 
     function osDrawLearn() {
-      const L = osCards(), box = osG('os-lcards');
+      const nb = osBrandSeen().length, own = step3AllOutliers().filter(osSeen).length;
+      if (!nb) osLearnBrand = false;
+      else if (!own) osLearnBrand = true;
+      const L = osCards(osLearnBrand), box = osG('os-lcards'), sw = osE('div', 'roles');
+      sw.style.marginBottom = '14px';
+      if (nb && own) [[false, `Creators' own (${own})`], [true, `Brand videos (${nb})`]].forEach(([k, n]) => { const b = osE('button', k === osLearnBrand ? 'on' : '', n); b.setAttribute('aria-pressed', k === osLearnBrand); b.onclick = () => { osLearnBrand = k; osDrawLearn(); }; sw.append(b); });
       if (!L.length) { box.replaceChildren(osE('p', 'biglearn', 'Watch some Reels first'), osE('p', 'sub2', 'Then this page tells you what the hits did the same.')); return; }
       const all = new Map(osAll().map((o) => [o.id, o])), N = L[0].N, g = osE('div', 'lgrid');
       g.append(...L.map((k, i) => {
@@ -6079,9 +6128,9 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
         if (k.ids.length > 2) { const m = osE('button', 'lk', `See all ${k.ids.length}`); m.onclick = () => { ev.append(...k.ids.slice(2).map(row)); m.remove(); }; d.append(m); }
         return d;
       }));
-      const un = N >= 3 ? learningsTops(step3AllOutliers()).unusedFormats.map((f) => osType({ id: '_' }) || OS_TYPE[Object.keys(OS_TYPE).find((n) => f.toLowerCase().startsWith(n))]).find((t) => t && !step3AllOutliers().some((o) => osType(o) === t)) : '';
+      const un = !osLearnBrand && N >= 3 ? learningsTops(step3AllOutliers()).unusedFormats.map((f) => osType({ id: '_' }) || OS_TYPE[Object.keys(OS_TYPE).find((n) => f.toLowerCase().startsWith(n))]).find((t) => t && !step3AllOutliers().some((o) => osType(o) === t)) : '';
       if (un) { const z = osE('div', 'lcard new1'); const ic = osIco('bulb'); z.style.setProperty('--c', '#FFD152'); z.append(ic, osE('small', '', 'Something new to try'), osE('b', '', OS_MID[un]), osE('span', 'ex', 'None of the watched hits did this. Not proven, so try it once.')); g.append(z); }
-      box.replaceChildren(osE('p', 'biglearn', L.length === 1 ? 'Do this in your next Reel' : `Do these ${L.length} things in your next Reel`), osE('p', 'sub2', `Learned from ${N} watched hit${N === 1 ? '' : 's'}. Tap a Reel to see it.${N < 6 ? ' Small number, so use it as a hint.' : ''}`), g);
+      box.replaceChildren(...(sw.children.length ? [sw] : []), osE('p', 'biglearn', L.length === 1 ? 'Do this in your next Reel' : `Do these ${L.length} things in your next Reel`), osE('p', 'sub2', `Learned from ${N} watched ${osLearnBrand ? 'brand video' : 'hit'}${N === 1 ? '' : 's'}.${osLearnBrand ? ' Views may come from ads, so copy the idea, not the numbers.' : ''} Tap a Reel to see it.${N < 6 ? ' Small number, so use it as a hint.' : ''}`), g);
     }
 
     // ---- Popups ----
@@ -6091,9 +6140,12 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const info = outlierInfo(o), K = [];
       const b0 = beatsCheck(osX(o), o.durationSec);
       const grp = (h, rows) => { const s = osE('section', 'bgrp'); s.append(osE('h4', '', h), ...rows.map(([k, v]) => { const p = osE('p'); p.append(osE('span', '', k), osE('span', '', v)); return p; })); return s; };
+      const x = osX(o) || {}, song = o.audioName && !o.originalAudio ? o.audioName : '', FRONT = ['Beats', 'On-screen text', 'First line said', 'Editing', 'Audio', 'Format'];
+      K.push(grp('Words: start, middle, end', osWords(o, x)));
+      K.push(grp('For the edit', [['Format', osType(o)], ['Speed', x.speed], ['Cuts and editing', x.pacing_and_edit], ['Music', song || (o.originalAudio ? 'Their own audio' : '')], ['Sound', x.audio]].filter(([, v]) => !osBlank(v))));
       if (b0.beats.length) K.push(grp('Scene by scene', b0.beats.map((t, i) => { const m = b0.ok && String(t).match(/^\s*([\d:]*\d\s*[-–]\s*(?:[\d:]*\d|end))\s*[:.-]?\s*(.*)$/i); return m ? [m[1], m[2]] : [`Part ${i + 1}`, t]; })));
-      info.groups.forEach((g) => { const r = g.rows.filter(([k]) => k !== 'Beats'); if (r.length) K.push(grp(g.title, r)); });
-      const more = [['Good to repeat', info.repeatable], ['Learning', info.learning], ['Patterns', patternsForReel(o.id).join('; ')], ['Posted', o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : ''], ['Caption', String(o.caption || '').slice(0, 400)]].filter(([, v]) => v);
+      info.groups.forEach((g) => { const r = g.rows.filter(([k]) => !FRONT.includes(k)); if (r.length) K.push(grp(g.title, r)); });
+      const more = [['Good to repeat', info.repeatable], ['Learning', info.learning], ['Patterns', patternsForReel(o.id).join('; ')], ['Posted', o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '']].filter(([, v]) => v);
       K.push(grp('More', more));
       const A = osE('div', 'dact'), w = osE('button', 'pill', 'Watch it again');
       A.style.marginTop = '14px';
@@ -6200,14 +6252,14 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       if (!currentAudit) return [];
       const source = currentAudit.rawReels?.length ? currentAudit.rawReels : currentAudit.outliers || [];
       // Only clean outliers count for learnings; tagged ones (boosted, paid, collab...) are left out
-      return computeOutliers(source, currentAudit.filterSettings).filter((o) => isCleanOutlier(o));
+      return computeOutliers(source, currentAudit.filterSettings).filter((o) => isCleanOutlier(o) && !osIsBrand(o));
     }
     // Tagged outliers (paid, collab, boosted...) whose video was watched: extra examples, never counted
     function step3TaggedWatched() {
       if (!currentAudit) return [];
       const source = currentAudit.rawReels?.length ? currentAudit.rawReels : currentAudit.outliers || [];
       return computeOutliers(source, currentAudit.filterSettings)
-        .filter((o) => !isCleanOutlier(o) && currentAudit.xrays?.[o.id]?.status === 'ready');
+        .filter((o) => (!isCleanOutlier(o) || osIsBrand(o)) && currentAudit.xrays?.[o.id]?.status === 'ready');
     }
 
     function daysAgo(d) {
@@ -7592,6 +7644,8 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       const N = step3AllOutliers().filter(osSeen).length;
 
       const lrows = osCards().map((k) => ({ part: k.h, todo: k.t, ex: k.ex, seen: `${k.ids.length} of ${k.N} watched hits`, who: who(k.ids), link: byId.get(k.ids[0])?.postUrl, linkText: 'Open Reel' }));
+      const bc = osCards(true);
+      if (bc.length) lrows.push({ _section: 'From brand videos (views may come from ads)' }, ...bc.map((k) => ({ part: k.h, todo: k.t, ex: k.ex, seen: `${k.ids.length} of ${k.N} brand videos`, who: who(k.ids), link: byId.get(k.ids[0])?.postUrl, linkText: 'Open Reel' })));
       const L = a.learnings;
       if (L) {
         const wins = winningElements(L);
@@ -7603,7 +7657,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       const hrows = list.map((o) => {
         const x = a.xrays?.[o.id] || {}, ready = x.status === 'ready';
         return {
-          creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel', title: osTitle(o), type: osType(o), x: osTimes(o), views: o.plays,
+          creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel', title: osTitle(o), type: osType(o), kind: osKind(o)?.[0] || '', x: osTimes(o), views: o.plays,
           why: ready ? x.why_it_outperformed || '' : 'Not watched', idea: ready ? x.copy_for_client || '' : '',
           care: reelTags(o, a).filter((t) => t.exclude).map((t) => t.label).join(', '),
         };
@@ -7616,6 +7670,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
           { header: 'Reel', key: 'link', width: 12, link: true },
           { header: 'What it says', key: 'title', width: 40, wrap: true },
           { header: 'Type', key: 'type', width: 18, wrap: true },
+          { header: 'Brand or own', key: 'kind', width: 18, wrap: true },
           { header: 'x usual', key: 'x', width: 9, num: '0.0"x"' },
           { header: 'Views', key: 'views', width: 12, num: '#,##0' },
           { header: 'Why it worked', key: 'why', width: 50, wrap: true },
