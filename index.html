@@ -433,7 +433,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 @media(max-width:760px){.boxes{grid-template-columns:1fr 1fr;gap:10px}.boxes button{padding:12px 14px 8px}.boxes b{font-size:32px}.boxes span{font-size:16px}#sbox{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0!important;padding:14px 10px 0}.sreels.big li{grid-template-columns:52px minmax(0,1fr)}.sreels.big li>:nth-child(n+3){grid-column:2;justify-self:start}.sreels.posts li{grid-template-columns:minmax(0,1fr) auto}.sreels.posts li>*{grid-column:auto!important}.sreels.posts li>:nth-child(3){grid-row:1;grid-column:2!important}.sum1{flex-wrap:wrap;padding:18px;gap:12px}.sum1 .go{width:100%}.sum1 p{font-size:17px}.sbox{padding:8px 6px}.shead,.srow .v{display:none}.srow{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:8px}.srow .nb{text-align:left}.srow .nb b{font-size:17px}.srow .nb .only{display:block}.sreels li{grid-template-columns:52px minmax(0,1fr)}.sreels li>:last-child{grid-column:2;justify-self:start}}
 
 [hidden],.hidden{display:none!important}
-#toast-container{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10000;display:grid;gap:8px;width:min(440px,calc(100% - 28px));pointer-events:none}.toast{background:var(--ink);color:#fff;border-radius:18px;padding:11px 18px;font-weight:700;line-height:1.3;box-shadow:0 10px 30px rgba(46,27,82,.35)}.toast.bad{background:#8E2115}[data-look=clean] .toast{border-radius:10px;font-weight:600}
+#toast-container{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10000;display:grid;gap:8px;width:min(440px,calc(100% - 28px));pointer-events:none}.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:22px;padding:11px 12px 11px 14px;font-weight:600;line-height:1.3;box-shadow:0 10px 30px rgba(46,27,82,.35)}.toast.bad{background:#8E2115}[data-look=clean] .toast{border-radius:10px;font-weight:600}
+.toast .tf{flex:none;width:38px;height:34px;border-radius:19px 19px 8px 8px;background:radial-gradient(circle at 32% 45%,#2E1B52 0 3px,#fff 3.5px 7px,transparent 7.5px),radial-gradient(circle at 68% 45%,#2E1B52 0 3px,#fff 3.5px 7px,transparent 7.5px),#A9EBCF}.toast.bad .tf{background:radial-gradient(circle at 32% 45%,#2E1B52 0 3px,#fff 3.5px 7px,transparent 7.5px),radial-gradient(circle at 68% 45%,#2E1B52 0 3px,#fff 3.5px 7px,transparent 7.5px),#FFC6A6}.toast .tmsg{flex:1;min-width:0;overflow-wrap:anywhere}.toast .tmsg b{display:block;font-weight:800}.toast .tx{flex:none;min-height:44px;border-radius:14px;background:#fff;color:#241A45;font-weight:700;padding:0 14px}[data-look=clean] .toast :is(.tf,.fo){display:none}.spend{text-align:center}.spend .buddy{margin:-6px auto 10px;transform:scale(.8)}.spend .done{width:100%;min-height:50px;margin-top:10px}.spend p{margin:8px 0 6px}
+.bs{position:relative;margin:18px 0 26px;border-radius:32px;overflow:hidden;background:var(--paper);padding:22px 20px 18px;isolation:isolate;text-align:center}.bsg{position:absolute;z-index:-1;left:50%;top:50%;width:900px;height:900px;margin:-450px;background:conic-gradient(#FFB3D3,#FFD877,#A9EBCF,#B5DEFF,#D9CFFF,#FFB3D3);filter:blur(50px);opacity:.75;animation:bsg 12s linear infinite}@keyframes bsg{to{transform:rotate(1turn)}}[data-look=clean] .bsg{display:none}[data-look=clean] .bs{border-radius:16px}.bs{height:400px;padding:0;margin:18px 0 44px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .5s}.bs .bsg{transition:opacity .5s}.ball{position:absolute;top:0;left:50%;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:repeating-linear-gradient(90deg,#ffffff88 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,#ffffff88 0 2px,transparent 2px 9px),linear-gradient(120deg,#D9CFFF,#FFB3D3 45%,#B5DEFF);box-shadow:0 0 26px 8px #ffffffaa;animation:ball 2s linear infinite}@keyframes ball{to{background-position:18px 0,0 0,0 0}}.bub{position:absolute;z-index:3;left:50%;top:66px;transform:translateX(-50%);margin:0;background:#fff;color:#241A45;border-radius:22px;padding:12px 20px;font-size:22px;font-weight:700;line-height:1.25;width:max-content;max-width:min(520px,calc(100% - 28px));box-shadow:0 8px 24px rgba(46,27,82,.16);overflow-wrap:anywhere}.bub.in{animation:bubin .4s var(--spring)}@keyframes bubin{from{transform:translateX(-50%) scale(.6);opacity:0}}.bub::after{content:"";position:absolute;bottom:-9px;left:var(--tail,50%);width:20px;height:20px;margin-left:-10px;background:#fff;border-radius:4px;transform:rotate(45deg)}.nm{position:absolute;z-index:2;top:158px;left:10px;right:10px;display:flex;justify-content:center;gap:var(--g,4px);transition:transform .7s ease}.nm.long{justify-content:flex-start}.nm.long.glide{animation:glide 7s ease-in-out infinite alternate}@keyframes glide{0%,18%{transform:none}82%,100%{transform:translateX(calc(var(--ov)*-1px))}}.lt{flex:none;position:relative;transition:transform .7s var(--spring);width:var(--w)}.lt i{display:grid;place-items:end center;box-sizing:border-box;height:calc(var(--w)*1.3);padding-bottom:calc(var(--w)*.1);border-radius:calc(var(--w)/2) calc(var(--w)/2) 5px 5px;font-style:normal;font-weight:800;line-height:1;font-size:calc(var(--w)*.62);color:#241A45;background:radial-gradient(circle at 32% 27%,#241A45 0 calc(var(--w)*.06),#fff calc(var(--w)*.07) calc(var(--w)*.13),transparent calc(var(--w)*.14)),radial-gradient(circle at 68% 27%,#241A45 0 calc(var(--w)*.06),#fff calc(var(--w)*.07) calc(var(--w)*.13),transparent calc(var(--w)*.14)),var(--c);transform-origin:bottom;animation:lbop .7s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.17s)}@keyframes lbop{from{transform:rotate(-4deg)}to{transform:translateY(-5px) rotate(4deg)}}.lt.off i{visibility:hidden}.lt.in{z-index:4}.nm .lt.in i{animation:lin 1s cubic-bezier(.3,1.25,.6,1) both;animation-delay:0s}@keyframes lin{0%{transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(1.9)}70%{transform:translate(0,-14px) scale(1.25)}85%{transform:scale(1.15,.8)}100%{transform:none}}.nm.wave i{animation:lhop 1.6s ease-in-out infinite;animation-delay:calc(var(--n)*.09s)}@keyframes lhop{0%,45%,100%{transform:none}20%{transform:translateY(-26px)}}.nm.spin i{animation:spn 1.3s var(--spring) infinite;animation-delay:calc(var(--n)*.08s)}.bs.dark .lt i{background:none;color:var(--c);text-shadow:0 0 6px var(--c),0 0 18px var(--c),0 0 34px var(--c)}[data-look=clean] .nm{top:92px}[data-look=clean] .lt i{animation:none;background:var(--c)}.bfl{position:absolute;left:8px;right:8px;bottom:0;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:end;gap:6px 14px}.pt{animation:bop .55s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.21s);transform-origin:bottom}.pt .buddy{display:block;margin:0;zoom:.72}@keyframes bop{from{transform:rotate(-5deg)}to{transform:translateY(-9px) rotate(5deg)}}.wave .pt{animation:hop 1.5s ease-in-out infinite;animation-delay:calc(var(--n)*.13s)}@keyframes hop{0%,45%,100%{transform:none}20%{transform:translateY(-46px)}}.conga .pt{animation:conga .9s ease-in-out infinite alternate}@keyframes conga{from{transform:translateX(-22px) rotate(-10deg)}to{transform:translateX(22px) rotate(10deg)}}.spin .pt{animation:spn 1.3s var(--spring) infinite;animation-delay:calc(var(--n)*.1s)}@keyframes spn{60%,100%{transform:rotateY(1turn)}}.lsw{position:absolute;z-index:5;top:6px;left:10px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;border:0;background:none;color:#2E1B52;font:inherit;font-size:16px;font-weight:700;cursor:pointer}.lsw i{position:relative;width:46px;height:26px;border-radius:13px;background:#FFD66B;box-shadow:0 0 0 2px #2E1B52;transition:background .2s}.lsw i::after{content:'';position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#2E1B52;transition:left .2s}.lsw[aria-checked=false] i{background:#4A3B74}.lsw[aria-checked=false] i::after{left:3px;background:#fff}.bs.dark .lsw{color:#fff}.bs.dark .lsw i{box-shadow:0 0 0 2px #fff}.lsw:focus-visible{outline:3px solid #5B3FD6;outline-offset:2px;border-radius:12px}.bs.dark .lsw:focus-visible{outline-color:#fff}[data-look=clean] .lsw{display:none}.bs.dark{background:#1C1138}.bs.dark .bsg{opacity:.06}.bs.dark .pt .buddy{background:#1C1138!important}.pt.talk .buddy{animation:talk .3s ease-in-out infinite alternate}@keyframes talk{to{transform:translateY(-14px) scaleY(1.06)}}.bsy{position:absolute;z-index:3;top:12px;right:14px;margin:0;font-weight:700;color:#2E1B52}.bs.dark .bsy{color:#fff}[data-look=clean] .ball{display:none}[data-look=clean] .bs{height:210px}[data-look=clean] .bub{top:24px;font-size:18px}[data-look=clean] .bub::after{display:none}[data-look=clean] .pt{animation:none}@media(max-width:760px){.bs{height:340px}.nm{display:none}.bub{font-size:18px;padding:10px 16px;top:60px}.bfl{inset:0;display:block}.bfl .pt{--h:29px;position:absolute;animation:none!important;transition:transform .55s var(--spring);transform:var(--at) translateY(var(--h))}.pt .buddy{zoom:1}.pt:nth-child(1){left:10px;bottom:0;--at:rotate(0deg)}.pt:nth-child(4){right:10px;bottom:0;--at:rotate(0deg)}.pt:nth-child(2){left:-14px;top:116px;--at:rotate(90deg);transform-origin:center}.pt:nth-child(3){right:-14px;top:116px;--at:rotate(-90deg);transform-origin:center}.bfl .pt.talk,.wave .pt,.conga .pt,.spin .pt{--h:0px}.bfl .pt.talk{z-index:2}.wave .pt .buddy{animation:hop2 .8s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.2s)}.conga .pt .buddy{animation:lbop .5s ease-in-out infinite alternate}.spin .pt .buddy{animation:spn 1.3s var(--spring) infinite}@keyframes hop2{to{transform:translateY(-16px)}}.bsy{font-size:15px;right:12px}}@media(prefers-reduced-motion:reduce){.bsg,.ball,.pt,.pt .buddy,.bub.in,.lt i{animation:none!important}.lt{transition:none}}
 .slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17112B}.hasv .scene{display:none}.hasv .rcap{visibility:hidden}.hasv>:is(.stop,.slow,.srow4){position:relative;z-index:1}.hasv::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(20,10,45,.8));pointer-events:none}.hasv>.stop{text-shadow:0 1px 6px rgba(0,0,0,.6)}.snd{min-height:42px;border-radius:21px;background:#fff;color:#241A45;padding:0 14px;font-size:14px;font-weight:700;flex:none}
 .peeky .ha{top:35px;opacity:1}blockquote .how{font-size:14px;color:var(--soft);margin-top:6px}.live .lvt{font-size:14px;color:var(--soft)}.live a.linkb{display:inline-block;margin-top:6px}@media(max-width:760px){.client{grid-template-columns:minmax(0,1fr)}}#ctype{white-space:normal;height:auto;overflow-wrap:anywhere}.whenb{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}.whenb p{margin:0;background:var(--paper);border-radius:14px;padding:7px 14px;font-weight:600;font-size:16px;line-height:1.35}.whenb .who{font-weight:700}.whenb b{margin-left:10px}[data-look=clean] .whenb p{border-radius:9px}.dcard p.num{display:block;padding:0;color:var(--ink);line-height:1.4}.face.dp :is(.ini,.lip){display:none!important}:root:not([data-look=clean]) .phwrap .peek{position:static;display:flex;align-items:center;gap:10px;height:44px;margin:0 0 -6px 26px;overflow:visible}:root:not([data-look=clean]) .phwrap .peek .cb{height:46px}:root:not([data-look=clean]) .phwrap .peek .wsay{margin:0;padding:5px 12px;border-radius:14px}.panel{z-index:60}.panel.open{transition:transform .25s var(--spring)}@media(min-width:1500px){.panel{left:var(--px,auto);right:auto}body:has(.panel.open) main{margin-right:var(--pm,360px)}}div.icard{cursor:default}.del{font-size:15px;opacity:.75;margin-top:4px}.bacts{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.fewp{background:#FFF1C9;color:#2E1B52;border-radius:18px;padding:12px 18px;font-weight:600;margin:14px 0 0}.ecr{font-size:14px;line-height:1.35;color:var(--soft);margin:8px 0}.helper .err{color:#B3261E;font-weight:700;margin:6px 0 0}#howb p{margin:4px 0}.turn b{font-weight:600}
 .vlog{position:fixed;inset:0;z-index:9999;background:var(--bg);display:grid;place-items:center;overflow:auto;padding:24px 16px}.vbox{width:min(440px,100%)}.vcard{background:var(--paper);border-radius:32px;padding:26px 28px 28px;position:relative;z-index:2}.vcard h1{font-size:34px;line-height:1.1;margin:0 0 4px}.vcard p{margin:0 0 14px;color:var(--soft)}.vcard label{display:block;font-weight:700;margin:12px 0 4px}.vcard input{width:100%;min-height:54px;border:3px solid transparent;border-radius:18px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;padding:0 18px;outline:none}.vcard input:focus{border-color:var(--pop)}.vpw{position:relative}.vpw input{padding-right:84px}.vpw button{position:absolute;right:8px;top:5px;min-height:44px;padding:0 14px;font-weight:700;background:none}.vcard .err{color:#B3261E;font-weight:700;margin:10px 0 0}.vcard .go{width:100%;height:58px;margin-top:18px}
@@ -446,7 +448,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 <div id="toast-container" role="status" aria-live="polite"></div>
 <header>
 <span class="logo">Outlier Studio</span>
-<nav aria-label="Main"><button class="on" id="navw">Workspace</button><button id="navs">Saved Audits</button><button id="navt">Setup</button></nav>
+<nav aria-label="Main"><button class="on" id="navh">Home</button><button id="navw" hidden>Current scan</button><button id="navs">Saved Audits</button><button id="navt">Setup</button></nav>
 <div class="right"><button class="ctlbtn" id="open" aria-expanded="false" aria-controls="panel">Controls</button><div class="look" role="group" aria-label="Look"><button id="lookfun">Fun</button><button id="lookclean">Clean</button></div></div>
 </header>
 <main>
@@ -478,6 +480,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 <h1 id="rt" role="status"></h1>
 <p class="sub" id="rn"></p>
 <div class="cine" id="cine"><div class="ctv" id="ctv" aria-hidden="true"><span id="cface"></span><i class="cbar"><i id="cbar"></i></i></div><div class="crow" aria-hidden="true"><p class="csay" id="csay"></p><i class="cb" style="--c:#FFB3D3"></i><i class="cb" style="--c:#A9EBCF"></i><i class="cb" style="--c:#FFD877"></i></div><button class="pop" id="popc" aria-label="Throw popcorn"><i></i><span>Tap me</span></button></div>
+<div class="bs" id="bs" hidden><i class="bsg" aria-hidden="true"></i><i class="ball" aria-hidden="true"></i><p class="bub" id="bst" role="status"></p><div class="nm" id="bnm" role="img"></div><div class="bfl" id="bfl"></div><p class="bsy" id="bsy"></p><button type="button" class="lsw" id="lsw" role="switch" aria-checked="true"><i aria-hidden="true"></i><span>Light</span></button></div>
 <div class="track" id="track"><div class="runner" id="runner" aria-hidden="true"><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div><div class="tb" id="tb" role="progressbar" aria-label="Whole scan" aria-valuemin="0" aria-valuemax="100"><span id="rb"></span></div></div>
 <div class="meta"><b id="rs"></b><b id="rl"></b></div>
 <div class="wl" id="wl" hidden><b id="wlt"></b><ul id="wll"></ul></div>
@@ -536,7 +539,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 <p class="sub" id="count" style="margin:0" role="status"></p>
 <div class="helpers" id="helpers"></div>
 <div class="block guard"><div class="buddy" id="pig" style="--c:#FFB3D3" aria-hidden="true"><i class="e e1"></i><i class="e e2"></i><i class="mo"></i><i class="rs">₹</i></div>
-<div><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h2 data-fun="Money guard" data-clean="Spending limit"></h2><p style="margin:2px 0 6px">Stops any single Apify run that tries to cost more than this.</p><label for="capr" class="capv" id="capv"></label><input id="capr" type="range" min=".5" max="5" step=".25" value="1.5" style="--f:#fff"></div></div>
+<div><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h2 data-fun="Money guard" data-clean="Spending limit"></h2><p style="margin:2px 0 6px">When a scan reaches this, it asks you before spending more. No single Apify run can cost more than this either.</p><label for="capr" class="capv" id="capv"></label><input id="capr" type="range" min=".5" max="10" step=".25" value="1.5" style="--f:#fff"></div></div>
 <div class="block"><h2>How your ideas should sound</h2><p>The AI follows this when it writes hooks and ideas.</p>
 <div class="chips" id="voice" role="group" aria-label="Language and tone"></div>
 <div class="fields">
@@ -934,7 +937,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       </div>
 
       <div class="block guard"><h2><span class="ff">Money guard</span><span class="cc1">Spending limit</span></h2><p>Stops any single Apify job that tries to cost more than this. One scan makes several jobs, so the full scan can cost more.</p>
-        <label for="slider-spend-cap" id="val-spend-cap">$1.50 max</label><input id="slider-spend-cap" type="range" min="0.50" max="5.00" step="0.25" value="1.50" oninput="updateSpendCap()" /></div>
+        <label for="slider-spend-cap" id="val-spend-cap">$1.50 max</label><input id="slider-spend-cap" type="range" min="0.50" max="10.00" step="0.25" value="1.50" oninput="updateSpendCap()" /></div>
 
       <div class="block"><h2>How your ideas should sound</h2><p>The AI follows this when it writes first lines and ideas.</p>
         <div id="voice-chips" class="flex flex-wrap gap-2 mb-4"></div>
@@ -1223,6 +1226,12 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
         }
         const a = localStorage.getItem(STORAGE_AUDITS);
         if (a) savedAudits = JSON.parse(a);
+        // Once: learn the prices again from your saved scans (videos were counted wrongly before)
+        if (!settings.lowCostV2) {
+          settings.lowCostV2 = true;
+          settings.costHistory = (savedAudits || []).filter((x) => !x.isSample).slice(0, 10).map(costSummary).filter(Boolean).reverse();
+          localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+        }
       } catch (e) {
         console.warn('Storage load error:', e);
       }
@@ -1688,7 +1697,8 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     const COST_DEFAULTS = {
       reelRate: { official: 0.0027, apidojo: 0.0005, cheap: 0.00008 }, // per Reel returned
       clientUsd: 0.0026,                                // reading the client's own profile
-      peerSearch: { min: 0.08, typ: 0.18, max: 0.45, minSec: 90, typSec: 200, maxSec: 600 }, // Reels by topic about 0.11, lookalikes 0 to 0.16, suggested 0.01, opening 60 profiles 0.03
+      peerRound: { min: 0.05, typ: 0.08, max: 0.2 }, // one round of the search; more creators need more rounds
+      peerSearch: { min: 0.05, typ: 0.08, max: 0.2, minSec: 90, typSec: 200, maxSec: 600 }, // Reels by topic about 0.11, lookalikes 0 to 0.16, suggested 0.01, opening 60 profiles 0.03
       videoUsd: 0.015,                                  // Deep Vision: one video download (~5 MB)
       videoSec: 25,                                     // download + Gemini watching it
       reelsBaseSec: 20, reelsSecPerReel: 0.16,
@@ -1699,21 +1709,30 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
 
     function avg(list) { return list.length ? list.reduce((s, x) => s + x, 0) / list.length : null; }
 
+    // Rounds the similar creator search needs: your number plus 8 extra to choose from, about 8 good ones a round
+    const peerRounds = (n) => Math.max(1, Math.min(3, Math.ceil((Number(n || 10) + 8) / 8)));
+
     // Turn one finished audit's real Apify runs into a small summary, and keep the last 10
-    function learnCostsFromAudit(audit) {
+    function costSummary(audit) {
       const log = (audit?.costLog || []).filter((e) => e.phase);
-      if (!log.length || log.some((e) => typeof e.usd !== 'number')) return; // wait until every run is billed
+      if (!log.length || log.some((e) => typeof e.usd !== 'number')) return null; // wait until every run is billed
       const sum = (phase, key) => log.filter((e) => e.phase === phase).reduce((s, e) => s + (Number(e[key]) || 0), 0);
-      const has = (phase) => log.some((e) => e.phase === phase);
+      const dear = /^(apify~instagram-(scraper|profile-scraper|search-scraper)|influencer-data~)/; // extras you said yes to, and old dearer readers: not a normal scan
+      const has = (phase) => log.some((e) => e.phase === phase) && !(['peers', 'clientread'].includes(phase) && log.some((e) => e.phase === phase && dear.test(e.actor)));
       const reelRun = log.find((e) => e.phase === 'reels');
-      const summary = {
-        id: audit.id, at: Date.now(),
+      return {
+        id: audit.id, at: Date.now(), want: Number(audit.desiredPeers || 10),
         engine: reelRun && /apidojo/.test(reelRun.actor) ? 'apidojo' : reelRun && /deepmine/.test(reelRun.actor) ? 'cheap' : 'official',
         reels: has('reels') ? { usd: sum('reels', 'usd'), items: sum('reels', 'items'), requested: sum('reels', 'requested'), sec: sum('reels', 'sec') } : null,
         peers: has('peers') ? { usd: sum('peers', 'usd'), sec: sum('peers', 'sec') } : null,
         clientread: has('clientread') ? { usd: sum('clientread', 'usd'), sec: sum('clientread', 'sec') } : null,
-        video: has('video') ? { usd: sum('video', 'usd'), count: log.filter((e) => e.phase === 'video').length, sec: sum('video', 'sec') } : null,
+        video: has('video') ? { usd: sum('video', 'usd'), count: log.filter((e) => e.phase === 'video').reduce((s, e) => s + (Number(e.items) || 1), 0), sec: sum('video', 'sec') } : null,
       };
+    }
+
+    function learnCostsFromAudit(audit) {
+      const summary = costSummary(audit);
+      if (!summary) return;
       const history = (settings.costHistory || []).filter((h) => h.id !== audit.id);
       history.push(summary);
       settings.costHistory = history.slice(-10);
@@ -1728,7 +1747,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const peerHist = h.filter((x) => x.peers);
       const videoHist = h.filter((x) => x.video && x.video.count > 0);
       const d = COST_DEFAULTS;
-      const peerUsd = peerHist.map((x) => x.peers.usd);
+      const peerUsd = peerHist.map((x) => x.peers.usd / peerRounds(x.want)); // per round
       const peerSec = peerHist.map((x) => x.peers.sec);
       const clientHist = h.filter((x) => x.clientread && x.clientread.usd > 0);
       return {
@@ -1779,7 +1798,8 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const typReels = Math.round(maxReels * m.fill);
       const reelsMax = maxReels * m.reelRate;
       const reelsTyp = typReels * m.reelRate;
-      const peer = needsPeerSearch ? m.peer : { min: 0, typ: 0, max: 0, minSec: 0, typSec: 0, maxSec: 0 };
+      const rounds = peerRounds(peers);
+      const peer = needsPeerSearch ? { ...m.peer, min: m.peer.min * rounds, typ: m.peer.typ * rounds, max: m.peer.max * rounds } : { min: 0, typ: 0, max: 0, minSec: 0, typSec: 0, maxSec: 0 };
 
       // "All outliers": about 11% of Reels pass 3x, and at most 2 per peer are kept
       const estOutliers = Math.max(1, Math.min(peers * 2, Math.round(typReels * OUTLIER_SHARE)));
@@ -1817,6 +1837,8 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const typUsd = client + peer.typ + reelsTyp + video + claudeTyp;
       const minUsd = client + peer.min + reelsTyp + video + claudeTyp * 0.7;
       const maxUsd = client + peer.max + reelsMax + videoMaxUsd + claudeTyp * 1.6;
+
+      window.estApifyUsd = typUsd - claudeTyp; // compared with the Money guard
 
       const reelsSec = COST_DEFAULTS.reelsBaseSec + typReels * m.reelsSecPerReel;
       const clientSec = briefSaved ? 0 : 40;
@@ -2439,6 +2461,18 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     // ---------------------------------------------------------
     // 6. ASYNC APIFY RUNNER WITH 3s POLLING & ABORT SUPPORT
     // ---------------------------------------------------------
+    // Nothing dearer runs without a yes. Under 1 rupee it does not ask. Each kind is asked only once per search or scan.
+    async function askSpend(kind, text, usd) {
+      if (usd * INR_RATE < 1) return true;
+      usd = Math.min(usd, Number(settings.spendCapUsd || 1.5)); // Apify stops the job at your limit
+      const a = currentAudit || {};
+      a.askNo = a.askNo || {};
+      if (a.askNo[kind]) return false;
+      const ok = typeof window.askSpendUI === 'function' ? await window.askSpendUI(text, usd) : false;
+      a.askNo[kind] = 1; // asked once: a yes covers only the amount shown
+      return ok;
+    }
+
     const LOW_COST = { reels: 'deepmine~instagram-reels-scraper', posts: 'deepmine~instagram-scraper', profiles: 'deepmine~instagram-profile-scraper' };
     // Reads with the low cost actor first; only what it could not read goes to Apify's own, dearer reader.
     // maxFill: at most this many names are read again at the higher price
@@ -2457,7 +2491,10 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const got = new Set();
       rows.forEach((x) => [kind === 'profiles' ? x.username : x.ownerUsername, extractHandle(String(x.inputUrl || ''))].forEach((u) => u && got.add(String(u).toLowerCase())));
       const missing = names.filter((u) => !got.has(String(u).toLowerCase()));
-      if (missing.length && missing.length <= maxFill) {
+      const whom = missing.slice(0, 3).map((u) => '@' + u).join(', ') + (missing.length > 3 ? ` and ${missing.length - 3} more` : '');
+      const text = kind === 'posts' ? `The low cost reader could not open the posts of ${whom}. A dearer reader can try.`
+        : `The low cost reader could not open ${missing.length} of ${names.length} ${kind === 'reels' ? 'creators' : 'profiles'} (${whom}). A dearer reader can try them.`;
+      if (missing.length && missing.length <= maxFill && await askSpend(kind, text, missing.length * (kind === 'profiles' ? 0.0026 : count * COST_DEFAULTS.reelRate.official))) {
         const more = kind === 'profiles'
           ? await runApifyAsync('apify~instagram-profile-scraper', { usernames: missing }, onProgress, maxWaitMs)
           : await runApifyAsync('apify~instagram-scraper', { directUrls: missing.map((u) => `https://www.instagram.com/${u}/${kind === 'reels' ? 'reels/' : ''}`), resultsType: 'posts', resultsLimit: count }, onProgress, maxWaitMs);
@@ -3308,9 +3345,7 @@ Return ONLY valid JSON with these exact keys:
       updateStepperUI({ 1: `Reading @${handle}`, 2: 'Waiting', 3: 'Waiting', 4: 'Waiting' });
 
       try {
-        const profItems = await runApifyAsync('apify~instagram-profile-scraper', {
-          usernames: [handle],
-        }, updateScanConsoleMetrics);
+        const profItems = (await readLowCost('profiles', [handle], 0, updateScanConsoleMetrics, 120000, 1)).rows;
 
         stopScanConsoleTimer();
         const prof = profItems && profItems[0];
@@ -4425,6 +4460,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       }
       const r = a.peerDiscovery;
       a.clientPostLines = a.clientPostLines?.length ? a.clientPostLines : (a.clientBrief?.postLines || []);
+      a.askNo = {};
       r.note = '';
       r.aiError = '';
       r.phrasesUsed = r.phrasesUsed || [];
@@ -4466,7 +4502,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         r.seeds = uniq(r.seeds, seeds);
         try {
           const items = await runApifyAsync(RELATED_ACTOR, {
-            usernames: seeds, maxRelatedPerAccount: hop ? 20 : 50, maxRelatedPerSeed: hop ? 20 : 50, expansionDepth: 1,
+            usernames: seeds, maxRelatedPerAccount: hop ? 15 : 50, maxRelatedPerSeed: hop ? 15 : 50, expansionDepth: 1,
             includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
             minSeedOverlap, minFollowers: 0, activeWithinDays: 60,
             excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 240,
@@ -4541,7 +4577,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           sortBy: 'relevance', includeRelatedTopics: true, requireKeywordMatch: true, searchCreatorReels: false,
           includeDetails: true, includeVideoUrl: false, maxAgeDays: 180, outputFormat: 'native',
         }, REELS_SEARCH_RATE, 200000);
-        if (by.size < 8) {
+        if (by.size < 8 && await askSpend('popular', `The low cost Reels search found ${by.size ? `only ${by.size}` : 'no'} creators for these words. A dearer search can look again.`, Math.min(4, phrases.length) * 25 * IG_SEARCH_RATE)) {
           onStage('Few results, so asking the backup search for popular Reels');
           r.reelsBackup = true;
           await attempt(IG_SEARCH_ACTOR, { search: phrases.slice(0, 4).join(','), searchType: 'popular', searchLimit: 25 }, IG_SEARCH_RATE, 120000);
@@ -4578,7 +4614,8 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) - Math.min(p.listRank, 50) / 25;
       const want = Math.min(40, Math.max(OPEN_FIRST, Number(a.desiredPeers || 10) * 2));
       const round = async () => {
-        const drop = (p, why) => { count(why); r.checked += 1; r.opened.push(p.username); candidates.delete(p.username); };
+        const show = (p, v, why = '') => { try { window.peerFeed?.(p.username, v, why); } catch (e) {} };
+        const drop = (p, why) => { if (why !== 'not_close') show(p, 'no', why); count(why); r.checked += 1; r.opened.push(p.username); candidates.delete(p.username); };
         for (const p of [...candidates.values()]) { const v = filter(p); if (v !== 'ok') drop(p, v); }
         const all = [...candidates.values()].sort((x, y) => guess(y) - guess(x));
         if (!all.length) return;
@@ -4591,7 +4628,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           try {
             const names = open.map((p) => p.username);
             let { rows: items, missing: notRead } = await readLowCost('profiles', names, 0, updateScanConsoleMetrics, 200000, 0);
-            if (notRead.length > names.length / 2) items = [...items, ...(await runApifyAsync('apify~instagram-profile-scraper', { usernames: notRead }, updateScanConsoleMetrics, 200000) || [])]; // the low cost reader is down
+            if (notRead.length > names.length / 2 && await askSpend('profiles', `The low cost reader could not open ${notRead.length} of ${names.length} profiles. A dearer reader can open them.`, notRead.length * 0.0026)) items = [...items, ...(await runApifyAsync('apify~instagram-profile-scraper', { usernames: notRead }, updateScanConsoleMetrics, 200000) || [])]; // the low cost reader is down
             r.costUsd += (items?.length || 0) * DISCOVERY_RATES.profile;
             const byName = new Map((items || []).filter((x) => x && x.username).map((x) => [String(x.username).toLowerCase(), x]));
             open.forEach((p) => {
@@ -4634,12 +4671,13 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           const nameBio = `${p.bio} ${p.fullName}`;
           const clue = INDIA_HINT.test(`${nameBio} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`);
           const abroad = FOREIGN_HINT.test(nameBio) && !INDIA_HINT.test(nameBio);
-          if (wantIndia && (s?.country === 'other' || (abroad && s?.country !== 'india'))) { count('not_country'); continue; }
-          if (s && (s.total < NEAR_KEEP || s.work === 'different')) { count('low_score'); continue; }
+          if (wantIndia && (s?.country === 'other' || (abroad && s?.country !== 'india'))) { count('not_country'); show(p, 'no', 'not_country'); continue; }
+          if (s && (s.total < NEAR_KEEP || s.work === 'different')) { count('low_score'); show(p, 'no', 'low_score'); continue; }
           const unsure = wantIndia && s?.country !== 'india' && !clue; // no Indian sign: never picked by itself
           const other = [s?.work === 'close' ? 'Similar format, but different work' : '', s && !s.sameLang ? 'Different language' : ''].filter(Boolean).join(', ');
           const near = unsure || Boolean(other) || (s ? s.total < SCORE_KEEP : !r.geminiDown);
           if (near) count(s ? 'near' : 'not_scored');
+          show(p, near ? 'close' : 'yes');
           const times = Math.max(p.overlap, p.seeds.length);
           pool.push({
             username: p.username, followers: p.followers, bio: p.bio.slice(0, 160),
@@ -4673,11 +4711,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         if (freeCheck) {
           waiting.forEach((p) => candidates.has(p.username) || later.push(p));
         } else if (focus) {
-          await lookalikeRun([focus], LOOKALIKE_MAX);
           await relatedRun([focus], 1, true);
+          if (passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. A bigger creator database can look for more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
         } else if (!extend) {
           await reelsRun(dna.phrases || []);
-          await lookalikeRun([t.username], LOOKALIKE_MAX);
           await relatedRun([t.username, ...mine]);
           if (passing() < FALLBACK_BELOW) {
             const next = uniq([...candidates.values()].filter((p) => filter(p) === 'ok').sort((x, y) => guess(y) - guess(x)).map((p) => p.username), (a.targetRelated || []).filter((h) => !blocked.has(h)))
@@ -4686,7 +4723,6 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           }
         } else if (mine.length) {
           // Profiles you just added are the best starting points
-          await lookalikeRun(mine.slice(0, 2), LOOKALIKE_MAX);
           await relatedRun(mine.slice(0, 5), 1, true);
         } else if (waiting.length >= 8) {
           waiting.forEach((p) => candidates.set(p.username, p)); // found earlier but not opened yet: no new search needed
@@ -4709,7 +4745,11 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           if (!await reelsRun(await nextPhrases(a, dna)) && !more) break;
           await round();
         }
-        if (!focus && !freeCheck && !r.geminiDown && good() < 3 && !r.profileSearched) {
+        const few = () => !focus && !freeCheck && !r.geminiDown && good() < (extend ? 3 : Math.min(8, Number(a.desiredPeers || 10)));
+        if (few() && !(r.lookSeeds || []).includes(t.username) && await askSpend('lookalike', `Only ${good()} good matches so far with the low cost tools. A bigger creator database can look for more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) {
+          if (await lookalikeRun([t.username], LOOKALIKE_MAX)) await round();
+        }
+        if (few() && good() < 3 && !r.profileSearched && await askSpend('names', 'Still very few matches. Instagram\'s own search can look for them by name.', 30 * IG_SEARCH_RATE)) {
           await profileSearchRun();
           await round();
         }
@@ -5082,17 +5122,16 @@ Return JSON: {"usernames":["..."]}`;
             ? { startUrls: peerReelUrls, resultsLimit: reelsPerPeer, until: '6 months', maxItems }
             : { directUrls: peerReelUrls, resultsType: 'posts', resultsLimit: reelsPerPeer };
 
+        currentAudit.askNo = {};
         let rawItems;
         if (engine === 'cheap') {
-          const got = await readLowCost('reels', currentAudit.peers.map((p) => p.username), reelsPerPeer, updateScanConsoleMetrics, 0, 2);
+          const got = await readLowCost('reels', currentAudit.peers.map((p) => p.username), reelsPerPeer, updateScanConsoleMetrics, 0, currentAudit.peers.length);
           rawItems = got.rows;
           if (!rawItems.length) {
             stopScanConsoleTimer();
-            const most = currentAudit.peers.length * reelsPerPeer * COST_DEFAULTS.reelRate.official;
             showWorkspaceError('The low cost reader did not work this time',
-              `${got.why || 'It returned no Reels.'} You can try it again in a few minutes, or use Apify's own reader now for at most ₹${Math.round(most * INR_RATE)}.`,
-              `<button onclick="proceedToStep2Scrape(true)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Use Apify's own reader</button>
-               <button onclick="navigateStep(1)" class="px-3.5 py-2 rounded-xl bg-white border text-xs font-semibold">Back to creators</button>`);
+              'It returned no Reels. Your creators are saved, so try again in a few minutes.',
+              `<button onclick="navigateStep(1)" class="px-3.5 py-2 rounded-xl bg-white border text-xs font-semibold">Back to creators</button>`);
             return;
           }
           if (got.missing.length) showToast(`No Reels could be read for ${got.missing.map((u) => '@' + u).join(', ')}.`);
@@ -8422,14 +8461,16 @@ const big=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(M
 const say1=t=>String(t||'').replace(/\bGemini\b/g,'The AI').replace(/^the/,'The');
 const inr=u=>{const r=u*INR_RATE;return'₹'+(r&&r<10?r.toFixed(1):Math.round(r))};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const capNow=()=>Number(settings.spendCapUsd||1.5);
 const mins=s=>s<50?'less than 1 min':'about '+Math.max(1,Math.round(s/60))+' min',clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-let quiet=0;
-window.showToast=(m,type='success')=>{if(quiet)return;const e=el('div','toast'+(type==='error'?' bad':''),$('setup').hidden?say1(m):m);$('toast-container').append(e);setTimeout(()=>e.remove(),type==='error'?6500:3200)};
+let quiet=0,job=null;
+window.showToast=(m,type='success')=>{if(quiet)return;const box=$('toast-container'),t=$('setup').hidden?say1(m):m,bad=type==='error',old=[...box.children].find(x=>x.dataset.t===t);if(old){old.classList.remove('boing');void old.offsetWidth;old.classList.add('boing');return}
+  const e=el('div','toast'+(bad?' bad':'')),f=el('i','tf'),b=el('span','tmsg'),x=el('button','tx','Got it');e.dataset.t=t;f.setAttribute('aria-hidden','true');b.append(el('b','fo',bad?['Oops!','Uh oh!','Hmm, a hiccup!'][tn++%3]:['Psst!','Heads up!','Knock knock!'][tn++%3]),el('span','',t));x.onclick=()=>e.remove();e.append(f,b,x);box.append(e);while(box.children.length>3)box.firstChild.remove()};let tn=0;
 // ---- start screen ----
 const SL={p:'slider-peers',r:'slider-reels',t:'slider-threshold',w:'slider-watch'};
 function up(){for(const k in SL)$(SL[k]).value=$(k).value;$('ig-target-input').value=$('h').value;$('manual-peers-input').value=$('k').value;updateLiveEstimates()}
 function est(){$('pv').textContent=$('p').value;$('rv').textContent=$('r').value;$('tv').textContent=$('t').value+'x usual views';const g=i=>$(i).textContent.replace(/^about /,'~');
- $('er').textContent=g('est-reels');$('ec').textContent=g('est-cost');$('et').textContent=g('est-time');$('cf').textContent=$('cost-fast').textContent;$('cd').textContent=$('cost-deep').textContent;$('ecr').textContent=$('est-cost-range').textContent+'. '+$('est-time-range').textContent+'.'}
+ $('er').textContent=g('est-reels');$('ec').textContent=g('est-cost');$('et').textContent=g('est-time');$('cf').textContent=$('cost-fast').textContent;$('cd').textContent=$('cost-deep').textContent;$('ecr').textContent=$('est-cost-range').textContent+'. '+$('est-time-range').textContent+'.'+(estApifyUsd>capNow()?` This is above your Money guard of ₹${Math.round(capNow()*INR_RATE)}, so it will ask you first.`:'')}
 {const q=updateLiveEstimates;window.updateLiveEstimates=()=>{q();est()}}
 ['p','r','t'].forEach(i=>$(i).oninput=up);$('h').oninput=$('k').oninput=()=>up();
 const mode=d=>{deep=d;[['deep',d],['fast',!d]].forEach(([i,o])=>{$(i).classList.toggle('on',o);$(i).setAttribute('aria-pressed',o)});selectScanDepth(d?'deep':'fast')};
@@ -8457,30 +8498,33 @@ function team(){
  osLastBill();const lb=$('ctl-last');$('lbx').hidden=lb.hidden;if(!lb.hidden){$('lc').textContent=$('ctl-last-sum').textContent;$('ld').innerHTML=$('ctl-last-rows').innerHTML}
 }
 window.renderSavedAudits=()=>{if(!$('saved').hidden)team()};
-const view=s=>{const v=s===true?'s':s||'w';document.querySelector('main').hidden=$('stage').hidden=v!=='w';$('saved').hidden=v!=='s';$('setup').hidden=v!=='t';$('run').hidden=v!=='r';['w','s','t'].forEach(k=>$('nav'+k).classList.toggle('on',k===v||(k==='w'&&v==='r')));scrollTo(0,0)};
+const view=s=>{const v=s===true?'s':s||'w';document.querySelector('main').hidden=$('stage').hidden=v!=='w';$('saved').hidden=v!=='s';$('setup').hidden=v!=='t';$('run').hidden=v!=='r';$('navh').classList.toggle('on',v==='w');$('navw').hidden=v==='w'||!job;[['w','r'],['s','s'],['t','t']].forEach(([k,o])=>$('nav'+k).classList.toggle('on',o===v));scrollTo(0,0)};
 $('navt').onclick=()=>view('t');
 $('navs').onclick=()=>{team();view(true)};$('navw').onclick=()=>view(job?'r':false);
 // ---- the scan: the engine does the work, this only follows it ----
-let job=null,bk=0,sig='',hk='',halt=false,stopping=false,timer2=0;
+let bk=0,sig='',hk='',halt=false,stopping=false,timer2=0,flow=null,ghost=false;
+// a stopped scan may still be closing: until it has, it may not start a paid run or open a screen
+const track=p=>{flow=p;const end=()=>{if(flow===p){flow=null;ghost=halt=false}};p.then(end,end);return p};
 const newJob=(a,i,wait)=>({a,h:a.targetProfile.username,i,wait:!!wait,done:false,sum:true,top:0,t0:Date.now(),pg:''}),
  running=()=>!!job&&!job.wait&&!job.done&&!job.err,busyNow=()=>running()||isDeepVisionRunning||peerSearchBusy,
  save=()=>{if(currentAudit)upsertCurrentAudit()},
  ensure=()=>{if(!job||job.a!==currentAudit){job=newJob(currentAudit,0,false);H1.clear();hitsAll=[];hcur=null;pcur=null;bk=0;sig=hk='';cur=null;sel=null;tab='good';likeOf=null;if(!currentAudit.by)currentAudit.by=me;view('r')}return job},
- blockNew=()=>{if(!busyNow())return false;showToast(running()||isDeepVisionRunning?'A scan is still working. Wait for it, or stop it first.':'Creators are still being searched. Wait a moment.','error');return true};
+ blockNew=()=>{if(ghost){showToast('The last scan is still closing. Try again in a few seconds.','error');return true}if(!busyNow())return false;showToast(running()||isDeepVisionRunning?'A scan is still working. Wait for it, or stop it first.':'Creators are still being searched. Wait a moment.','error');return true};
 {const q=buildCompactSnapshot;window.buildCompactSnapshot=a=>({...q(a),by:a.by||'',reelsPerPeer:a.reelsPerPeer,seedDna:a.seedDna||null,clientPostLines:a.clientPostLines||[],peerUnchecked:(a.peerUnchecked||[]).slice(0,40),peerWaiting:(a.peerWaiting||[]).slice(0,60),targetCollabs:a.targetCollabs||[],targetRelated:(a.targetRelated||[]).slice(0,80),posts:a.posts||null,fl:a.fl||null})}
-{const q=runApifyAsync;window.runApifyAsync=function(...x){return halt?Promise.reject(new Error('CANCELLED')):q.apply(this,x).then(r=>{try{dpTake(r)}catch(e){}return r})}}
-{const q=openScanConsole;window.openScanConsole=(t,ac,s)=>{q(t,ac,s);const J=ensure();if(J.i>1&&/^(Reading @|Reading their)/.test(t))J.top=0;J.i=/similar creators/i.test(t)?1:/^Collecting/.test(t)?2:0;J.wait=J.done=false;J.err=null;J.t0=Date.now();sig='';draw();if(J.i===0&&!J.sv){J.sv=1;save()}}}
+{const q=runApifyAsync;window.runApifyAsync=function(...x){const stop=()=>Promise.reject(new Error('CANCELLED'));return halt?stop():guard().then(ok=>ok&&!halt?q.apply(this,x):stop()).then(r=>{try{dpTake(r)}catch(e){}return r})}}
+{const q=callGeminiAPI;window.callGeminiAPI=(...x)=>{if(!job||job.i>2)return q(...x);if(halt)return Promise.reject(new Error('CANCELLED'));let t;return Promise.race([q(...x),new Promise((_,no)=>{t=setInterval(()=>halt&&no(new Error('CANCELLED')),250)})]).finally(()=>clearInterval(t))}}
+{const q=openScanConsole;window.openScanConsole=(t,ac,s)=>{if(ghost)return;q(t,ac,s);const J=ensure();if(J.i>1&&/^(Reading @|Reading their)/.test(t))J.top=0;J.i=/similar creators/i.test(t)?1:/^Collecting/.test(t)?2:0;J.wait=J.done=false;J.err=null;J.t0=Date.now();sig='';draw();if(J.i===0&&!J.sv){J.sv=1;save()}}}
 {const q=buildScanSummary;window.buildScanSummary=(raw,...x)=>{try{currentAudit.posts=postsFrom(raw)}catch(e){currentAudit.posts=null}return q(raw,...x)}}
-window.navigateStep=n=>{if(!currentAudit)return;currentStep=n;const J=ensure();if(stopping){finishStop();return}
+window.navigateStep=n=>{if(!currentAudit||ghost)return;currentStep=n;const J=ensure();if(stopping){finishStop();return}
  if(n===1){J.i=1;J.wait=true;J.err=null;J.done=false;save()}else if(n<4&&J.i<=3){load();J.i=3;J.wait=true;J.sum=true;J.err=null}sig='';draw()};
-window.resetToStartScreen=()=>{if(stopping){finishStop();return}job=null;view(false)};
-window.showWorkspaceError=(t,m,b='')=>{const J=ensure();if(stopping){finishStop();return}J.err={t,m:say1(m),sw:/switchToOfficial/.test(b)};J.wait=false;save();sig='';draw()};
+window.resetToStartScreen=()=>{if(ghost)return;if(stopping){finishStop();return}job=null;view(false)};
+window.showWorkspaceError=(t,m,b='')=>{if(ghost)return;const J=ensure();if(stopping){finishStop();return}J.err={t,m:say1(m),sw:/switchToOfficial/.test(b)};J.wait=false;save();sig='';draw()};
 ['osRender','osSync','osGo','osWalk','osSide','osBar','osStarts','renderOutliersGrid','renderStep4Ideas','showVisionProblem','renderScanSummary','osPeers','updateStepperUI','renderLearnings','osSlide'].forEach(k=>window[k]=()=>{});
 let saveT=0;
 window.refreshStep3UI=()=>{if(!job)return;const n=Object.values(currentAudit.xrays||{}).filter(x=>x.status==='ready'||x.status==='fallback').length;if(n!==job.dn){job.dn=n;save()}load();if(job.i===4&&!job.wait)draw();else if(!$('qp').hidden&&job.i>=3)hitPage(true)};
 window.renderOutliersGrid=()=>{};
 window.renderAuditCostBox=()=>{if(job&&!$('ip').hidden&&job.pg==='end')ideaPage()};
-function finishStop(){stopping=halt=false;const J=job;if(J){cleanX();save()}job=null;bk=0;sig=hk='';team();view(false);$('m').textContent='Scan stopped. It is in Saved Audits, you can continue it any time.'}
+function finishStop(){stopping=false;halt=ghost=!!flow;const J=job;if(J){cleanX();save()}job=null;bk=0;sig=hk='';$('toast-container').replaceChildren();team();view(false);$('m').textContent='Scan stopped. It is in Saved Audits, you can continue it any time.'}
 const cleanX=()=>{for(const[k,x]of Object.entries(currentAudit?.xrays||{}))if(['queued','fetching','watching'].includes(x.status))delete currentAudit.xrays[k]};
 async function openRec(id){if(job&&job.a.id===id){bk=0;sig='';view('r');draw();return}if(blockNew())return;const f=savedAudits.find(a=>a.id===id);if(!f)return;
  if(!(f.outliers||[]).length&&!(f.peers||[]).length){view(false);$('h').value='@'+f.targetProfile.username;up();$('m').textContent='This scan stopped before any creators were found. Press Start scan to run it again.';return}
@@ -8491,10 +8535,11 @@ async function openRec(id){if(job&&job.a.id===id){bk=0;sig='';view('r');draw();r
 window.openSavedAudit=openRec;
 async function scan(){if(blockNew())return;up();const h=extractHandle($('h').value);if(!h||h==='__SINGLE_POST__'){$('m').textContent='Paste a profile link or an @handle first.';$('h').focus();return}
  if(!settings.apifyToken){$('m').textContent='';view('t');showToast('Wake Scout first: add the Apify key.','error');return}
- $('m').textContent='';halt=false;job=null;await startLiveAudit();if(stopping)finishStop();else draw()}
+ if(estApifyUsd>capNow()&&!await askCap(`With these Controls the scan may cost about ₹${Math.round(estApifyUsd*INR_RATE)}. Your Money guard is set to ₹${Math.round(capNow()*INR_RATE)}.`,estApifyUsd,'Go back, I will change Controls')){$('m').textContent='Not started. Choose fewer creators or videos in Controls, or raise the Money guard in Setup.';return}
+ $('m').textContent='';halt=false;job=null;await track(startLiveAudit());if(stopping)finishStop();else if(job)draw()}
 async function collect(){if(blockNew())return;const a=currentAudit,old=(a.scanSummary?.perPeer||[]).map(p=>p.username);halt=false;
  if(old.length){const nx=JSON.parse(JSON.stringify(a));if(job.pk){a.peers=job.pk;a.peerPool=job.pl;job.pk=null}save();currentAudit={...nx,id:'audit_'+Date.now(),createdAt:new Date().toISOString(),by:me||a.by,rawReels:[],outliers:[],scanSummary:null,xrays:{},ideas:[],starredIdeaIndexes:[],selectedIds:[],learnings:null,comments:null,commentsMeta:null,costLog:[],posts:null,outlierChecks:null,_reelsSaved:0,fl:null};ensure()}
- job.top=0;bk=0;sig=hk='';await proceedToStep2Scrape();if(stopping)finishStop();else draw()}
+ job.top=0;bk=0;sig=hk='';await track(proceedToStep2Scrape());if(stopping)finishStop();else if(job)draw()}
 // ---- step 1: creators ----
 let pool=[],picks=[],fresh=-1,sel=null,tab='good';const P1=new Map();
 const mkP=(p,st)=>{const x=P1.get(p.username)||{};Object.assign(x,{u:p.username,t:p.aiScore?p.aiScore.total:null,f:Number(p.followers||0),w:p.aiReason||p.reason||'',bio:p.bio||'',you:st==='pick'&&p.source==='manual'&&!p.aiScore,st,sc:p.aiScore,mv:p.medianViews,how:[(p.phrases||[]).length?'Makes Reels on "'+p.phrases.slice(0,2).join('" and "')+'"':'',(p.foundUnder||[]).length?'Instagram suggests them next to @'+p.foundUnder[0]:'',p.collab?'Has worked with the client':''].filter(Boolean).join('. ')});P1.set(p.username,x);return x};
@@ -8532,7 +8577,7 @@ setInterval(()=>{const on=running()&&!$('run').hidden;if(!fun()||$('run').hidden
 addEventListener('pointermove',e=>{if(!fun()||($('sp').hidden&&$('qp').hidden))return;document.querySelectorAll('.wface').forEach(f=>{const r=f.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const a=Math.atan2(e.clientY-r.y-20,e.clientX-r.x-25);f.style.setProperty('--ex',Math.cos(a)*4+'px');f.style.setProperty('--ey',Math.sin(a)*4+'px')})},{passive:true});
 let likeOf=null,likeSet=new Set();
 async function findMore(focus){if(currentAudit.isSample){peers('This is the sample. A real scan searches for more.');return}if(peerSearchBusy){peers('Already searching. Wait a moment.');return}const a=currentAudit,had=new Set((a.peerPool||[]).map(c=>c.username));halt=false;sel=null;peers(focus?`Looking for creators like @${focus}...`:'Searching for more creators...');parade(false,true);if(focus&&innerWidth<=760)document.querySelector('.bench').scrollIntoView({behavior:'smooth'});
- quiet++;try{await findMorePeers(focus?{focus}:{})}finally{quiet--}if(currentAudit!==a)return;const now=(a.peerPool||[]).filter(c=>!had.has(c.username));if(focus){likeOf=focus;likeSet=new Set(now.map(c=>c.username));tab=now.length?'like':'good'}else tab='good';now.forEach(c=>{mkP(c,c.status).isNew=true});
+ quiet++;try{await track(findMorePeers(focus?{focus}:{}))}finally{quiet--}if(currentAudit!==a||!job)return;const now=(a.peerPool||[]).filter(c=>!had.has(c.username));if(focus){likeOf=focus;likeSet=new Set(now.map(c=>c.username));tab=now.length?'like':'good'}else tab='good';now.forEach(c=>{mkP(c,c.status).isNew=true});
  peers(now.length?`Found ${now.length} new creator${now.length>1?'s':''}${focus?` like @${focus}`:''}. Click one to read about them.`:say1(a.peerDiscovery?.note)||'No new good matches. Add one you know, then search again.')}
 const moreLike=x=>findMore(x.u);
 let cur=null;
@@ -8625,7 +8670,7 @@ function sumData(){const a=currentAudit,s=a.scanSummary||{},by={};hitsAll.forEac
 function sumPage(){const a=currentAudit,ss=a.scanSummary||{},S=sumData(),odd=hitsAll.filter(o=>o.flag),m=a.filterSettings.minOutlierScore;
  const reels=S.flatMap(d=>[...d.hits,...d.rest.map(o=>({...o,c:d.c}))]).sort((a,b)=>b.v-a.v),rest=S.flatMap(d=>d.out.map(w=>({...w,c:d.c}))),miss=rest.filter(o=>o.w===2),pics=rest.filter(o=>o.w<2);
  const mo=S.map(d=>d.mo).filter(Boolean),lo=Math.min(...mo),hi=Math.max(...mo),span=lo===hi?mTxt(hi):`${lo} to ${hi} months`,nR=a.totalReelsScanned||reels.length;
- const BX=[['creators',S.length,'Creators scanned','See how each one did'],['hits',hitsAll.length,'Hits found',odd.length?`${odd.length} need a check`:'Ready to use'],['reels',nR,'Reels scanned',miss.length?`${miss.length} could not be read`:'All were read'],['posts',ss.posts||nR+rest.length,'Posts collected','Reels, photos and slides']];
+ const okN=S.filter(d=>d.n>0).length,BX=[['creators',okN,'Creators scanned',okN<S.length?`${S.length-okN} could not be read`:'See how each one did'],['hits',hitsAll.length,'Hits found',odd.length?`${odd.length} need a check`:'Ready to use'],['reels',nR,'Reels scanned',miss.length?`${miss.length} could not be read`:'All were read'],['posts',ss.posts||nR+rest.length,'Posts collected','Reels, photos and slides']];
  $('sm').hidden=!mo.length;$('sm').replaceChildren(el('b','',`Last ${span}`),el('span','','of Reels from each creator'));
  $('sb').replaceChildren(...BX.map(([k,n,t,s],i)=>{const on=k===stab,b=el('button',on?'on':''),ic=el('i');b.style.setProperty('--c',['#B7DDFF','#FFC6A6','#A9EBCF','#FFB3D3'][i]);ic.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${BI[k]}</svg>`;b.append(ic,el('b','',n),el('span','',t),el('small',k==='reels'&&miss.length?'bad':'',s),el('em','','See list'));b.setAttribute('aria-haspopup','dialog');
   b.onclick=()=>{stab=k;sflt='all';sopen=null;sumPage()};return b}));
@@ -8638,14 +8683,14 @@ function sumPage(){const a=currentAudit,ss=a.scanSummary||{},S=sumData(),odd=hit
  if(stab==='reels')R=[...miss.map(o=>['no',()=>row('',o.t||'Reel',o.c,'bad','Not read, no view count',o.url)]),...reels.map(o=>['ok',()=>row(big(o.v),o.t,o.c,'no',o.x?`Scanned, ${o.x}x usual`:'Scanned',o.url)])];
  if(stab==='hits')R=hitsAll.map(o=>[o.flag?'no':'ok',()=>row(big(o.v),o.t,o.c,o.flag?'chk':'yes',`${o.x}x`+(o.flag?', check first':' usual'),o.url)]);
  $('sd').className='sreels big';$('sd').replaceChildren(...R.filter(r=>sflt==='all'||r[0]===sflt).map(r=>r[1]()));$('sd').scrollTop=0;
- $('sh').textContent=`${hitsAll.length} hit${hitsAll.length===1?'':'s'} found`;$('ss').textContent=`Scan complete. ${S.length} creators${ss.sec?` in ${mins(ss.sec)}`:''}.`;
+ $('sh').textContent=`${hitsAll.length} hit${hitsAll.length===1?'':'s'} found`;$('ss').textContent=`Scan complete. ${okN} creator${okN===1?'':'s'}${ss.sec?` in ${mins(ss.sec)}`:''}.`;
  $('sl').replaceChildren(...S.map(d=>{const c=d.c,op=sopen===c.u,li=el('li',op?'open':''),r=el('div','srow'),b=el('button','hit'),nb=el('div','nb'),nm=el('b');nm.append(link(c.u));
   nb.append(nm,el('span','',c.f?big(c.f)+' followers':''),el('span','only',`${d.n} Reels${d.mo?`, ${mTxt(d.mo)}`:''}, usually ${big(d.md)} views`));b.setAttribute('aria-label',`See all Reels from @${c.u}`);b.setAttribute('aria-expanded',op);b.onclick=()=>{sopen=op?null:c.u;sumPage()};
   r.append(b,face(c),nb,el('span','v',mTxt(d.mo)),el('span','v',d.n),el('span','v',big(d.md)),el('span','hc'+(d.hits.length?'':' zero'),d.hits.length));li.append(r);
   if(op){const ul=el('ul','sreels');ul.append(...[...d.hits,...d.rest].sort((x,y)=>y.v-x.v).map(o=>{const q=el('li'),hit=!!o.raw;q.append(el('b','',big(o.v)),reelLink(o.t,o.url),el('span',hit?(o.flag?'chk':'yes'):'no',hit?(o.flag?`Hit, ${o.x}x, check first`:`Hit, ${o.x}x`):`Not a hit, ${o.x}x${o.x<m?` (needs ${m}x)`:' (too few views)'}`));return q}));li.append(ul)}
   return li}));
  $('sw').textContent=`A Reel is a hit when it got at least ${m} times the views that creator usually gets, and at least ${a.filterSettings.minViews.toLocaleString('en-IN')} views. Pinned Reels do not count towards the usual views. You can change these numbers on the next page, free, without a new scan.`;
- $('sx').replaceChildren(...[['Reels reader',ss.actor],['Finished',ss.at?new Date(ss.at).toLocaleString('en-IN'):''],['Limit per Apify job','$'+Number(settings.spendCapUsd||1.5).toFixed(2)]].filter(r=>r[1]).flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]));
+ $('sx').replaceChildren(...[['Reels reader',ss.actor],['Finished',ss.at?new Date(ss.at).toLocaleString('en-IN'):''],['Money guard limit','$'+Number(settings.spendCapUsd||1.5).toFixed(2)]].filter(r=>r[1]).flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]));
  const deepOn=a.scanDepth!=='fast',n=hitsAll.filter(isP).length;$('sgo').disabled=!hitsAll.length;$('sgo').textContent=deepOn&&n&&!done4()&&!job.done?`Watch all ${n} and see why`:'See the hits';$('sgo2').hidden=!hitsAll.length||!(deepOn&&n)||done4()||job.done}
 $('scl').onclick=()=>$('sbox').close();$('sbox').onclick=e=>{if(e.target===$('sbox')){const r=$('sbox').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('sbox').close()}};$('sbox').onclose=()=>{const i=['creators','hits','reels','posts'].indexOf(stab);stab='';sopen=null;sumPage();$('sb').children[i]?.focus()};
 $('sgo2').onclick=()=>{job.sum=false;draw();atReels()};$('sgo').onclick=()=>{const L=hitsAll.filter(isP);if(done4()||job.done||job.i>3){lookAt(3);return}bk=0;job.sum=false;if(currentAudit.scanDepth!=='fast'&&L.length)doWatch(L,true);else{draw();atReels()}};$('qz').onclick=()=>{if(job.i===3&&!bk){job.sum=true;sig='';draw();scrollTo(0,0)}else lookAt(2)};
@@ -8786,14 +8831,14 @@ function draw(){if(!job||!currentAudit)return;const J=job,a=currentAudit,w4=J.i=
  $('turn').hidden=!J.err;if(J.err){$('tt').textContent=J.err.m;$('tx').textContent='';$('tg').textContent=J.err.sw?'Use the official reader and try again':a.peers?.length?'Go back to creators':'Try again'}
  $('stop').hidden=!run;const ap=!J.err&&(bk?bk===1:J.wait&&J.i===1),hit=!J.err&&(bk?bk>1:J.wait&&(J.i===3||J.i===4)),sm=hit&&(bk?bk===2:J.i===3&&J.sum),idp=J.done&&!bk;$('peers').hidden=!ap;$('sp').hidden=!sm;$('qp').hidden=!hit||sm;$('ip').hidden=!idp;$('solo').hidden=ap||hit||idp;
  $('lb').hidden=!bk;if(bk){const g=Math.min(4,st);$('lbt').textContent=`You are looking at step ${bk}`;$('lbs').textContent=J.done?'This scan is finished and saved.':J.wait?`Step ${g} is waiting for you.`:`Step ${g} is still working, ${p}%.`;$('lbb').textContent=`Go to step ${g}`}
- $('wl').hidden=!w4;$('solo').classList.toggle('onw',w4);if(!w4)$('guess').hidden=true;else{$('cbar').style.width=(at&&a.xrays[at.id]?.status==='watching'?70:25)+'%';const k=a.id+J.t0+B.map(o=>(o.m?1:o.miss?2:o===at?3:0)).join('');
-  if(k!==wsig){const fr=!wsig.startsWith(a.id+J.t0);wsig=k;if(fr)guess(true);$('guess').hidden=!gq;const ms=B.filter(o=>o.miss).length,pr=J.last&&H1.get(J.last);$('wlt').textContent=`${ov-ms} watched${ms?`, ${ms} missed`:''}, ${B.length-ov} to go`;if(at)$('cface').replaceChildren(face(at.c));$('csay').textContent=pr&&pr.miss?'Oops, that one did not open':['Shh, it is starting!','Pass the popcorn','Ooh, look at that!','Wait, play that again','Haha, so good','I did not see that coming'][ov%6];
+ bsDraw(run&&J.i<3&&!J.err);$('wl').hidden=!w4;$('solo').classList.toggle('onw',w4);if(!w4)$('guess').hidden=true;else{$('cbar').style.width=(at&&a.xrays[at.id]?.status==='watching'?70:25)+'%';const k=a.id+J.t0+B.map(o=>(o.m?1:o.miss?2:o===at?3:0)).join('');
+  if(k!==wsig){const fr=!wsig.startsWith(a.id+J.t0);wsig=k;$('guess').hidden=!gq;const ms=B.filter(o=>o.miss).length,pr=J.last&&H1.get(J.last);$('wlt').textContent=`${ov-ms} watched${ms?`, ${ms} missed`:''}, ${B.length-ov} to go`;if(at)$('cface').replaceChildren(face(at.c));$('csay').textContent=pr&&pr.miss?'Oops, that one did not open':['Shh, it is starting!','Pass the popcorn','Ooh, look at that!','Wait, play that again','Haha, so good','I did not see that coming'][ov%6];
    if(!fr&&pr&&pr.m&&J.last!==at?.id&&fun()&&!$('solo').hidden&&!$('run').hidden){const r=$('ctv').getBoundingClientRect();say(pr.x+'x!',r.x+r.width/2-20,Math.max(70,r.y-6))}if(at)J.last=at.id;
    $('wll').replaceChildren(...B.map(o=>{const s=a.xrays[o.id]?.status,l=el('li',o.m?'w1':o.miss?'w3':o===at?'w2':'');l.append(el('span','',o.t),el('b','',o.m?'Watched ✓':o.miss?'Missed':s==='watching'?'Watching now':s==='fetching'?'Opening':'Waiting'));return l}));const c=at&&$('wll').children[B.indexOf(at)];if(c)$('wll').scrollTop=c.offsetTop-$('wll').offsetTop-60}}
  const k=[a.id,J.i,J.wait,J.done,sm,bk,!!J.err,ap,isDeepVisionRunning].join();if(k!==sig){sig=k;if(!hit||sm)pauseAll();if(sm)sumPage();else if(hit){const h2=a.id+bk+J.i;const fr=h2!==hk;hk=h2;hitPage(!fr);if(fr)atReels()}if(idp)ideaPage();if(ap)peers(say1(a.peerDiscovery?.note&&!a.peers.length?a.peerDiscovery.note:''));
   $('flow').replaceChildren(...FLOW.map((n,i)=>{const q=i+1,skip=q===3&&!hitsAll.some(seen)&&st>3,ok=q<st&&!skip,nw=q===st,li=el('li',ok?'ok':nw?'now':''),d=el('span','','');
    d.append(el('b','',n),el('small','',skip?'Skipped':ok?['',`${a.peers.length} creators`,`${a.totalReelsScanned||a.rawReels?.length||0} Reels`,`${watchedN()} videos`,'Ready'][q]:nw?(J.err?'Stopped':sm?'Scan complete':J.wait?'Your turn':'Working now'):q===3&&a.scanDepth==='fast'?'If you want':'Next'));const go=ok||skip||(nw&&bk),H=go?el('button'):li;H.append(el('i','',ok?'✓':q),d);if(go){H.title='Look at this step again';H.onclick=()=>lookAt(q>=Math.min(st,4)?0:q);li.append(H)}if(q===bk)li.classList.add('see');if(nw)li.setAttribute('aria-current','step');return li}))}
- $('rd').replaceChildren(...[['Working now',J.i<3?etx('scan-actor-label'):w4?'Video downloader and Gemini':ideasAIName()],['Status',J.i<3?etx('scan-live-status'):run?'Running':'Stopped'],['Reels so far',J.i===2?etx('scan-live-items'):''],['Time so far',J.i<3?etx('scan-live-timer'):clock((Date.now()-J.t0)/1000)],['Limit per Apify job','$'+Number(settings.spendCapUsd||1.5).toFixed(2)]].filter(r=>r[1]).flatMap(([x,y])=>[el('dt','',x),el('dd','',y)]))}
+ $('rd').replaceChildren(...[['Working now',J.i<3?etx('scan-actor-label'):w4?'Video downloader and Gemini':ideasAIName()],['Status',J.i<3?etx('scan-live-status'):run?'Running':'Stopped'],['Reels so far',J.i===2?etx('scan-live-items'):''],['Time so far',J.i<3?etx('scan-live-timer'):clock((Date.now()-J.t0)/1000)],['Money guard limit','$'+Number(settings.spendCapUsd||1.5).toFixed(2)]].filter(r=>r[1]).flatMap(([x,y])=>[el('dt','',x),el('dd','',y)]))}
 setInterval(()=>{if(running()&&!$('run').hidden)draw()},500);
 $('tg').onclick=async()=>{const J=job;if(!J?.err)return;const sw=J.err.sw;J.err=null;if(sw){J.i=2;J.t0=Date.now();sig='';halt=false;draw();await switchToOfficialAndRetry();draw()}else if(currentAudit.peers?.length)navigateStep(1);else{const h=J.h;job=null;view(false);$('h').value='@'+h;up()}};
 // ---- step 4: every idea is one page of script ----
@@ -8904,7 +8949,7 @@ let hT=0;const reHelp=()=>{clearTimeout(hT);hT=setTimeout(()=>{if($('setup').hid
 const LINES={Scout:['Found one!','So many Reels!','Follow me!'],Watcher:['I saw that.','Popcorn, please!','Play it again!'],Backup:['My turn yet?','Coach, put me in!','I am free!'],pig:['Oink!','Too costly!','I say no!']};let pokes=0;
 const poke=(b,n,z)=>{b.querySelector('.say')?.remove();b.classList.remove('boing');void b.offsetWidth;b.classList.add('boing');const s=el('span','say',z?'Five more minutes...':LINES[n][pokes++%3]);b.append(s);setTimeout(()=>{s.remove();b.classList.remove('boing')},1600)};
 $('helpers').addEventListener('click',e=>{const b=e.target.closest('.buddy');if(b)poke(b,H[[...$('helpers').children].indexOf(b.parentNode)].n,b.parentNode.classList.contains('asleep'))});$('pig').onclick=()=>poke($('pig'),'pig');
-const capShow=()=>{const v=+$('capr').value;$('capv').textContent=`$${v.toFixed(2)} (about ₹${Math.round(v*INR_RATE)})`;$('pig').style.setProperty('--fat',(.72+v*.085).toFixed(3))};
+const capShow=()=>{const v=+$('capr').value;$('capv').textContent=`$${v.toFixed(2)} (about ₹${Math.round(v*INR_RATE)})`;$('pig').style.setProperty('--fat',(.72+Math.min(v,5)*.085).toFixed(3))};
 $('capr').oninput=()=>{$('slider-spend-cap').value=$('capr').value;updateSpendCap();capShow()};
 const MIR=[['va','setup-audience'],['vv','setup-avoid'],['vc','setup-peer-country'],['vi','setup-idea-count'],['gm','setup-gemini-model'],['om','setup-or-model']];
 MIR.forEach(([n,o],i)=>{const f=()=>{$(o).value=$(n).value;$(o).dispatchEvent(new Event(i<3?'input':'change'))};$(n)[i<3?'oninput':'onchange']=f});
@@ -8933,6 +8978,60 @@ addEventListener('DOMContentLoaded',()=>{dress();$('p').value=$('slider-peers').
 // Controls opens right under its button on wide screens
 const placePan=()=>{const x=$('open').getBoundingClientRect().left;root.style.setProperty('--px',Math.min(x,document.documentElement.clientWidth-372)+'px');root.style.setProperty('--pm',Math.max(360,document.documentElement.clientWidth-x+20)+'px')};
 $('open').addEventListener('click',placePan);addEventListener('resize',placePan);addEventListener('DOMContentLoaded',placePan);
+// ---- home, permission to spend, and the show while creators are searched ----
+const box2=(h,p,yes,no,pig)=>new Promise(ok=>{const d=el('dialog','spend'),b=el('div','buddy');b.style.setProperty('--c',pig?'#FFB3D3':'#B5DEFF');b.setAttribute('aria-hidden','true');b.append(el('i','e e1'),el('i','e e2'),el('i','mo'));const y=el('button','go',yes),n=el('button','done',no),H=el('h2','',h);H.id='sph';d.setAttribute('aria-labelledby','sph');d.append(b,H,el('p','',p),y,n);const ttl=document.title,end=v=>{document.title=ttl;d.close();d.remove();ok(v)};y.onclick=()=>end(true);n.onclick=()=>end(false);d.oncancel=e=>{e.preventDefault();end(false)};document.body.append(d);document.title='Your answer, please!';d.showModal();n.focus()});
+window.askSpendUI=(t,usd)=>{const r=Math.max(1,Math.ceil(usd*INR_RATE));return box2(clean()?'Use a dearer tool?':'Oink! May I spend a little?',`${t} It costs at most ₹${r} more.`,`Yes, spend up to ₹${r}`,'No, carry on without it',true)};
+async function goHome(){if(busyNow()){if(!await box2(clean()?'Stop this scan?':'Wait, we are still working!','If you go Home now, this scan stops. What was found so far stays in Saved Audits.','Stop and go Home','Keep scanning'))return;
+  if(busyNow()){const J=job;stopping=halt=true;if(J)J.wait=false;$('navh').disabled=true;if(J&&J.i<5)try{await cancelLiveAudit()}catch(e){}if(J&&J.i<5&&!(J.i===4&&!isDeepVisionRunning))for(let i=0;i<30&&job===J&&stopping;i++)await new Promise(r=>setTimeout(r,300));$('navh').disabled=false;if(stopping&&job===J)finishStop();$('toast-container').replaceChildren();return}}
+ $('toast-container').replaceChildren();if(job){cleanX();save();job=null;bk=0;sig=hk='';team();$('m').textContent='Your last scan is in Saved Audits.'}view(false)}
+$('navh').onclick=goHome;
+const FQ=[],yes2=[];let bsN=0,bsId='';
+window.peerFeed=(u,v,why)=>{FQ.push([u,v,why]);if(FQ.length>40)FQ.shift();if(v==='yes'&&!yes2.includes(u))yes2.push(u)};
+const pick3=a=>a[bsN%a.length],NOPE={not_country:['Lovely, but the party is only for India!'],not_creator:['That is a shop. Shops cannot dance!'],no_reels:['No Reels? No entry!'],private:['That one is locked. Knock knock... nothing.'],inactive_reels:['Shh, that one has slept for 60 days'],inactive:['Too few posts to know you. Sorry!'],low_score:['Wrong party! Different work.','Nice moves, but not our kind'],not_found:['Poof! Gone.']};
+// little scenes: who speaks (0 to 3), what they say, how everybody moves
+const SK=[[[2,'Do we have snacks?'],[1,'We have captions. Many captions.'],[3,'I read one so long, I had a birthday in between'],[2,'Oops! Who mixed up the letters?','mix'],[1,'Quick, put them back before anybody sees!'],[0,'Everybody, jump!','wave'],[2,'I have no legs, but okay','wave'],[1,'So THIS is what they are famous for!'],[3,'Shh, I am reading. With my eyes closed.']],
+[[0,'Open the doors! Similar creators are coming!'],[2,'Is there a dress code?'],[0,'Yes. Good Reels.'],[1,'Psst. Try the light switch!'],[0,'Dance break!','conga'],[2,'Left! No, the other left!','conga'],[3,'I am dizzy, but in a good way','spin'],[1,'Big or small, every creator is welcome'],[3,'I sneezed and the letters flew away','mix'],[0,'Bless you. Letters, back in line!'],[0,'That was fun. Letters, do it again!','again'],[3,'I checked the kitchen too. No creators there.'],[2,'Three friends walk into a Reel...'],[1,'And?'],[2,'I forgot the rest. It was very funny.'],[0,'Wave if you can hear me!','wave']],
+[[0,'Everyone is here! Now show us your Reels!'],[1,'One at a time, please. ONE at a time!'],[3,'I counted to 100, then I sneezed'],[2,'Start again?'],[3,'Start again.','spin'],[0,'Which ones blew up? Not like that, put down the balloon!'],[1,'Celebration jump!','wave'],[2,'Which letter was first again?','mix'],[1,'Let us find out!','again'],[2,'My bag is full of Reels. It is wiggling.','conga'],[3,'Boo! Did I scare you?'],[1,'Yes. A little.']]];
+let skAt=0,skI=0,skS=-1,hold=0;const CW=['#A9EBCF','#FFB3D3','#B5DEFF','#FFD877'];
+const man=(k,n)=>{const p=el('span','pt'),b=el('span','buddy');p.style.setProperty('--n',n);b.style.setProperty('--c',CW[k]);b.append(el('i','e e1'),el('i','e e2'),el('i','mo'));p.append(b);return p};
+function speak(who,t){const b=$('bst'),W=$('bs').clientWidth;b.textContent=t;b.classList.remove('in');void b.offsetWidth;b.classList.add('in');document.querySelectorAll('#bfl .talk').forEach(x=>x.classList.remove('talk'));if(!who)return;who.classList.add('talk');const x=who.offsetLeft+8+who.offsetWidth/2,l=(W-b.offsetWidth)/2;b.style.setProperty('--tail',Math.max(24,Math.min(b.offsetWidth-24,x-l))+'px')}
+// the client's name, one letter on each small bot
+function spell(u){const N=$('bnm'),L=[...u.toUpperCase()],W=$('bs').clientWidth-24,ph=innerWidth<760,g=ph?2:4,w=Math.max(ph?21:18,Math.min(ph?34:46,Math.floor(W/L.length)-g)),ov=L.length*(w+g)-g-W;N.style.setProperty('--g',g+'px');N.style.setProperty('--ov',Math.max(0,ov));N.style.transform='';N.setAttribute('aria-label',u);N.style.setProperty('--w',w+'px');N.replaceChildren(...L.map((c,i)=>{const s=el('span','lt off'),b=el('i','',c);s.style.setProperty('--n',i);s.style.setProperty('--c',cs[i%cs.length]);s.setAttribute('aria-hidden','true');s.append(b);return s}));N.className='nm'+(ov>0?' long':'');build(u,'Letters, please! One at a time!')}
+// the place is empty first; then each letter comes from another side and takes its seat
+let bld=0;
+const ph=()=>innerWidth<760,SKP=SK.map(L=>L.filter(x=>!/letter|find out|before anybody/i.test(x[1])));
+function build(u,first){if(ph()){bld=0;return}const t=++bld,N=$('bnm'),K=[...N.children],S=$('bs'),gap=Math.max(450,Math.min(1000,13000/K.length)),ok=()=>t===bld&&bsId===currentAudit?.id;K.forEach(x=>{x.style.transform='';x.classList.remove('in');x.classList.add('off')});speak($('bfl').children[0],first);
+ N.classList.remove('glide');const ov=+N.style.getPropertyValue('--ov')||0;
+ const next=i=>{if(!ok())return;if(ov)N.style.transform=`translateX(${-Math.max(0,Math.min(ov,(K[i]||K[K.length-1]).offsetLeft-S.clientWidth*.6))}px)`;if(i>=K.length){setTimeout(()=>{if(!ok())return;bld=0;N.style.transform='';if(ov)N.classList.add('glide');$('bfl').classList.add('wave');N.classList.add('wave');speak($('bfl').children[2],'Ta-da! @'+u+'!');skAt=Date.now()+3400;if(fun()&&!$('run').hidden&&!S.hidden){const r=N.getBoundingClientRect();confetti(r.x+r.width/2,r.y+20,26)}},900);return}
+  const x=K[i],W=S.clientWidth,H=S.clientHeight,c=x.textContent,D=[[-x.offsetLeft-120,20],[W-x.offsetLeft+80,-30],[0,-x.offsetTop-260],[-x.offsetLeft-100,-200],[W-x.offsetLeft+60,H*.5],[40,H*.8]][i%6];x.style.setProperty('--fx',D[0]+'px');x.style.setProperty('--fy',D[1]+'px');x.style.setProperty('--fr',(i%2?-1:1)*(180+i%3*90)+'deg');x.classList.remove('off');x.classList.add('in');setTimeout(()=>x.classList.remove('in'),1050);
+  speak($('bfl').children[i%4],c==='_'?'Underscore!':c==='.'?'Dot!':c+'!');setTimeout(()=>next(i+1),gap)};setTimeout(()=>next(0),1300)}
+function mix(on){const K=[...$('bnm').children],P=K.map(x=>[x.offsetLeft,x.offsetTop]),o=K.map((_,i)=>i);if(on)for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}K.forEach((x,i)=>x.style.transform=on?`translate(${P[o[i]][0]-P[i][0]}px,${P[o[i]][1]-P[i][1]}px)`:'')}
+// only the user's switch turns the light on or off
+let lit=true;
+function light(){$('bs').classList.toggle('dark',!lit&&!clean());$('lsw').setAttribute('aria-checked',lit)}
+function bsDraw(on){$('bs').hidden=!on;if(!on)return;light();const a=currentAudit,J=job,F=$('bfl');if(J.i===2)FQ.length=0;
+ if(a.id!==bsId){bsId=a.id;FQ.length=yes2.length=0;skS=-1;F.replaceChildren(...CW.map((_,i)=>man(i,i)));spell(a.targetProfile.username)}
+ if(skS!==J.i){skS=J.i;skI=0;skAt=0;}
+ const n=J.i===2?a.peers.length:yes2.filter(u=>!FQ.some(q=>q[0]===u)).length;$('bsy').textContent=n?`${n} ${n===1?'creator':'creators'} found`:'';
+ if(bld||Date.now()<skAt)return;const dn=fun(),mood=m=>{['wave','conga','spin'].forEach(k=>{F.classList.toggle(k,m===k);$('bnm').classList.toggle(k,m===k)});mix(dn&&m==='mix')};
+ // somebody real is at the door; between guests the friends keep talking
+ const f=(hold=FQ.length?hold+1:0)%4===3&&FQ.length<9?null:FQ.shift();
+ if(f){bsN++;const[u,v,w]=f;mood('');skAt=Date.now()+(FQ.length>10?1500:2700);const host=F.children[bsN%4];
+  if(v==='yes'){speak(host,pick3(['Make way for','Ooh! Come in,','Same kind of work! Hello,','Our kind of people! Welcome,'])+' @'+u+'!');if(dn&&!$('run').hidden)setTimeout(()=>{const r=host.getBoundingClientRect();if(r.width)confetti(r.x+r.width/2,r.y,12)},200)}
+  else speak(host,v==='close'?pick3(['So close! Please wait near the door.','A cousin, not a twin. We will remember you.']):pick3(NOPE[w]||['Not this one!']));return}
+ const L=(ph()?SKP:SK)[J.i],[who,t,m]=L[skI++%L.length];mood(m);if(m==='again'){build(a.targetProfile.username,t);return}speak(F.children[who],t);skAt=Date.now()+Math.max(3200,t.length*85)}
+$('lsw').onclick=e=>{e.stopPropagation();lit=!lit;light();if(bld)return;const L=lit?['Ah, there you are!','Good morning again!','My eyes! So bright!']:[ph()?'Who turned off the light?':'Look, the name glows!','Ooh, disco time!','I can only see eyes. Hello, eyes!'];speak($('bfl').children[bsN%4],L[bsN++%3]);skAt=Date.now()+2600};
+// touch anybody and they jump; touch the floor and it sparkles. Nothing to win or lose.
+$('bs').onclick=e=>{const p=e.target.closest('.pt');if(p&&!bld){speak(p,['Hey, that tickles!','Boop!','Again! Again!','You found my nose'][bsN++%4]);skAt=Date.now()+2200}if(fun())confetti(e.clientX,e.clientY,p?14:8)};
+
+// ---- Money guard: a scan may not pass it without a yes, and the yes raises it ----
+async function askCap(t,need,no){const to=Math.max(capNow()+.5,Math.ceil(need*4)/4);if(!await box2(clean()?'Raise the spending limit?':'Oink! My piggy belt is too tight!',`${t} Shall I raise it to ₹${Math.round(to*INR_RATE)} ($${to.toFixed(2)})? You can change it any time in Setup.`,`Yes, raise it to ₹${Math.round(to*INR_RATE)}`,no,true))return false;
+ settings.spendCapUsd=to;$('slider-spend-cap').value=to;$('val-spend-cap').textContent='$'+to.toFixed(2)+' max';saveSettings();$('capr').value=to;capShow();updateLiveEstimates();return true}
+let capAsk=null;
+function guard(){const a=currentAudit;if(!a||a.isSample)return Promise.resolve(true);if(capAsk)return capAsk;const spent=sCost(a);if(spent<capNow())return Promise.resolve(true);
+ const step=job?job.i:0;if(a.capNo===step+'/'+capNow()){showToast('Your Money guard stopped this step. You can raise it in Setup.','error');return Promise.resolve(false)}
+ capAsk=askCap(`This scan has used ₹${Math.round(spent*INR_RATE)} so far and has reached your Money guard of ₹${Math.round(capNow()*INR_RATE)}.`,spent+.5,'No, stop spending').then(ok=>{if(!ok)a.capNo=step+'/'+capNow();return ok}).finally(()=>{capAsk=null});return capAsk}
+
 })();
 </script>
 </body>
