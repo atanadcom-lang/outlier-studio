@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="fun">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,7 +8,7 @@
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +17,12 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['inherit'],
+          },
+          fontSize: { xs: ['14px', '1.45'], sm: ['15.5px', '1.5'] },
+          colors: {
+            slate: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [n, `rgb(var(--s${n}) / <alpha-value>)`])),
+            indigo: { 50: '#F1ECFF', 100: '#E3DCFA', 200: '#D0C4F7', 300: '#B3A0EE', 400: '#9079DE', 500: '#7458D0', 600: '#5A3FC0', 700: '#4A32A5', 800: '#3B2787' },
           },
         },
       },
@@ -76,6 +81,106 @@
       cursor: pointer;
     }
 
+    /* ===== Look: Fun / Clean (colours used by the whole app) ===== */
+    :root{--bg:#EAE4FF;--ink:#2E1B52;--soft:#5D4A85;--paper:#FBFAFF;--pop:#FF7F5C;--popink:#2E1B52;--tint:#D9CFFF;--rad:22px;
+      --s50:244 240 255;--s100:234 228 255;--s200:221 211 251;--s300:198 184 240;--s400:117 101 154;--s500:93 74 133;--s600:93 74 133;--s700:70 51 110;--s800:56 36 95;--s900:46 27 82}
+    [data-look=clean]{--bg:#F3F1FA;--ink:#241A45;--soft:#5E5679;--paper:#fff;--pop:#5A3FC0;--popink:#fff;--tint:#E3DCFA;--rad:14px;
+      --s50:248 246 253;--s100:243 241 250;--s200:227 222 242;--s300:207 199 230;--s400:112 103 142;--s500:94 86 121;--s600:94 86 121;--s700:69 60 102;--s800:51 41 84;--s900:36 26 69}
+    html body{background:var(--bg);color:var(--ink);font-family:"Baloo 2","Segoe UI",system-ui,sans-serif}
+    html[data-look=clean] body{font-family:Figtree,"Segoe UI",system-ui,sans-serif}
+    html body .text-\[10px\],html body .text-\[11px\]{font-size:13px;line-height:1.35}
+    [data-look=fun] button.bg-indigo-600,[data-look=fun] button.bg-indigo-600:hover{background:var(--pop);color:var(--popink)}
+    [data-look=fun] button.bg-indigo-600 *{color:inherit}
+    [data-look=fun] .rounded-2xl{border-radius:26px}[data-look=fun] .rounded-xl{border-radius:18px}
+    .lookb{display:flex;background:rgb(var(--s100));border-radius:14px;padding:3px}.lookb button{padding:5px 12px;border-radius:11px;font-weight:700;font-size:14px}.lookb .on{background:var(--ink);color:#fff}
+    #start-screen summary,.osum summary{cursor:pointer;font-weight:700}
+    .ostage{display:flex;justify-content:center;align-items:flex-end;gap:10px;height:92px;overflow:hidden;margin-bottom:-24px}
+    .oreel{width:88px;height:76px;border-radius:46px 46px 0 0;background:var(--c);position:relative;transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+    .oreel:nth-child(even){transform:translateY(16px)}.oreel:hover{transform:translateY(-8px)}
+    .oreel i{position:absolute;top:24px;width:17px;height:17px;border-radius:50%;background:#fff;left:calc(50% - 21px)}.oreel i+i{left:calc(50% + 4px)}
+    .oreel i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--ink);transform:translate(var(--ex,0),var(--ey,0))}
+    .oreel s{position:absolute;top:47px;left:50%;width:18px;height:9px;border-radius:2px 2px 12px 12px;background:var(--ink);transform:translateX(-50%)}
+    [data-look=clean] .ostage{display:none}
+    .owalk{position:fixed;left:0;bottom:8px;z-index:60;pointer-events:none;width:48px;height:44px;border-radius:24px 24px 9px 9px;background:var(--c)}
+    .owalk::before,.owalk::after{content:"";position:absolute;top:14px;width:8px;height:8px;border-radius:50%;background:var(--ink)}.owalk::before{left:12px}.owalk::after{right:12px}
+    /* Steps: one slim line */
+    [id^=stepper-sub-]{display:none}[id^=stepper-]:is(button){padding:6px 12px;min-height:44px;border-width:2px}div:has(>div>#stepper-1){padding:6px}#workspace-container{row-gap:0}
+    #toast-container{bottom:108px}
+    @media(max-width:640px){div:has(>#stepper-1){grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}[id^=stepper-]:is(button){justify-content:center;padding:4px;min-height:42px}[id^=stepper-]:is(button)>.min-w-0{display:none}[id^=stepper-]:is(button)[class*=border-2]>.min-w-0{display:none}header{position:static!important}header nav button{white-space:nowrap}#toast-container{left:12px;right:12px;bottom:96px}header .h-16{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}header nav{order:3;width:100%}header nav button{flex:1;justify-content:center;padding:8px 4px!important;font-size:14px!important}.ostage{gap:5px}.oreel{width:62px}}
+
+    /* ===== Step 3: Reels like Instagram, insights beside them ===== */
+    .os{color:var(--ink);font-size:17px;line-height:1.35}
+    .os button{font-family:inherit;font-weight:700;cursor:pointer;min-height:44px;color:inherit}
+    .os :focus-visible,.lookb :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+    .os [hidden]{display:none!important}
+    .os .lk{min-height:36px;padding:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;text-align:left;color:var(--ink)}
+    .os .pill{background:var(--paper);border-radius:15px;padding:0 18px}
+    .os .solid{background:var(--ink);color:#fff;border-radius:16px;padding:0 18px;min-height:48px}
+    .os .pop{background:var(--pop);color:var(--popink)}
+    .os .go{background:var(--pop);color:var(--popink);border-radius:24px;padding:0 24px;font-size:18px;min-height:52px}
+    .os button:disabled{opacity:.45;cursor:default}
+    .rtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .rtop h2{font-size:26px;font-weight:800;line-height:1.15}.rtop p{color:var(--soft);font-size:16px}
+    .rbtn{display:flex;gap:8px;position:relative}
+    .rmore{position:absolute;right:0;top:calc(100% + 8px);z-index:9;background:var(--paper);border-radius:18px;padding:8px 18px;box-shadow:0 12px 34px rgba(60,30,130,.25);display:grid;white-space:nowrap}
+    .rctl{display:flex;align-items:center;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin:14px 0}
+    .rchips{display:flex;flex-wrap:wrap;gap:8px}.os .rchips button{background:var(--paper);border-radius:14px;padding:0 14px;min-height:42px;font-size:16px}.os .rchips .on{background:var(--ink);color:#fff}
+    .sl{display:flex;align-items:center;gap:14px;width:min(460px,100%)}.sl label{font-weight:700;white-space:nowrap}
+    .os input[type=range]{height:10px;background:var(--tint);flex:1;min-width:0}
+    .os input[type=range]::-webkit-slider-thumb{width:26px;height:26px;background:var(--ink)}
+    .rstage{display:grid;grid-template-columns:auto minmax(0,560px);justify-content:center;gap:34px;align-items:start}
+    .phonecol{display:flex;align-items:center;gap:12px}
+    .phone{--h:clamp(460px,calc(100dvh - 385px),700px);position:relative;height:var(--h);width:calc(var(--h)*.6);border-radius:34px;overflow:hidden;background:#1B1233;border:5px solid var(--ink)}
+    [data-look=clean] .phone{border-width:3px;border-radius:28px}
+    .feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior-y:contain}.feed::-webkit-scrollbar{display:none}
+    .feed .none{color:#fff;padding:120px 24px;text-align:center}
+    .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;color:#fff;background:linear-gradient(160deg,var(--b),var(--a) 75%);display:flex;flex-direction:column;overflow:hidden}
+    .slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#120B24}
+    .stop{position:relative;display:flex;align-items:center;gap:8px;padding:12px 14px 26px;min-width:0;background:linear-gradient(rgba(20,10,45,.7),transparent)}
+    .ini{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);color:#241A45;font-weight:800;font-size:16px}
+    .stop .who{flex:1;min-width:0;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere;line-height:1.2}
+    .sx{background:#A9EBCF;color:#241A45;border-radius:12px;padding:3px 10px;font-size:16px}
+    .rcap{position:relative;margin:auto 16px;align-self:center;text-align:center;font-size:21px;font-weight:800;line-height:1.25;background:rgba(20,10,45,.6);border-radius:14px;padding:10px 14px;text-wrap:balance;overflow-wrap:anywhere}
+    .slow{position:relative;display:flex;align-items:center;gap:10px;padding:0 14px;min-height:46px;font-size:14px;font-weight:600;margin-top:auto}
+    .rcap+.slow{margin-top:0}
+    .os .pp{width:42px;min-height:42px;border-radius:50%;background:#fff;color:#241A45;padding:0;flex:none;display:grid;place-items:center}.pp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .pbar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.4);overflow:hidden}.pbar span{display:block;height:100%;width:0;background:#fff}
+    .playig{color:#241A45;background:#fff;border-radius:16px;padding:0 18px;min-height:44px;display:inline-flex;align-items:center;margin:auto;font-size:16px;font-weight:700}
+    .srow4{position:relative;display:flex;gap:4px;margin:8px 10px 12px;background:rgba(20,10,45,.72);border-radius:18px;padding:5px}
+    .os .num{flex:1;min-width:0;display:grid;justify-items:center;padding:6px 2px;border-radius:14px;color:#fff;min-height:0;line-height:1.2}.num b{font-size:16px}.num small{font-size:12px;white-space:nowrap}
+    .os .cbtn{background:#fff;color:#241A45;flex:1.3}.os .cbtn.ok{background:#A9EBCF}
+    .ric{display:grid;place-items:center;flex:none}.ric svg,.rnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .rnav{display:grid;gap:8px;justify-items:center}.os .rnav button{background:var(--paper);border-radius:50%;width:50px;min-height:50px;padding:0;display:grid;place-items:center}
+    .os .rnav #rall{width:auto;border-radius:14px;min-height:40px;padding:0 10px;font-size:15px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+    .ins{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+    .qhead{display:flex;align-items:baseline;gap:10px;font-size:19px;font-weight:600}.bigx{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.03em}[data-look=fun] .bigx{color:#C93F22}
+    .qnum{color:var(--soft);margin-top:-6px}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}.tags i,.os .tags button{font-style:normal;font-size:15px;font-weight:700;background:#B7DDFF;color:#241A45;border-radius:10px;padding:4px 12px;min-height:0}.os .tags button{background:#FFD877;text-decoration:underline}.tags .c{background:#A9EBCF}.tags .f{background:#FFE9A8}
+    .warn{background:#FFF1C9;color:#241A45;border-radius:16px;padding:12px 16px}
+    .roles{display:flex;gap:4px;background:var(--paper);border-radius:18px;padding:5px}.os .roles button{flex:1;border-radius:14px;min-height:42px}.os .roles .on{background:var(--ink);color:#fff}
+    .os .icard{display:flex;align-items:center;gap:14px;text-align:left;background:var(--paper);border:3px solid transparent;border-radius:var(--rad);padding:10px 16px;min-height:68px;width:100%;color:var(--ink);font-weight:400}
+    .icard>div{flex:1;min-width:0}.icard small{display:block;font-size:15px;font-weight:600;color:var(--soft)}.icard b{display:block;font-size:18px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}.icard em{font-style:normal;font-size:14px;font-weight:600;color:var(--soft);white-space:nowrap}
+    .icard .ric{width:42px;height:42px;border-radius:50%;background:#FFC6A6;color:#241A45}.icard.ed:nth-of-type(even) .ric{background:#B7DDFF}.os .yours{background:#FFE9A8;color:#241A45}.yours .ric{background:#FFD152}.yours small{color:#5B4300}
+    .os .why{display:block}.why summary{display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none}.why summary::-webkit-details-marker{display:none}.why summary>div{flex:1;min-width:0}.chev{font-size:26px;font-weight:700;line-height:1;width:26px;text-align:center}.why[open] .chev{transform:rotate(45deg)}.os .why .icard{padding:8px 0 8px 12px;min-height:52px;border-width:0 0 0 4px;border-color:var(--tint);border-radius:0;margin-top:6px}
+    .dact{display:flex;flex-wrap:wrap;gap:8px 12px}.dlinks{display:flex;flex-wrap:wrap;gap:0 20px}
+    .rbar{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:20px;background:var(--paper);border-radius:24px;padding:10px 12px 10px 22px;margin:18px auto 0;box-shadow:0 8px 30px rgba(60,30,130,.2);max-width:900px}.rbar>div{flex:1;min-width:0}.rbar b{display:block;font-size:19px;line-height:1.2}.rbar span{font-size:16px;color:var(--soft)}
+    .sheet{position:absolute;inset:auto 0 0;max-height:76%;min-height:45%;overflow:auto;background:var(--paper);color:var(--ink);border-radius:24px 24px 0 0;padding:14px 14px 16px}
+    .stp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:8px}.stp h3{font-size:22px;font-weight:800}.os .stp button{background:var(--tint);border-radius:14px;padding:0 16px}
+    .sheet p{font-size:16px;margin:4px 0}.sheet .go{width:100%;margin-top:8px}.sheet ul{margin-top:8px}.sheet li{padding:8px 0;border-top:2px solid var(--bg);font-size:16px;line-height:1.3;overflow-wrap:anywhere}.sheet li small{display:block;color:var(--soft);font-size:14px}
+    .cnt{display:flex;gap:6px;margin:8px 0}.os .cnt>*{flex:1;min-width:0;min-height:44px;border-radius:12px;background:var(--bg);padding:0 4px;font-weight:600;font-size:16px;text-align:center}.os .cnt .on{background:var(--ink);color:#fff}
+    dialog.os{border:0;border-radius:var(--rad);background:var(--paper);color:var(--ink);padding:20px;margin:auto;width:min(860px,calc(100% - 32px));max-height:88dvh;box-shadow:0 18px 50px rgba(60,30,130,.3)}dialog.os::backdrop{background:rgba(46,27,82,.45)}
+    dialog.os .pill{background:var(--bg)}
+    .qf{display:grid;gap:14px}.qf label{font-weight:700}.qf select{display:block;width:100%;height:48px;border-radius:14px;background:var(--bg);padding:0 12px;margin-top:4px;font-weight:600}
+    .biglearn{font-size:28px;font-weight:800;line-height:1.15;text-wrap:balance}.sub2{color:var(--soft);margin:6px 0 14px}
+    .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lcard{background:var(--bg);border-radius:var(--rad);padding:14px 16px;line-height:1.3;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-content:start}
+    .lcard .ric{grid-row:1/4;width:44px;height:44px;border-radius:50%;background:var(--c);color:#241A45;font-weight:800;font-size:21px;font-style:normal}.lcard>small{font-size:15px;color:var(--soft);font-weight:600}.lcard>b{font-size:20px;line-height:1.2}.lcard .ex{font-size:16px;overflow-wrap:anywhere}.lcard em{grid-column:1/-1;font-style:normal;font-weight:600;font-size:15px;color:var(--soft);margin-top:8px}.lcard .ev,.lcard .lk{grid-column:1/-1}.new1{grid-column:1/-1;background:#FFE9A8;color:#241A45}.new1>small,.new1 .ex{color:#5B4300}
+    .ev{display:grid;gap:4px}.ev li,.os .alist button{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:14px;padding:6px 10px}.ev li>div,.alist button>div{flex:1;min-width:0}.ev a{display:block;font-size:14px;color:var(--soft);text-decoration:underline}.os .ev button{min-height:0;text-align:left;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.os .ev button:hover{text-decoration:underline}
+    .alist{display:grid;gap:4px}.os .alist button{width:100%;text-align:left}.os .alist button:hover{background:var(--bg)}.os .alist .cur button{background:var(--tint)}.alist b{display:block;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.alist small{color:var(--soft);font-weight:500;font-size:14px}.alist .tags i{font-size:13px;padding:1px 8px}
+    .bgrp h4{font-size:18px;font-weight:800;margin:16px 0 4px}.bgrp p{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;margin:6px 0;font-size:16px;overflow-wrap:anywhere}.bgrp p>span:first-child{color:var(--soft)}
+    @media(max-width:900px){.rstage{gap:18px}.phonecol{flex-direction:column}.rnav{grid-auto-flow:column;align-items:center}}
+    @media(max-width:760px){.rtop h2{font-size:22px}.rbtn{width:100%}.rbtn>button{flex:1;padding:0 6px!important}.rctl{margin:10px 0}.rchips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.os .rchips button{flex:none}.rstage{grid-template-columns:minmax(0,1fr)}.phonecol{gap:8px}.phone{--h:min(560px,calc(100dvh - 200px));width:100%;max-width:350px}.feed{overscroll-behavior-y:auto}.icard em{display:none}.os .icard{padding:9px 12px;gap:11px}.icard .ric{width:38px;height:38px}.why .icard .ric{display:none}.dact>*{flex:1}.rbar{gap:2px 14px;bottom:6px;padding:8px 8px 8px 14px;flex-wrap:wrap}.rbar>div{flex:1 1 40%}.rbar b{font-size:16px}.rbar span{display:block;font-size:14px;line-height:1.25}.os .rbar .go{padding:0 16px;font-size:16px;order:2}.os .rbar .lk{order:3}.lgrid{grid-template-columns:minmax(0,1fr)}.biglearn{font-size:24px}#oslearn,#ospop{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:14px 10px}.bgrp p{grid-template-columns:minmax(0,1fr);gap:0}}
+    @media(prefers-reduced-motion:reduce){.owalk{display:none}}
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -130,7 +235,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+<body class="min-h-screen flex flex-col">
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -166,8 +271,9 @@
         </button>
       </nav>
 
-      <!-- Top-Right Live Status Pills -->
-      <div class="hidden sm:flex items-center gap-2">
+      <!-- Look switch and live status -->
+      <div class="lookb" role="group" aria-label="Look"><button type="button" id="look-fun" onclick="osLook('fun')">Fun</button><button type="button" id="look-clean" onclick="osLook('clean')">Clean</button></div>
+      <div class="hidden lg:flex items-center gap-2">
         <button id="apify-status-pill" onclick="switchMainTab('setup')" class="flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100">
           <span id="apify-status-dot" class="w-2 h-2 rounded-full bg-indigo-500"></span>
           <span id="apify-status-text">Sample Mode</span>
@@ -190,19 +296,16 @@
 
       <!-- START SCREEN -->
       <div id="start-screen" class="space-y-6">
+        <div class="ostage" id="os-stage" aria-hidden="true"></div>
 
         <!-- Hero Single-Input Card -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
           <div class="max-w-3xl mx-auto text-center space-y-2.5">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>Find Reels beating their creator median by 3x+</span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Turn any Instagram profile into shootable Reel ideas
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+              Find the Reels that blew up
             </h1>
             <p class="text-sm sm:text-base text-slate-600">
-              Paste a public Instagram link or @handle. Outlier Studio finds similar niche accounts, calculates per-creator medians, lets Gemini watch the winning videos, and writes director-ready Reel briefs.
+              Drop a handle. We spot the hits from creators like them and help you make your own.
             </p>
           </div>
 
@@ -217,7 +320,7 @@
                   id="ig-target-input"
                   type="text"
                   oninput="handleTargetInputChange()"
-                  placeholder="Paste an Instagram profile link or @handle (e.g. @brewhouse.co)"
+                  placeholder="Instagram link or @handle"
                   class="w-full pl-12 pr-36 py-3.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none text-sm sm:text-base text-slate-900 placeholder-slate-400 transition-all"
                 />
                 <!-- Live Inline Detection Pill -->
@@ -233,9 +336,10 @@
 
             <!-- Collapsible Manual Peer Accounts Pill -->
             <div>
-              <div id="manual-peers-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <label for="manual-peers-input" class="block text-xs font-semibold text-slate-800 mb-1">
-                  Similar profiles you already know (2 to 3 is best)
+              <details id="manual-peers-box" class="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200">
+                <summary class="text-sm text-slate-900">+ Add creators you already know</summary>
+                <label for="manual-peers-input" class="block text-xs font-semibold text-slate-800 mt-2 mb-1">
+                  2 to 3 is best
                 </label>
                 <p class="text-[11px] text-slate-500 mb-2">Apify opens these profiles, collects Instagram's own "similar accounts" for each, and shows you the best matches. Profiles that appear under 2 or more of your picks come first.</p>
                 <textarea
@@ -245,12 +349,12 @@
                   placeholder="@peer_one, @peer_two, @peer_three"
                   class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none text-sm text-slate-900"
                 ></textarea>
-              </div>
+              </details>
             </div>
 
             <!-- 2-Card Scan Depth Selector -->
             <div class="pt-2 space-y-2.5">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Choose Scan Depth</div>
+              <div class="text-sm font-bold text-slate-900">What do you want?</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <!-- Fast Radar -->
                 <button
@@ -264,11 +368,11 @@
                   </div>
                   <div class="space-y-1 flex-1">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm font-bold text-slate-900">Fast Radar</span>
-                      <span class="text-[11px] font-semibold text-slate-500">~45 sec</span>
+                      <span class="text-base font-bold text-slate-900">Just find the hits</span>
+                      
                     </div>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                      Captions and median outlier math only. Fast and lower cost for quick topic scans.
+                      A list of Reels with far more views than usual
                     </p>
                   </div>
                 </button>
@@ -286,13 +390,12 @@
                   <div class="space-y-1 flex-1">
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-1.5">
-                        <span class="text-sm font-bold text-slate-900">Deep Vision</span>
-                        <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Recommended</span>
+                        <span class="text-base font-bold text-slate-900">Find hits and explain them</span>
                       </div>
-                      <span class="text-[11px] font-semibold text-indigo-700">~2 min</span>
+                      
                     </div>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                      Fetches MP4s so Gemini watches hooks, on-screen text, pacing, and builds shootable shot lists.
+                      AI also watches the videos and tells you why they worked
                     </p>
                   </div>
                 </button>
@@ -320,14 +423,14 @@
                 class="flex-1 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
               >
                 <i data-lucide="radar" class="w-4 h-4"></i>
-                <span>Start Audit</span>
+                <span>Start scan</span>
               </button>
               <button
                 onclick="runSampleAudit()"
                 class="px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <i data-lucide="play-circle" class="w-4 h-4 text-indigo-600"></i>
-                <span>Try Interactive Sample Audit (@brewhouse.co)</span>
+                <span>Try the sample</span>
               </button>
             </div>
           </div>
@@ -337,8 +440,8 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Scan Controls &amp; Live Estimate</h2>
-              <p class="text-xs text-slate-500">Adjust scan breadth and outlier strictness. Estimates update live in USD and INR.</p>
+              <h2 class="text-base font-bold text-slate-900">Cost and time</h2>
+              <p class="text-xs text-slate-500">Open Controls to change how many creators, Reels and videos.</p>
             </div>
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold self-start sm:self-auto">
               <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -346,59 +449,8 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Slider 1 -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i> Similar Peers
-                </label>
-                <span id="val-peers" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">10 peers</span>
-              </div>
-              <input id="slider-peers" type="range" min="5" max="15" step="1" value="10" oninput="updateLiveEstimates()" />
-              <div class="flex justify-between text-[11px] text-slate-400"><span>5</span><span>15</span></div>
-            </div>
-
-            <!-- Slider 2 -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="film" class="w-3.5 h-3.5 text-indigo-600"></i> Reels per Peer
-                </label>
-                <span id="val-reels" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">36 reels</span>
-              </div>
-              <input id="slider-reels" type="range" min="20" max="48" step="2" value="36" oninput="updateLiveEstimates()" />
-              <div class="text-[11px] text-slate-400">36+ gives a clean median</div>
-            </div>
-
-            <!-- Slider 3 -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="trending-up" class="w-3.5 h-3.5 text-violet-600"></i> Outlier Threshold
-                </label>
-                <span id="val-threshold" class="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-xs font-bold">3.0x median</span>
-              </div>
-              <input id="slider-threshold" type="range" min="2.0" max="8.0" step="0.5" value="3.0" oninput="updateLiveEstimates()" />
-              <div class="flex justify-between text-[11px] text-slate-400"><span>2.0x</span><span>8.0x</span></div>
-            </div>
-
-            <!-- Slider 4 -->
-            <div id="slider-watch-wrapper" class="space-y-2 transition-opacity">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-600"></i> Videos to Watch
-                </label>
-                <span id="val-watch" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">5 videos</span>
-              </div>
-              <input id="slider-watch" type="range" min="3" max="31" step="1" value="5" oninput="updateLiveEstimates()" />
-              <div class="flex justify-between text-[11px] text-slate-400"><span>3</span><span>All outliers</span></div>
-              <div id="watch-helper-text" class="text-[11px] text-emerald-600 font-medium">Active in Deep Vision</div>
-            </div>
-          </div>
-
           <!-- Live Cost & Time Estimator Bar -->
-          <div class="mt-6 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600">
                 <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
@@ -431,7 +483,60 @@
               </div>
             </div>
           </div>
+          <details class="mt-4"><summary class="text-sm text-slate-900">Controls</summary><div class="mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Slider 1 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i> Similar Peers
+                </label>
+                <span id="val-peers" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">10 peers</span>
+              </div>
+              <input id="slider-peers" type="range" min="5" max="15" step="1" value="10" oninput="updateLiveEstimates()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>5</span><span>15</span></div>
+            </div>
+
+            <!-- Slider 2 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="film" class="w-3.5 h-3.5 text-indigo-600"></i> Reels per Peer
+                </label>
+                <span id="val-reels" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">36 reels</span>
+              </div>
+              <input id="slider-reels" type="range" min="20" max="48" step="2" value="36" oninput="updateLiveEstimates()" />
+              <div class="text-[11px] text-slate-400">36+ gives a clean median</div>
+            </div>
+
+            <!-- Slider 3 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5 text-violet-600"></i> What counts as a hit
+                </label>
+                <span id="val-threshold" class="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-xs font-bold">3.0x median</span>
+              </div>
+              <input id="slider-threshold" type="range" min="2.0" max="8.0" step="0.5" value="3.0" oninput="updateLiveEstimates()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>2.0x</span><span>8.0x</span></div>
+            </div>
+
+            <!-- Slider 4 -->
+            <div id="slider-watch-wrapper" class="space-y-2 transition-opacity">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-600"></i> Videos to Watch
+                </label>
+                <span id="val-watch" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">5 videos</span>
+              </div>
+              <input id="slider-watch" type="range" min="3" max="31" step="1" value="5" oninput="updateLiveEstimates()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>3</span><span>All outliers</span></div>
+              <div id="watch-helper-text" class="text-[11px] text-emerald-600 font-medium">These are watched and explained</div>
+            </div>
+          </div>
+
           <div id="est-breakdown" class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs text-slate-600"></div>
+          </div></details>
         </div>
       </div>
 
@@ -446,7 +551,7 @@
             <button type="button" id="stepper-1" onclick="navigateStep(1)" class="text-left flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50 transition-all">
               <div id="stepper-dot-1" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</div>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 truncate">Profile &amp; Peers</div>
+                <div class="text-xs font-bold text-slate-900 truncate">Creators</div>
                 <div id="stepper-sub-1" class="text-[11px] text-slate-500 truncate">Ready</div>
               </div>
             </button>
@@ -454,7 +559,7 @@
             <button type="button" id="stepper-2" onclick="navigateStep(2)" class="text-left flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50 opacity-60 transition-all">
               <div id="stepper-dot-2" class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">2</div>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 truncate">Outlier Radar</div>
+                <div class="text-xs font-bold text-slate-900 truncate">Scan</div>
                 <div id="stepper-sub-2" class="text-[11px] text-slate-500 truncate">Waiting</div>
               </div>
             </button>
@@ -462,7 +567,7 @@
             <button type="button" id="stepper-3" onclick="navigateStep(3)" class="text-left flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50 opacity-60 transition-all">
               <div id="stepper-dot-3" class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">3</div>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 truncate">Pick Reels &amp; Watch</div>
+                <div class="text-xs font-bold text-slate-900 truncate">Reels and why</div>
                 <div id="stepper-sub-3" class="text-[11px] text-slate-500 truncate">Waiting</div>
               </div>
             </button>
@@ -470,7 +575,7 @@
             <button type="button" id="stepper-4" onclick="navigateStep(4)" class="text-left flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50 opacity-60 transition-all">
               <div id="stepper-dot-4" class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">4</div>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 truncate">Shootable Ideas</div>
+                <div class="text-xs font-bold text-slate-900 truncate">Ideas</div>
                 <div id="stepper-sub-4" class="text-[11px] text-slate-500 truncate">Waiting</div>
               </div>
             </button>
@@ -660,117 +765,54 @@
         <!-- ========================================================= -->
         <!-- STEP 3 PANEL: CHERRY-PICK & VIDEO X-RAY                   -->
         <!-- ========================================================= -->
-        <div id="panel-step-3" class="hidden space-y-5 pb-44 animate-fade-in">
-
-          <!-- Account Summary Strip -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 id="s3-handle" class="text-xl font-extrabold text-slate-900">@brewhouse.co</h2>
-                <span id="s3-depth-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">Deep Vision</span>
-                <span id="s3-sample-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">Sample Audit</span>
+        <div id="panel-step-3" class="hidden animate-fade-in os">
+          <div class="rtop">
+            <div><h2 id="os-title"></h2><p id="os-sub"></p></div>
+            <div class="rbtn">
+              <button type="button" class="solid pop" id="os-learnbtn" onclick="osLearn()">Learnings</button>
+              <button type="button" class="pill" onclick="document.getElementById('osfilter').showModal()">Filters</button>
+              <button type="button" class="pill" id="os-more" aria-expanded="false" onclick="osMore()">More</button>
+              <div class="rmore" id="os-moremenu" hidden>
+                <button type="button" class="lk" onclick="exportReferencesXlsx()">Download Excel</button>
+                <button type="button" class="lk" onclick="navigateStep(2)">Scan results</button>
+                <button type="button" class="lk" onclick="navigateStep(1)">Change creators</button>
+                <button type="button" class="lk" onclick="resetToStartScreen()">New scan</button>
               </div>
-              <div class="text-xs text-slate-600">
-                <span id="s3-followers" class="font-bold text-slate-900">14.2K followers</span> &bull;
-                <span id="s3-niche" class="font-medium text-indigo-700">Specialty Coffee &amp; Home Brewing</span> &bull;
-                <span id="s3-stats-inline">8 peers, 160 Reels analyzed</span>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="exportReferencesXlsx()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5" title="2 sheets: Learnings (what worked and why) and Outliers (every Reel with everything on its card)">
-                <i data-lucide="sheet" class="w-3.5 h-3.5"></i><span>Download Learnings (Excel)</span>
-              </button>
-              <button onclick="navigateStep(1)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
-                Edit Peers
-              </button>
-              <button onclick="resetToStartScreen()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-                + New Audit
-              </button>
             </div>
           </div>
-
-          <!-- Top Live Re-Filter & Quick Chips Bar ($0 Cost Client-Side Recalc) -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
-                <h3 class="text-sm font-bold text-slate-900">Live Outlier Filter (Instant, $0 Extra Cost)</h3>
-              </div>
-              <div class="flex items-center gap-2">
-                <label for="s3-sort-select" class="text-xs font-medium text-slate-500">Sort by:</label>
-                <select id="s3-sort-select" onchange="applyLiveRefilter()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-600">
-                  <option value="outlier">Outlier Score (Highest)</option>
-                  <option value="ppf">Views-to-Follower Ratio</option>
-                  <option value="recent">Most Recent</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div class="space-y-1.5">
-                <div class="flex justify-between text-xs">
-                  <span class="font-semibold text-slate-800">Outlier Multiple</span>
-                  <span id="refilter-val-score" class="font-bold text-violet-700">3.0x median</span>
-                </div>
-                <input id="refilter-score" type="range" min="1.5" max="8.0" step="0.5" value="3.0" oninput="applyLiveRefilter()" />
-              </div>
-              <div class="space-y-1.5">
-                <div class="flex justify-between text-xs">
-                  <span class="font-semibold text-slate-800">Min Views Floor</span>
-                  <span id="refilter-val-views" class="font-bold text-slate-900">10,000</span>
-                </div>
-                <input id="refilter-views" type="range" min="2000" max="150000" step="2000" value="10000" oninput="applyLiveRefilter()" />
-              </div>
-            </div>
-
-            <!-- Quick Filter Chips -->
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button type="button" onclick="setQuickFilter('all')" id="qchip-all" class="px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-white border-slate-900">All</button>
-              <button type="button" onclick="setQuickFilter('small')" id="qchip-small" class="px-3 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-slate-300">Small-Account Bangers (&lt;50K)</button>
-              <button type="button" onclick="setQuickFilter('breakout')" id="qchip-breakout" class="px-3 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-slate-300">5x+ Breakouts</button>
-              <button type="button" onclick="setQuickFilter('xray')" id="qchip-xray" class="px-3 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-slate-300">Videos Watched</button>
-            </div>
-            <p id="s3-filter-hint" class="text-xs text-slate-600 p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-100"></p>
+          <div class="rctl">
+            <div class="rchips" id="os-chips" role="group" aria-label="Which Reels"></div>
+            <div class="sl"><label for="refilter-score" id="refilter-val-score"></label><input id="refilter-score" type="range" min="1.5" max="8.0" step="0.5" value="3.0" oninput="osSlide()" /></div>
           </div>
-
-          <!-- Learnings: patterns shared by the outliers -->
-          <div id="s3-learnings"></div>
-
-          <!-- 2-Column Outlier Reference Cards Grid -->
-          <div id="outliers-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start"></div>
-
-          <!-- Sticky Bottom Action Bar -->
-          <div id="sticky-step3-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-4xl bg-white/95 backdrop-blur rounded-2xl border-2 border-indigo-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <i data-lucide="check-square" class="w-4 h-4"></i>
-              </div>
-              <div id="sticky-selection-summary" class="text-xs sm:text-sm font-bold text-slate-900">
-                5 Reels selected (0 videos watched)
+          <div id="os-problem"></div>
+          <div class="rstage">
+            <div class="phonecol">
+              <div class="phone"><div class="feed" id="feed" tabindex="0" role="region" aria-label="Reels, scroll for the next one"></div><div class="sheet" id="csheet" hidden></div></div>
+              <div class="rnav">
+                <button type="button" id="rup" aria-label="Previous Reel" onclick="osStep(-1)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+                <button type="button" id="rall" aria-label="See all Reels in a list" onclick="osList()"></button>
+                <button type="button" id="rdn" aria-label="Next Reel" onclick="osStep(1)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="selectAllOutliers()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
-                Select all
-              </button>
-              <button
-                id="btn-watch-videos"
-                onclick="runDeepVisionOnSelected()"
-                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition-all"
-              >
-                <i data-lucide="eye" class="w-4 h-4"></i>
-                <span>Watch Selected Videos (Deep Vision)</span>
-              </button>
-              <button
-                id="btn-generate-ideas"
-                onclick="generateIdeasFromCurrent()"
-                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all"
-              >
-                <span>Generate Shootable Ideas</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <section class="ins" id="os-side" aria-label="About this Reel"></section>
           </div>
+          <div class="rbar no-print" id="sticky-step3-bar"></div>
+
+          <dialog class="os" id="osfilter" aria-labelledby="osf-t" style="max-width:440px"><div class="stp"><h3 id="osf-t">Filters</h3><button type="button" data-x>Close</button></div>
+            <div class="qf">
+              <label>Type of Reel<select id="os-type" onchange="osRender(true)"></select></label>
+              <div><label for="refilter-views" id="refilter-val-views"></label><input id="refilter-views" type="range" min="2000" max="150000" step="2000" value="10000" oninput="osSlide()" /></div>
+              <label>Show first<select id="s3-sort-select" onchange="applyLiveRefilter()"><option value="outlier">Biggest hits</option><option value="ppf">Most views for their size</option><option value="recent">Newest</option></select></label>
+              <p id="s3-filter-hint" class="sub2"></p>
+            </div></dialog>
+          <dialog class="os" id="ospop" aria-labelledby="osp-t"><div class="stp"><h3 id="osp-t"></h3><button type="button" data-x>Close</button></div><div id="osp-b"></div></dialog>
+          <dialog class="os" id="oslearn" aria-labelledby="osl-t"><div class="stp"><h3 id="osl-t">Learnings</h3><button type="button" data-x>Close</button></div>
+            <div id="os-lcards"></div>
+            <details class="osum" style="margin-top:14px"><summary>More details: AI patterns, new topics and comments</summary><div id="s3-learnings" style="margin-top:10px"></div></details></dialog>
+
+          <!-- Kept for the scan code: it writes its live status here, the new screen reads it -->
+          <div class="hidden"><button id="btn-watch-videos"></button><button id="btn-generate-ideas"></button><div id="outliers-grid"></div>
+            <span id="s3-handle"></span><span id="s3-depth-badge"></span><span id="s3-sample-badge"></span><span id="s3-followers"></span><span id="s3-niche"></span><span id="s3-stats-inline"></span></div>
         </div>
 
         <!-- ========================================================= -->
@@ -1036,7 +1078,7 @@
             <span id="val-spend-cap" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">$1.50 max</span>
           </div>
           <input id="slider-spend-cap" type="range" min="0.50" max="5.00" step="0.25" value="1.50" oninput="updateSpendCap()" />
-          <div class="text-[11px] text-slate-500">Passed as maxTotalChargeUsd on every Apify run so one scan can never overrun your budget.</div>
+          <div class="text-[11px] text-slate-500">The limit for each Apify run. One scan makes several runs (finding creators, Reels, videos), so the full scan can cost more than this.</div>
         </div>
       </div>
 
@@ -1319,6 +1361,7 @@
     // 2. INITIALIZATION
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
+      osBoot();
       loadStorage();
       renderSetupUI();
       updateHeaderStatus();
@@ -1526,7 +1569,7 @@
           one_line_learning: v.one_line_learning || '',
           retention_beats: Array.isArray(v.retention_beats) ? v.retention_beats : [],
         };
-        ['first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_score', 'repeatable_reason']
+        ['first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_score', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'share_trigger', 'watchedAt', 'model', '_readBy']
           .forEach((f) => { cleanXrays[k][f] = v[f] || ''; });
       }
 
@@ -1821,6 +1864,8 @@
         }
       });
       lucide.createIcons();
+      if (tab === 'workspace') osGo(osCur, true);
+      osSync();
     }
 
     function handleTargetInputChange() {
@@ -1879,14 +1924,14 @@
         cardFast.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all flex items-start gap-3.5';
         watchSlider.disabled = false;
         watchWrap.classList.remove('opacity-50');
-        watchHelper.textContent = 'Active in Deep Vision';
+        watchHelper.textContent = 'These are watched and explained';
         watchHelper.className = 'text-[11px] text-emerald-600 font-medium';
       } else {
         cardFast.className = 'text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 transition-all flex items-start gap-3.5';
         cardDeep.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all flex items-start gap-3.5';
         watchSlider.disabled = true;
         watchWrap.classList.add('opacity-50');
-        watchHelper.textContent = 'Enable Deep Vision to watch videos';
+        watchHelper.textContent = 'Choose "Find hits and explain them" to use this';
         watchHelper.className = 'text-[11px] text-slate-400';
       }
       updateLiveEstimates();
@@ -2001,7 +2046,7 @@
         const heavy = watchMax > 15;
         helper.textContent = heavy
           ? 'Each video uses 1 Gemini request. The free Gemini tier allows about 20 a day, so many videos may need a paid Gemini key or a second day.'
-          : 'Active in Deep Vision';
+          : 'These are watched and explained';
         helper.className = `text-[11px] font-medium ${heavy ? 'text-amber-700' : 'text-emerald-600'}`;
       }
 
@@ -3088,7 +3133,11 @@ Return ONLY valid JSON with these exact keys:
   "brand_or_product": "A brand, product or paid promotion shown or named in the video or in the caption (discount code, brand tag, coaching institute). Name it and how it appears. 'None' if there is none.",
   "format_mechanic": "2 to 5 word repeatable format name, without the niche topic.",
   "one_line_learning": "One short line, max 15 words: what a creator can learn from this Reel.",
-  "why_it_outperformed": "One or two plain sentences: the main reason this Reel got more views than usual (hook, structure, share trigger).",
+  "why_it_outperformed": "One or two plain sentences: the main reason this Reel got more views than usual (hook, structure, share trigger). Name what happens in THIS video. Never write general praise like 'good hook'.",
+  "why_stopped": "Max 14 words: the exact thing in the first 3 seconds of THIS video that makes people stop scrolling.",
+  "why_kept": "Max 14 words: the exact thing in THIS video that makes people wait for the end.",
+  "client_first_line": "The first line (max 14 words) the client below could say or show to start their own version, on the client's topic, in the way their audience talks. If nobody talks in this Reel, write the first words to show on screen.",
+  "speed": "One of: 'Fast: new shot every second', 'Medium: new shot every 2 to 3 seconds', 'Slow: long shots'. Judge only from the cuts you saw.",
   "copy_for_client": "One sentence: how the client below can make their own version (keep the mechanics, change the topic/angle to theirs).",
   "repeatable_score": "A number 1 to 5: how many times the client could use this format/angle (5 = easily 5+ times, 1 = one-off gimmick).",
   "repeatable_reason": "Max 12 words: why that score.",
@@ -3160,7 +3209,7 @@ Return ONLY valid JSON with these exact keys:
         out.spoken_or_text_hook = 'Same as on-screen text (likely no speech)';
       }
       ['audio', 'hook_type', 'share_trigger', 'effort', 'copy_for_client', 'pacing_and_edit', 'format_mechanic', 'why_it_outperformed', 'video_type', 'topic', 'emotion', 'one_line_learning',
-        'first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_reason']
+        'first_line_english', 'structure', 'mid_video_hook', 'ending', 'share_trigger_type', 'dm_line', 'audience_width', 'angle', 'brand_or_product', 'repeatable_reason', 'why_stopped', 'why_kept', 'client_first_line', 'speed']
         .forEach((k) => { out[k] = s(x[k]); });
       const rs = Math.round(Number(x.repeatable_score));
       out.repeatable_score = rs >= 1 && rs <= 5 ? String(rs) : '';
@@ -3302,6 +3351,8 @@ Return ONLY valid JSON with these exact keys:
       document.getElementById('workspace-error-card').classList.add('hidden');
       updateStepperUI();
       lucide.createIcons();
+      if (stepNum === 3) osRender(true);
+      osSync();
     }
 
     function updateStepperUI(subTexts = {}) {
@@ -3724,7 +3775,7 @@ Return JSON:
         ? pill('bg-sky-50 border-sky-200 text-sky-700', 'Your pick')
         : sc
           ? pill(sc.total >= 85 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-lime-50 border-lime-200 text-lime-800', `Match ${sc.total}/100`)
-            + `<span class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format} &bull; Size ${sc.size}</span>`
+            + `<span class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format}</span>`
             + ((p.overlap || 0) >= 2 ? pill('bg-indigo-50 border-indigo-200 text-indigo-700', `Suggested by ${p.overlap} seeds`) : '')
         : (p.aiMatch === 'yes' && (kinds >= 2 || p.overlap >= 2)) || (!p.aiMatch && (kinds >= 2 || p.overlap >= 2))
           ? pill('bg-emerald-50 border-emerald-200 text-emerald-700', 'Strong match')
@@ -4012,7 +4063,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
             <div class="text-xs font-bold text-slate-800"><a href="https://www.instagram.com/${escapeHtml(c.username)}/" target="_blank" rel="noopener" class="hover:underline">@${escapeHtml(c.username)}</a>
               <span class="font-normal text-slate-500">&bull; ${formatNumber(c.followers)} followers</span>
               ${sc ? `<span class="ml-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold bg-amber-50 border-amber-200 text-amber-800">Match ${sc.total}/100</span>` : ''}</div>
-            ${sc ? `<div class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format} &bull; Size ${sc.size}</div>` : ''}
+            ${sc ? `<div class="text-[10px] text-slate-500">Niche ${sc.niche} &bull; Language/region ${sc.lang} &bull; Format ${sc.format}</div>` : ''}
             ${c.aiReason ? `<div class="text-[11px] text-slate-600">${escapeHtml(c.aiReason)}</div>` : ''}
             ${c.bio ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.bio)}</div>` : ''}
           </div>
@@ -4038,12 +4089,12 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
 
     // ---------------------------------------------------------
     // COMPETITOR FINDING v3 (audience overlap + AI judge, no hashtags)
-    //   1. Client DNA: Gemini reads bio + last 12 posts -> sub-niche, language, region, format, follower band
+    //   1. Client DNA: Gemini reads bio + last 12 posts -> sub-niche, language, region, format
     //   2. Candidates: Instagram's own "suggested" list for the client (and your picks), via a related-profiles actor
     //      If fewer than 15 survive, Gemini searches Google for Instagram bios (every handle is then opened on Apify,
     //      so an invented handle can never pass). Client collabs are added too.
-    //   3. Cheap rules first: private, meme / shop / news pages, inactive 60 days, size outside the band, other country
-    //   4. Gemini scores each one out of 100 (niche, language+region, format, size: 25 each); only 75+ are kept
+    //   3. Cheap rules first: private, meme / shop / news pages, inactive 60 days, other country
+    //   4. Gemini scores each one out of 100 (niche, language+region, format; follower size never counts); only 75+ are kept
     //   5. You approve before any Reels are scanned
     // ---------------------------------------------------------
     const RELATED_ACTOR = 'automation_craft~instagram-related-profiles-scraper';
@@ -4057,10 +4108,8 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
     const SCORE_BATCH = 30;      // profiles per Gemini scoring call
 
-    function dnaBand(followers) {
-      const f = Number(followers || 0);
-      return { min: Math.max(1000, Math.round(f * 0.3)), max: Math.max(20000, Math.round(f * 5)) };
-    }
+    // No follower limit (decided 2026-12-23): any size can be a good match
+    function dnaBand() { return { min: 0, max: 0 }; }
 
     async function buildSeedDna(a, force = false) {
       if (a.seedDna && !force) return a.seedDna;
@@ -4127,7 +4176,6 @@ Return JSON:
           row('Language / region', [d.language, d.region].filter(Boolean).join(' / ')),
           row('Video format', d.format),
           row('Audience', d.audience),
-          row('Follower band', `${formatNumber(d.band?.min || 0)} to ${formatNumber(d.band?.max || 0)}`),
           d.error ? `<div class="text-amber-700">Gemini could not read the DNA: ${escapeHtml(d.error)}</div>` : '',
         ].join('');
       }
@@ -4173,8 +4221,6 @@ Return JSON:
     function hardFilterPeer(p, band, wantIndia) {
       if (!p || !p.username) return 'not_found';
       if (p.private) return 'private';
-      if (p.followers < band.min) return 'too_small';
-      if (p.followers > band.max) return 'too_big';
       if (p.postsCount != null && Number(p.postsCount) < 15) return 'inactive';
       if (p.lastPostAt && Date.now() - p.lastPostAt > 60 * 86400000) return 'inactive_reels';
       const typed = p.posts.filter((x) => x.type);
@@ -4200,13 +4246,13 @@ Return JSON:
         const prompt = `You judge whether Instagram accounts are true peers (competitors) of a client creator.
 
 CLIENT: @${t.username}, ${t.followersCount} followers
-CLIENT DNA: sub-niche "${dna.sub_niche}"; language "${dna.language}"; region "${dna.region}"; video format "${dna.format}"; audience "${dna.audience}"; peer follower band ${dna.band.min} to ${dna.band.max}
+CLIENT DNA: sub-niche "${dna.sub_niche}"; language "${dna.language}"; region "${dna.region}"; video format "${dna.format}"; audience "${dna.audience}"
 
-Score EACH account below from 0 to 25 on four things:
+Score EACH account below from 0 to 25 on three things:
 - niche: does it solve the same viewer problem in the same sub-niche? (0 if a different niche, brand, shop, clinic page, meme, news or fan page)
 - language_region: same language and cultural region as the client? This is a hard gate: a different country or language scores 0 to 5.
 - format: could the client realistically recreate their video style?
-- size: is it a realistic benchmark? Inside the follower band scores high; far outside scores low.
+Follower count does not matter: never score an account lower because it is much bigger or smaller than the client.
 Also name the creator's COUNTRY from the bio, name, city, phone code, currency and caption language.
 Clues for India: Indian city or state, +91, ₹, Hindi or Hinglish words, Devanagari or other Indian scripts, Indian names with Indian context, MBBS / AIIMS / NEET / Indian college.
 Clues for other countries: a foreign city, flag, phone code or currency, a foreign licence (e.g. MD in USA, NHS, GP in UK), captions only in a foreign style with no Indian context.
@@ -4216,7 +4262,7 @@ Judge only from the data given. Do not add any account that is not in the list.
 ACCOUNTS (JSON):
 ${JSON.stringify(rows)}
 
-Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"size":0,"reason":"max 14 words on why it matches or not"}]}`;
+Return JSON: {"results":[{"username":"...","country":"India | other | unknown","country_clue":"max 8 words","niche":0,"language_region":0,"format":0,"reason":"max 14 words on why it matches or not"}]}`;
         try {
           const res = await callGeminiAPI([{ text: prompt }]);
           // Gemini sometimes answers with a bare list or another key name: accept any list of results
@@ -4229,9 +4275,9 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             if (!rows.some((r) => r.username === u)) return;
             const c = (v) => Math.max(0, Math.min(25, Math.round(Number(v) || 0)));
             const y = (x.scores && typeof x.scores === 'object') ? { ...x, ...x.scores } : x;
-            const s = { niche: c(y.niche), lang: c(y.language_region ?? y.languageRegion ?? y.language ?? y.lang), format: c(y.format), size: c(y.size) };
+            const s = { niche: c(y.niche), lang: c(y.language_region ?? y.languageRegion ?? y.language ?? y.lang), format: c(y.format) };
             const country = /india/i.test(String(x.country || '')) ? 'india' : /other/i.test(String(x.country || '')) ? 'other' : 'unknown';
-            out[u] = { ...s, total: s.niche + s.lang + s.format + s.size, reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60) };
+            out[u] = { ...s, total: Math.round(((s.niche + s.lang + s.format) / 75) * 100), reason: String(x.reason || '').slice(0, 140), country, countryClue: String(x.country_clue || '').slice(0, 60) };
           });
           if (Object.keys(out).length === before) {
             currentAudit.peerDiscovery.aiError = `Gemini answered but scored none of ${rows.length} profiles (reply started: ${JSON.stringify(res).slice(0, 120)})`;
@@ -4310,10 +4356,10 @@ Return JSON: {"usernames":["..."]}`;
       const skip = (h) => taken.has(h) || blocked.has(h) || r.opened.includes(h);
 
       // Step 1: Client DNA
-      onStage('Gemini is reading the client DNA (sub-niche, language, format, size)');
+      onStage('Gemini is reading the client DNA (sub-niche, language, format)');
       const dna = await buildSeedDna(a, Boolean(a.seedDnaStale));
       a.seedDnaStale = false;
-      const band = dna.band || dnaBand(t.followersCount);
+      const band = dnaBand(); // no follower limit: size never rejects a creator
       r.range = band;
 
       // Step 2a: Instagram's suggested lists
@@ -4332,7 +4378,7 @@ Return JSON: {"usernames":["..."]}`;
           const items = await runApifyAsync(RELATED_ACTOR, {
             usernames: seeds, maxRelatedPerAccount: 50, maxRelatedPerSeed: 50, expansionDepth: 1,
             includeDetails: true, includeRecentPosts: true, includePrivate: false, deduplicateAccounts: true,
-            minSeedOverlap, minFollowers: band.min, maxFollowers: band.max, activeWithinDays: 60,
+            minSeedOverlap, minFollowers: 0, activeWithinDays: 60,
             excludeUsernames: [...taken, ...blocked, ...r.opened].slice(0, 5000), maxRunSeconds: 240,
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS + 180000);
           const rows = (items || []).filter((x) => x && x.username && !x.isSeed);
@@ -4354,8 +4400,6 @@ Return JSON: {"usernames":["..."]}`;
         try {
           const items = await runApifyAsync(LOOKALIKE_ACTOR, {
             seedUsernames: seeds, platform: 'instagram', similarBy: 'content', maxResultsPerSeed: perSeed,
-            // Same follower band as the rules, so we do not pay for accounts that would be removed (tested: works in content mode)
-            followersMin: Math.max(1000, Math.floor(band.min / 1000) * 1000), followersMax: Math.ceil(band.max / 5000) * 5000,
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS);
           const rows = (items || []).filter((x) => x && x.username);
           r.costUsd += rows.length * LOOKALIKE_RATE;
@@ -4706,6 +4750,7 @@ Return JSON: {"usernames":["..."]}`;
       document.getElementById('scan-cap-label').textContent = `$${Number(settings.spendCapUsd || 1.5).toFixed(2)}`;
       document.getElementById('scan-live-status').textContent = 'STARTING';
       document.getElementById('scan-live-items').textContent = '0 items';
+      osWalk();
       activeRun.startTime = Date.now();
       activeRun.expectedSec = expectedSec;
       activeRun.barPct = 2;
@@ -4725,7 +4770,7 @@ Return JSON: {"usernames":["..."]}`;
           username: p.username,
           followers: p.followers || 0,
           reels: mine.length,
-          median: Math.round(getMedian(mine.map((r) => r.plays)) || 0),
+          median: Math.round(getMedian(mine.filter((r) => !r.pinned).map((r) => r.plays)) || 0),
           outliers: outliers.filter((o) => o.username === p.username).length,
         };
       });
@@ -4827,19 +4872,24 @@ Return JSON: {"usernames":["..."]}`;
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
             <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Scan complete</h2>
+              <h2 class="text-2xl font-extrabold text-slate-900">${s.outliers} hit${s.outliers === 1 ? '' : 's'} found</h2>
               <p class="text-xs text-slate-600">${escapeHtml(s.actor)} &bull; ${fmtDuration(s.sec)} &bull; ${new Date(s.at).toLocaleString()}</p>
             </div>
           </div>
-          <button onclick="navigateStep(3)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 self-start sm:self-auto">
-            <span>Open outliers (Step 3)</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
+          ${(() => {
+            const todo = osAll().filter((o) => currentAudit.selectedIds?.includes(o.id) && !osSeen(o)).length;
+            const seen = osAll().some(osSeen);
+            return currentAudit.scanDepth === 'deep' && todo && !seen && !isDeepVisionRunning
+              ? `<div class="flex flex-col items-start sm:items-end gap-1"><button onclick="navigateStep(3); osWatch(osAll().filter((o) => currentAudit.selectedIds.includes(o.id) && !osSeen(o)).map((o) => o.id))" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-bold">Watch the top ${todo} and see why</button>
+                 <span class="text-xs text-slate-600">About ₹${osCost(todo)}. <button type="button" onclick="navigateStep(3)" class="underline font-semibold">Let me choose the Reels</button></span></div>`
+              : '<button onclick="navigateStep(3)" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-bold self-start sm:self-auto">See the Reels</button>';
+          })()}
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button type="button" onclick="scanBoxClick('posts')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Posts returned</div><div class="text-lg font-extrabold text-slate-900">${s.posts}</div><div class="text-[10px] text-indigo-700">See removed posts &rarr;</div></button>
-          <button type="button" onclick="scanBoxClick('reels')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Reels kept</div><div class="text-lg font-extrabold text-slate-900">${s.reels}</div><div class="text-[10px] text-indigo-700">See all Reels &rarr;</div></button>
-          <button type="button" onclick="scanBoxClick('outliers')" class="text-left p-3 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 cursor-pointer"><div class="text-[11px] text-emerald-700">Outliers (${s.minScore}x and ${formatNumber(s.minViews)}+ views)</div><div class="text-lg font-extrabold text-emerald-800">${s.outliers}</div><div class="text-[10px] text-emerald-700">Open in Step 3 &rarr;</div></button>
-          <button type="button" onclick="scanBoxClick('peers')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Peers scanned</div><div class="text-lg font-extrabold text-slate-900">${s.perPeer.length}</div><div class="text-[10px] text-indigo-700">See peer table &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('posts')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Posts collected</div><div class="text-lg font-extrabold text-slate-900">${s.posts}</div><div class="text-[10px] text-indigo-700">See removed posts &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('reels')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Reels scanned</div><div class="text-lg font-extrabold text-slate-900">${s.reels}</div><div class="text-[10px] text-indigo-700">See all Reels &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('outliers')" class="text-left p-3 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 cursor-pointer"><div class="text-[11px] text-emerald-700">Hits found</div><div class="text-lg font-extrabold text-emerald-800">${s.outliers}</div><div class="text-[10px] text-emerald-700">Open in Step 3 &rarr;</div></button>
+          <button type="button" onclick="scanBoxClick('peers')" class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer"><div class="text-[11px] text-slate-500">Creators scanned</div><div class="text-lg font-extrabold text-slate-900">${s.perPeer.length}</div><div class="text-[10px] text-indigo-700">See peer table &rarr;</div></button>
         </div>
         <details id="s2-dropped" class="hidden rounded-xl border border-slate-200 p-3">
           <summary class="text-xs font-bold text-slate-800 cursor-pointer">Removed posts (${Math.max(0, s.posts - s.reels)}): not counted as Reels</summary>
@@ -5028,9 +5078,8 @@ Return JSON: {"usernames":["..."]}`;
         currentAudit.scanSummary.spikes = computeOutliers(normalized, currentAudit.filterSettings).filter((o) => !isCleanOutlier(o)).length;
         openStep3Workspace(true);
 
-        if (currentAudit.scanDepth === 'fast') {
-          await generateIdeasFromCurrent();
-        }
+        if (currentAudit.scanDepth === 'fast') await generateIdeasFromCurrent();
+        else navigateStep(2);
       } catch (err) {
         stopScanConsoleTimer();
         if (err.message === 'CANCELLED') return;
@@ -5264,7 +5313,11 @@ Return JSON: {"usernames":["..."]}`;
       const x = audit?.xrays?.[o.id];
       const brand = x?.status === 'ready' ? String(x.brand_or_product || '').trim() : '';
       // A brand only named in a scam warning or news is not a promotion
-      if (brand && !/^(none|no|unclear|n\/a|-)\.?$/i.test(brand) && !/\b(scam|scammer|impersonat\w*|fake|fraud|warning|news)\b/i.test(brand)) {
+      // The creator's own name/series logo is not a brand deal either
+      const handleWord = String(o.username || '').toLowerCase().replace(/[._]/g, '');
+      const ownBrand = (handleWord.length >= 4 && brand.toLowerCase().replace(/[^a-z0-9]/g, '').includes(handleWord))
+        || /\b(own (?:brand|branding|logo|channel|page)|series name|creator'?s (?:name|handle|logo|branding))\b/i.test(brand);
+      if (brand && !ownBrand && !/^(none|no|unclear|n\/a|-)\.?$/i.test(brand) && !/\b(scam|scammer|impersonat\w*|fake|fraud|warning|news)\b/i.test(brand)) {
         tags.push({ key: 'brand', exclude: false, label: 'Brand/product shown (Gemini saw it)', detail: brand });
       }
       // Promotion words in the caption (Instagram did not mark it paid): shown, still counted
@@ -5359,7 +5412,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       document.getElementById('s3-handle').textContent = `@${currentAudit.targetProfile.username}`;
       document.getElementById('s3-followers').textContent = `${formatNumber(currentAudit.targetProfile.followersCount)} followers`;
       document.getElementById('s3-niche').textContent = currentAudit.nicheSummary;
-      document.getElementById('s3-depth-badge').textContent = currentAudit.scanDepth === 'deep' ? 'Deep Vision' : 'Fast Radar';
+      document.getElementById('s3-depth-badge').textContent = currentAudit.scanDepth === 'deep' ? 'Explained' : 'Hits only';
       document.getElementById('s3-sample-badge').classList.toggle('hidden', !currentAudit.isSample);
       const totalScanned = currentAudit.totalReelsScanned || currentAudit.rawReels?.length || currentAudit.outliers?.length || 0;
       document.getElementById('s3-stats-inline').textContent = `${currentAudit.peers.length} peers, ${totalScanned} Reels analyzed`;
@@ -5368,32 +5421,19 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       document.getElementById('refilter-views').value = currentAudit.filterSettings.minViews;
 
       quickFilter = 'all';
-      updateQuickFilterChips();
+      osOnly = '';
+      osCur = '';
+      osG('os-type').value = '';
+      osG('os-problem').replaceChildren();
+      osG('os-learnbtn').textContent = 'Learnings';
       applyLiveRefilter(preselectTopN);
       navigateStep(3);
       updateStepperUI({
         1: `${currentAudit.peers.length} peers`,
         2: `${totalScanned} Reels`,
-        3: 'Pick Reels & Watch',
+        3: 'Reels and why',
       });
       upsertCurrentAudit();
-    }
-
-    function setQuickFilter(mode) {
-      quickFilter = mode;
-      updateQuickFilterChips();
-      applyLiveRefilter(false);
-    }
-
-    function updateQuickFilterChips() {
-      ['all', 'small', 'breakout', 'xray'].forEach((m) => {
-        const btn = document.getElementById(`qchip-${m}`);
-        if (m === quickFilter) {
-          btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-white border-slate-900';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-slate-300';
-        }
-      });
     }
 
     function getFilteredAndSortedOutliers() {
@@ -5429,23 +5469,16 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const minViews = Number(document.getElementById('refilter-views').value);
 
       currentAudit.filterSettings = { minOutlierScore: minScore, minViews };
-      document.getElementById('refilter-val-score').textContent = `${minScore.toFixed(1)}x median`;
-      document.getElementById('refilter-val-views').textContent = minViews.toLocaleString();
 
       const outliers = getFilteredAndSortedOutliers();
-      const validIds = new Set(outliers.map((o) => o.id));
-
       if (preselectTopN || !currentAudit.selectedIds || currentAudit.selectedIds.length === 0) {
         const limit = currentAudit.watchLimit || 5;
         // Pre-skip one-off spikes so the user sees smart defaults
         const nonGiveaway = outliers.filter((o) => isCleanOutlier(o));
         const pool = nonGiveaway.length >= limit ? nonGiveaway : outliers;
         currentAudit.selectedIds = pool.slice(0, limit).map((o) => o.id);
-      } else {
-        currentAudit.selectedIds = currentAudit.selectedIds.filter((id) => validIds.has(id));
       }
 
-      updateStickySelectionBar();
       renderOutliersGrid(outliers);
       updateFilterHint(outliers.length);
     }
@@ -5457,27 +5490,12 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const total = currentAudit.rawReels?.length || currentAudit.totalReelsScanned || 0;
       const fs = currentAudit.filterSettings;
       if (!currentAudit.rawReels?.length) {
-        el.textContent = `Showing ${shown} saved outliers from ${total} Reels scanned. Saved audits keep only the top outliers, so lowering the sliders shows at most those.`;
+        el.textContent = `Free, no new scan. This old audit saved only its top Reels, so a lower number shows at most those.`;
         return;
       }
       const all = computeOutliers(currentAudit.rawReels, fs);
       const tagged = all.filter((o) => !isCleanOutlier(o)).length;
-      el.innerHTML = `<strong>${all.length - tagged}</strong> clean outliers${tagged ? ` + <strong>${tagged}</strong> tagged (boosted, paid, collab, giveaway... shown at the bottom, not counted in patterns)` : ''}, from ${total} Reels scanned. Outlier = ${fs.minOutlierScore.toFixed(1)}x+ the creator's median views and ${fs.minViews.toLocaleString()}+ views. Move the sliders to change this (free).`;
-    }
-
-    function selectAllOutliers() {
-      if (!currentAudit) return;
-      currentAudit.selectedIds = getFilteredAndSortedOutliers().map((o) => o.id);
-      updateStickySelectionBar();
-      renderOutliersGrid(getFilteredAndSortedOutliers());
-      upsertCurrentAudit();
-    }
-
-    function updateStickySelectionBar() {
-      const selected = currentAudit?.selectedIds || [];
-      const readyCount = selected.filter((id) => currentAudit.xrays[id]?.status === 'ready').length;
-      document.getElementById('sticky-selection-summary').textContent =
-        `${selected.length} Reels selected (${readyCount} videos watched)`;
+      el.innerHTML = `Free, no new scan. <strong>${all.length - tagged}</strong> clean hits${tagged ? ` + <strong>${tagged}</strong> tagged to check first (boosted, paid, collab, giveaway...), shown last and not counted in Learnings` : ''}, from ${total} Reels scanned.`;
     }
 
     function toggleCardSelection(reelId) {
@@ -5485,20 +5503,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       const idx = currentAudit.selectedIds.indexOf(reelId);
       if (idx === -1) currentAudit.selectedIds.push(reelId);
       else currentAudit.selectedIds.splice(idx, 1);
-      updateStickySelectionBar();
       upsertCurrentAudit();
-    }
-
-    function renderStatusBadge(xray) {
-      if (!xray || !xray.status) return '';
-      const map = {
-        queued: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Queued</span>`,
-        fetching: `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-semibold animate-pulse"><i data-lucide="download-cloud" class="w-3 h-3"></i> Fetching MP4</span>`,
-        watching: `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-indigo-200 text-indigo-700 text-[11px] font-bold shimmer-badge"><i data-lucide="eye" class="w-3 h-3"></i> Gemini Watching</span>`,
-        ready: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Video Watched</span>`,
-        fallback: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-bold"><i data-lucide="alert-circle" class="w-3 h-3"></i> Caption Fallback</span>`,
-      };
-      return map[xray.status] || '';
     }
 
     // Real engagement numbers for a Reel, compared with the usual Reel in this scan
@@ -5597,7 +5602,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
             ['Views', `${formatNumber(o.plays)} (creator median ${formatNumber(o.creatorMedianPlays || 0)}, ${o.outlierScore}x)`],
             ['Likes and comments', eng ? eng.line : ''],
             ['Engagement', eng ? eng.skew : ''],
-            ['Video read by', ready ? (x._readBy || `Gemini${x.model ? ` (${x.model})` : ''}`) : ''],
+            ['Video read by', ready ? `${x._readBy || `Gemini${x.model ? ` (${x.model})` : ''}`}${x.watchedAt ? `, ${new Date(x.watchedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ', date not recorded'}${x.rewatchError ? `. Watching again failed, old notes kept: ${x.rewatchError}` : ''}` : ''],
           ] },
         ].map((g) => ({ ...g, rows: g.rows.filter(([, val]) => val && String(val).trim()) })).filter((g) => g.rows.length),
         why: v('why_it_outperformed'),
@@ -5610,102 +5615,581 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       };
     }
 
-    function outlierCardHtml(o, idx) {
+    // =========================================================
+    // STEP 3 SCREEN: scroll Reels like Instagram, insights beside them
+    // =========================================================
+    const osG = (id) => document.getElementById(id);
+    const osE = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined && x !== null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; };
+    const OS_ICON = {
+      stop: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16.5v.1"/>',
+      view: '<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+      send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+      like: '<path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0112 7a4.5 4.500 0 018.500 2c0 6-8.500 11-8.500 11z"/>',
+      talk: '<path d="M20 12a8 8 0 01-11.6 7.100L4 20l1-4.200A8 8 0 1120 12z"/>',
+      say: '<path d="M20 12a8 8 0 01-11.6 7.100L4 20l1-4.200A8 8 0 1120 12z"/><path d="M9 11h6M9 14h4"/>',
+      film: '<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3.500v9L15 13z"/>',
+      time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+      easy: '<path d="M5 12l4.500 4.500L19 7"/>',
+      bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0012 3z"/>',
+      play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>',
+      mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM17 8.500a5 5 0 010 7"/>',
+    };
+    const osSvg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${OS_ICON[k]}</svg>`;
+    const osIco = (k) => { const s = osE('i', 'ric'); s.innerHTML = osSvg(k); return s; };
+    const OS_COL = ['#B7DDFF', '#FFB3D3', '#A9EBCF', '#FFC6A6', '#FFD877'];
+    const osSeed = (u) => [...String(u)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const osFace = (u) => { const f = osE('span', 'ini', String(u).replace(/^[^a-z0-9]+/i, '').slice(0, 1).toUpperCase()); f.style.setProperty('--c', OS_COL[osSeed(u) % 5]); return f; };
+    const osWho = (u) => { const a = osE('a', 'who', '@' + u); a.href = `https://www.instagram.com/${encodeURIComponent(u)}/`; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Open this creator on Instagram'; return a; };
+    const osIg = (o, t, c) => { const a = osE('a', c || 'lk', t); a.href = /^https:\/\//.test(o.postUrl || '') ? o.postUrl : `https://www.instagram.com/${o.username}/`; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+    const osX = (o) => currentAudit?.xrays?.[o.id];
+    const osSeen = (o) => osX(o)?.status === 'ready';
+    const osBlank = (t) => !t || /^(none|no|unclear|n\/a|-)\.?$/i.test(String(t).trim());
+    const osTimes = (o) => Number(Number(o.outlierScore || 0).toFixed(1));
+    const osTitle = (o) => { const x = osX(o) || {}; const t = !osBlank(x.on_screen_text) ? x.on_screen_text : firstLine(o.caption, 90); return firstLine(t || 'Reel without a caption', 90); };
+    const osFun = () => document.documentElement.dataset.look !== 'clean' && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+    // Gemini's 13 formats, in simple words
+    const OS_TYPE = { 'talking head': 'Talking', 'walk and talk': 'Talking', 'green screen': 'Reaction', 'interview': 'Interview', 'transition': 'Trendy, no talking', 'trend': 'Trendy, no talking', 'montage': 'Trendy, no talking', 'text on screen only': 'Only text', 'skit': 'Acting', 'tutorial': 'Shows how', 'voiceover + b-roll': 'Voice over clips', 'ugc': 'Real person review', 'before/after': 'Before and after' };
+    const osType = (o) => { const f = String(osX(o)?.video_type || '').toLowerCase(); const k = Object.keys(OS_TYPE).find((n) => f.startsWith(n)); return k ? OS_TYPE[k] : ''; };
+
+    let osCur = '';        // id of the Reel on screen
+    let osRows = [];       // Reels in the feed, in order
+    let osSig = '';        // what the feed shows now, so it is only rebuilt when it changes
+    let osRole = 'writer';
+    let osPlay = true;
+    let osMuted = true;
+    let osOnly = '';       // 'cm' = only Reels with comments, 'ser:<id>' = one series
+    let osScroll = 0;
+    const osCount = {};    // number of comments chosen per Reel
+    const osCmBusy = new Set();
+
+    function osAll() {
       const a = currentAudit;
-      const isChecked = a.selectedIds.includes(o.id);
-      const xray = a.xrays[o.id];
-      const blobUrl = videoBlobUrls[o.id];
-      const isOpen = openOutlierCards.has(o.id);
-      const info = outlierInfo(o);
-      const safeId = escapeHtml(o.id);
-      const posted = o.createdAt ? new Date(o.createdAt) : null;
-      const age = daysAgo(o.createdAt);
-      const pats = patternsForReel(o.id);
-      const meta = [
-        `${formatNumber(o.followers)} followers`,
-        posted && !Number.isNaN(posted.getTime()) ? `${posted.toLocaleDateString('en-IN')}${age !== null ? ` (${age <= 1 ? 'today' : age + 'd ago'})` : ''}` : '',
-        o.durationSec ? `${o.durationSec}s` : '',
-        info.ready && xray.video_type ? escapeHtml(xray.video_type) : '',
-      ].filter(Boolean).join(' &bull; ');
-      return `
-        <div id="outlier-card-${safeId}" data-ref-index="${idx + 1}"
-          ondragover="handleCardDragOver(event, '${safeId}')" ondragleave="handleCardDragLeave(event, '${safeId}')" ondrop="handleCardDrop(event, '${safeId}')"
-          class="bg-white rounded-xl border ${isChecked ? 'border-indigo-300' : 'border-slate-200'} p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label class="flex items-center gap-2 cursor-pointer select-none min-w-0">
-              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCardSelection('${safeId}')" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
-              <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
-              <span class="text-sm font-bold text-slate-900 truncate">@${escapeHtml(o.username)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-extrabold">${o.outlierScore}x</span>
-            </label>
-            <div class="flex items-center gap-2 shrink-0">
-              ${renderStatusBadge(xray)}
-              <a href="${escapeHtml(o.postUrl)}" target="_blank" rel="noopener noreferrer" title="Open on Instagram" class="text-indigo-600 hover:text-indigo-800"><i data-lucide="external-link" class="w-4 h-4"></i></a>
-            </div>
-          </div>
-          <div class="text-[11px] text-slate-500">${formatNumber(o.plays)} views &bull; ${meta}</div>
-          ${reelTags(o).length ? `<div class="flex flex-wrap gap-1">${tagChips(o)}</div>` : ''}
-          ${info.ready && info.learning ? `<div class="text-xs text-slate-800">${escapeHtml(info.learning)}</div>` : `<div class="text-xs text-slate-500 truncate">${escapeHtml(String(o.caption || '').slice(0, 110))}</div>`}
-          ${pats.length ? `<div class="flex flex-wrap gap-1">${pats.map((n) => `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
-          <button type="button" onclick="toggleOutlierCard('${safeId}')" class="w-full flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600">
-            <span>${isOpen ? 'Close' : info.ready ? 'Open details' : 'Open'}</span><i data-lucide="chevron-${isOpen ? 'up' : 'down'}" class="w-3.5 h-3.5"></i>
-          </button>
-          <div class="${isOpen ? '' : 'hidden'} space-y-2">
-            ${blobUrl
-              ? `<video src="${blobUrl}" controls muted playsinline class="w-full max-h-80 rounded-lg bg-slate-900 object-contain"></video>
-                 <a href="${blobUrl}" download="${escapeHtml(o.username)}-${safeId}.mp4" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline"><i data-lucide="download" class="w-3 h-3"></i> Download video</a>`
-              : info.ready ? '<div class="text-[11px] text-slate-500">Video file not saved in this browser. Open it on Instagram.</div>' : ''}
-            ${xray && xray.status === 'fallback' ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Video not watched.</strong> ${escapeHtml(xray.error || 'Auto-fetch failed.')}</div>` : ''}
-            ${reelTags(o).length ? `<div class="text-[11px] text-slate-600 space-y-0.5">${reelTags(o).map((t) => `<div><strong>${escapeHtml(t.label)}:</strong> ${escapeHtml(t.detail || '')}${t.exclude ? ' <em>(not counted in patterns)</em>' : ''}</div>`).join('')}</div>` : ''}
-            ${info.why ? `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Why it worked:</strong> ${escapeHtml(info.why)}</div>` : ''}
-            ${info.forClient ? `<div class="p-2 rounded-lg bg-indigo-50 border border-indigo-100 text-xs text-indigo-900"><strong>For your client:</strong> ${escapeHtml(info.forClient)}</div>` : ''}
-            ${info.groups.map((g) => `
-              <div>
-                <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 pt-1">${g.title}</div>
-                ${g.rows.map(([k, val]) => `<div class="grid grid-cols-[105px_1fr] gap-2 py-0.5 text-[11px]"><span class="text-slate-500">${k}</span><span class="text-slate-800">${escapeHtml(val)}</span></div>`).join('')}
-              </div>`).join('')}
-            ${info.repeatable || info.effort ? `<div class="text-[11px] text-slate-600">${info.repeatable ? `<strong>Repeatable:</strong> ${escapeHtml(info.repeatable)}` : ''}${info.repeatable && info.effort ? ' &bull; ' : ''}${info.effort ? `<strong>Effort:</strong> ${escapeHtml(info.effort)}` : ''}</div>` : ''}
-            ${!info.ready ? `<div class="text-[11px] text-slate-600"><strong>Caption:</strong> ${escapeHtml(String(o.caption || '').slice(0, 300))}</div>` : ''}
-            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-dashed border-slate-300 hover:border-indigo-400 cursor-pointer text-[11px] text-slate-500">
-              <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-indigo-600"></i> Drop .mp4 here or click to watch with Gemini (max ${MAX_UPLOAD_MB}MB)
-              <input type="file" accept="video/mp4,video/quicktime,video/*" class="hidden" onchange="handleLocalVideoFile(this.files[0], '${safeId}')" />
-            </label>
-          </div>
-        </div>`;
+      if (!a) return [];
+      return computeOutliers(a.rawReels?.length ? a.rawReels : a.outliers || [], a.filterSettings);
+    }
+    const osHasCm = (o) => (currentAudit?.comments?.[o.id] || []).length > 0;
+    const osSeries = () => seriesGroups(osAll());
+
+    function osSlide() { quickFilter = 'all'; learnFilter = ''; osOnly = ''; applyLiveRefilter(); }
+
+    // Replaces the old card grid. The scan code calls it every time something changes.
+    function renderOutliersGrid() {
+      osRender();
+      renderLearnings();
+      loadSavedVideos(osAll().filter(osSeen).map((o) => o.id));
     }
 
-    function renderOutliersGrid(outliers) {
-      const grid = document.getElementById('outliers-grid');
-      if (!outliers.length) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <div class="text-sm font-bold text-slate-900">No Reels match these filters</div>
-            <p class="text-xs text-slate-500 mt-1">Lower the Outlier Multiple or Min Views slider, or switch back to "All".</p>
-          </div>`;
-        renderLearnings();
+    function osRender(rebuild) {
+      const a = currentAudit;
+      if (!a) return;
+      let list = getFilteredAndSortedOutliers();
+      const all = osAll();
+      const sel = osG('os-type');
+      const types = [...new Set(all.map(osType).filter(Boolean))];
+      if (sel.dataset.k !== a.id + types.join()) {
+        const keep = sel.value;
+        sel.replaceChildren(new Option('All types', ''), ...types.map((t) => new Option(t, t)));
+        sel.value = types.includes(keep) ? keep : '';
+        sel.dataset.k = a.id + types.join();
+      }
+      if (sel.value) list = list.filter((o) => osType(o) === sel.value);
+      if (osOnly === 'cm') list = list.filter(osHasCm);
+      else if (osOnly) { const g = osSeries().find((s) => s.ids.includes(osOnly.slice(4))); list = g ? list.filter((o) => g.ids.includes(o.id)) : list; }
+      osRows = [...list.filter((o) => isCleanOutlier(o)), ...list.filter((o) => !isCleanOutlier(o))];
+      if (!osRows.some((o) => o.id === osCur)) osCur = osRows[0]?.id || '';
+
+      osG('os-title').textContent = `${all.length} hit${all.length === 1 ? '' : 's'} for @${a.targetProfile.username}`;
+      osG('os-sub').textContent = `${a.isSample ? 'Sample, example numbers. ' : ''}${a.peers.length} creators, ${a.totalReelsScanned || a.rawReels?.length || all.length} Reels scanned`;
+      osG('refilter-val-score').textContent = `${Number(osG('refilter-score').value)}x or more: ${all.length} Reel${all.length === 1 ? '' : 's'}`;
+      osG('refilter-val-views').textContent = `At least ${Number(osG('refilter-views').value).toLocaleString('en-IN')} views`;
+
+      const watched = all.filter(osSeen).length, small = all.filter((o) => o.followers > 0 && o.followers < 50000).length, cm = all.filter(osHasCm).length;
+      const chips = [['all', `All (${all.length})`]];
+      if (watched) chips.push(['xray', `Watched (${watched})`]);
+      if (small && small < all.length) chips.push(['small', `Small accounts (${small})`]);
+      if (cm) chips.push(['cm', `Comments scanned (${cm})`]);
+      if (osOnly.startsWith('ser:')) chips.push([osOnly, 'This series']);
+      if (learnFilter) chips.push(['learn', 'From this pattern']);
+      const now = learnFilter ? 'learn' : osOnly || quickFilter;
+      osG('os-chips').replaceChildren(...chips.map(([k, n]) => {
+        const b = osE('button', k === now ? 'on' : '', n);
+        b.setAttribute('aria-pressed', k === now);
+        b.onclick = () => { if (k === 'learn') return; learnFilter = ''; osOnly = k === 'cm' || k.startsWith('ser:') ? k : ''; quickFilter = osOnly ? 'all' : k; osRender(true); };
+        return b;
+      }));
+
+      const sigOf = (o) => `${o.id}|${osX(o)?.status || ''}|${videoBlobUrls[o.id] || ''}|${osHasCm(o)}`;
+      const ids = a.id + '#' + osRows.map((o) => o.id).join();
+      const feed = osG('feed');
+      if (rebuild || osSig !== ids || feed.children.length !== osRows.length) {
+        osSig = ids;
+        feed.replaceChildren(...(osRows.length ? osRows.map((o) => { const s = osReel(o); s.dataset.sig = sigOf(o); return s; }) : [osE('p', 'none', 'No hits here. Move the slider to a lower number, or choose All.')]));
+        osGo(osCur, true);
+      } else {
+        osRows.forEach((o, i) => { if (feed.children[i].dataset.sig !== sigOf(o)) { const s = osReel(o); s.dataset.sig = sigOf(o); feed.children[i].replaceWith(s); } });
+      }
+      if (rebuild) osG('csheet').hidden = true;
+      osSide();
+      osBar();
+    }
+
+    function osReel(o) {
+      const s = osE('article', 'slide'), h = osSeed(o.id), url = videoBlobUrls[o.id], x = osX(o);
+      s.style.setProperty('--a', ['#3B2A78', '#7A2E4E', '#1F5A5E', '#8A4A1E', '#2B4A86'][h % 5]);
+      s.style.setProperty('--b', ['#7B4BC4', '#B9566A', '#2F7F69', '#A8661C', '#3F76BC'][(h >>> 3) % 5]);
+      const top = osE('div', 'stop');
+      top.append(osFace(o.username), osWho(o.username), osE('b', 'sx', osTimes(o) + 'x'));
+      const low = osE('div', 'slow');
+      if (url) {
+        const v = osE('video');
+        v.src = url; v.muted = osMuted; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+        const pp = osE('button', 'pp'), mu = osE('button', 'pp'), bar = osE('div', 'pbar'), t = osE('span', 'ptime', '0:00');
+        const draw = () => { pp.innerHTML = osSvg(osPlay ? 'pause' : 'play'); pp.setAttribute('aria-label', osPlay ? 'Pause' : 'Play'); mu.innerHTML = osSvg(osMuted ? 'mute' : 'sound'); mu.setAttribute('aria-label', osMuted ? 'Turn sound on' : 'Turn sound off'); };
+        s.osDraw = draw; draw();
+        pp.onclick = () => { osPlay = !osPlay; osSync(); };
+        mu.onclick = () => { osMuted = !osMuted; osSync(); };
+        bar.append(osE('span'));
+        v.ontimeupdate = () => { const d = v.duration || 0; bar.firstChild.style.width = d ? `${(v.currentTime / d) * 100}%` : '0'; t.textContent = `${fmtClock(v.currentTime)} / ${fmtClock(d || o.durationSec || 0)}`; };
+        v.onclick = () => { osPlay = !osPlay; osSync(); };
+        low.append(pp, t, bar, mu);
+        s.append(v, top, low);
+      } else {
+        const st = x?.status;
+        const msg = st === 'queued' ? 'Waiting for its turn...' : st === 'fetching' ? 'Getting the video...' : st === 'watching' ? 'Gemini is watching it...' : osTitle(o);
+        low.append(osIg(o, 'Play on Instagram', 'playig'));
+        s.append(top, osE('p', 'rcap', msg), low);
+      }
+      const row = osE('div', 'srow4');
+      [['view', o.plays, 'views'], ['like', o.likes, 'likes'], ['talk', o.comments, 'comments'], ['send', o.shares, 'shares']].forEach(([k, n, t]) => {
+        if (n === null || n === undefined || (k === 'send' && !Number(n))) return;
+        const q = osE(k === 'talk' ? 'button' : 'div', 'num');
+        q.append(osIco(k), osE('b', '', formatNumber(n)), osE('small', '', k === 'talk' && osHasCm(o) ? 'scanned ✓' : t));
+        if (k === 'talk') { q.classList.add('cbtn'); q.classList.toggle('ok', osHasCm(o)); q.title = 'Read the comments'; q.onclick = () => osSheet(o); }
+        row.append(q);
+      });
+      s.append(row);
+      return s;
+    }
+
+    function osGo(id, now) {
+      const f = osG('feed'), i = osRows.findIndex((o) => o.id === id);
+      if (i < 0 || !f.clientHeight) return;
+      if (now && id !== osCur) { osCur = id; osG('csheet').hidden = true; osSide(); }
+      f.scrollTo({ top: i * f.clientHeight, behavior: now || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
+    }
+    const osStep = (n) => { const o = osRows[osRows.findIndex((r) => r.id === osCur) + n]; if (o) osGo(o.id); };
+
+    // Only the Reel on screen plays, and only while Step 3 is open
+    function osSync() {
+      const f = osG('feed');
+      const live = currentStep === 3 && f.offsetParent && !document.hidden && !document.querySelector('dialog[open]') && osG('csheet').hidden;
+      osRows.forEach((o, i) => {
+        const s = f.children[i], v = s?.querySelector('video');
+        if (!v) return;
+        s.osDraw();
+        v.muted = osMuted;
+        if (live && osPlay && o.id === osCur) { if (v.paused) v.play().catch(() => { osMuted = true; v.muted = true; }); }
+        else if (!v.paused) v.pause();
+      });
+    }
+
+    function osCard(k, h, t, c, sub) {
+      const n = osE('div', 'icard ed' + (c ? ' ' + c : '')), d = osE('div');
+      d.append(osE('small', '', h), osE('b', '', t));
+      if (sub) d.append(osE('small', '', sub));
+      n.append(osIco(k), d);
+      return n;
+    }
+
+    function osMake(e) {
+      const m = String(e || '').match(/^(low|medium|high)\b\s*[-–:,.]?\s*(.*)$/i);
+      if (!m) return osBlank(e) ? null : [e, ''];
+      return [{ low: 'Easy', medium: 'Medium', high: 'Hard' }[m[1].toLowerCase()], m[2]];
+    }
+
+    function osSide() {
+      const Q = osG('os-side'), i = osRows.findIndex((r) => r.id === osCur), o = osRows[i];
+      osG('rall').textContent = o ? `${i + 1} of ${osRows.length}` : '0';
+      osG('rup').disabled = i <= 0;
+      osG('rdn').disabled = i < 0 || i === osRows.length - 1;
+      if (!o) { Q.replaceChildren(); return; }
+      const wasOpen = Q.dataset.id === o.id && Q.querySelector('.why')?.open;
+      Q.dataset.id = o.id;
+      const x = osX(o) || {}, ready = osSeen(o), picked = currentAudit.selectedIds.includes(o.id), busy = ['queued', 'fetching', 'watching'].includes(x.status);
+      const head = osE('div', 'qhead');
+      head.append(osE('span', 'bigx', osTimes(o) + 'x'), osE('span', '', 'their usual views'));
+      const K = [head, osE('p', 'qnum', `Usually ${formatNumber(o.creatorMedianPlays)} views, this one got ${formatNumber(o.plays)}`)];
+      const type = osType(o), ser = osSeries().find((s) => s.ids.includes(o.id));
+      if (type || ser) {
+        const T = osE('div', 'tags');
+        if (type) T.append(osE('i', '', type));
+        if (ser) { const b = osE('button', '', `Series: see all ${ser.ids.length}`); b.onclick = () => { learnFilter = ''; quickFilter = 'all'; osOnly = 'ser:' + o.id; osRender(true); }; T.append(b); }
+        K.push(T);
+      }
+      const risky = reelTags(o).filter((t) => t.exclude);
+      if (risky.length) {
+        const w = osE('p', 'warn');
+        w.append(osE('strong', '', 'Be careful: '), risky.map((t) => t.detail ? `${t.label} (${t.detail})` : t.label).join('. '));
+        K.push(w);
+      }
+      if (ready) {
+        const R = osE('div', 'roles');
+        R.setAttribute('role', 'group'); R.setAttribute('aria-label', 'Who is reading');
+        [['writer', 'For the writer'], ['editor', 'For the editor']].forEach(([k, n]) => { const b = osE('button', osRole === k ? 'on' : '', n); b.setAttribute('aria-pressed', osRole === k); b.onclick = () => { osRole = k; osSide(); }; R.append(b); });
+        K.push(R);
+        if (osRole === 'writer') {
+          const bits = [
+            ['stop', 'Why they stopped', x.why_stopped || x.visual_hook_0_3s],
+            ['view', 'What kept them', x.why_kept || (!osBlank(x.mid_video_hook) ? x.mid_video_hook : x.structure)],
+            ['send', 'Why they shared it', x.share_trigger || x.share_trigger_type],
+          ].filter((r) => !osBlank(r[2]));
+          if (!osBlank(x.why_it_outperformed)) {
+            const d = osE('details', 'icard why'), s = osE('summary'), w = osE('div');
+            w.append(osE('small', '', 'Why it worked'), osE('b', '', x.why_it_outperformed));
+            s.append(osIco('stop'), w, osE('span', 'chev', '+'));
+            d.append(s, ...bits.map((r) => osCard(...r)));
+            d.open = Boolean(wasOpen);
+            K.push(d);
+          } else K.push(...bits.map((r) => osCard(...r)));
+          const said = /^(no speech|same as on-screen)/i.test(x.spoken_or_text_hook || '') ? '' : x.first_line_english || x.spoken_or_text_hook;
+          if (!osBlank(x.client_first_line)) K.push(osCard('say', 'Start like this', x.client_first_line));
+          else if (!osBlank(said) || !osBlank(x.on_screen_text)) K.push(osCard('say', 'How this one starts', `"${firstLine(!osBlank(said) ? said : x.on_screen_text, 160)}"`));
+          const mk = osMake(x.effort);
+          if (mk) K.push(osCard('easy', 'Can we make it?', mk[0], '', mk[1]));
+        } else {
+          if (!osBlank(x.visual_hook_0_3s)) K.push(osCard('film', 'First shot', x.visual_hook_0_3s));
+          const sp = osBlank(x.speed) ? '' : x.speed;
+          if (sp || !osBlank(x.pacing_and_edit)) K.push(osCard('time', 'Speed', sp || x.pacing_and_edit, '', sp ? x.pacing_and_edit : ''));
+          K.push(osCard('talk', 'Words on screen', osBlank(x.on_screen_text) ? 'No words on screen' : x.on_screen_text));
+          const snd = !osBlank(x.audio) ? x.audio : o.audioName;
+          if (snd) K.push(osCard('like', 'Sound', snd, '', o.audioName && !o.originalAudio && snd !== o.audioName ? `On Instagram: ${o.audioName}` : ''));
+        }
+        if (!osBlank(x.copy_for_client)) K.push(osCard('bulb', 'Idea for your client', x.copy_for_client, 'yours'));
+      } else {
+        const cap = osE('p', '', firstLine(o.caption, 220));
+        cap.style.fontWeight = '700';
+        K.push(cap);
+        if (x.status === 'fallback') K.push(osCard('stop', 'This video could not be watched', x.error || 'The video could not be downloaded.'));
+        else K.push(osCard('view', busy ? 'Working on it' : 'Not watched yet', busy ? 'The reason shows here in a moment' : 'Watch it to see why it worked'));
+      }
+
+      const A = osE('div', 'dact'), L = osE('div', 'dlinks');
+      if (ready) {
+        const b = osE('button', 'solid', picked ? 'Used for ideas ✓' : 'Use for ideas');
+        b.setAttribute('aria-pressed', picked);
+        b.onclick = () => { toggleCardSelection(o.id); osSide(); osBar(); };
+        const who = osRole, c = osE('button', 'pill', `Copy for ${who}`);
+        c.onclick = () => copyText([`@${o.username}: ${osTitle(o)}`, `${osTimes(o)}x their usual views`, ...[...Q.querySelectorAll('.icard')].map((n) => { const h = n.querySelector('small'), t = n.querySelector('b'); return h && t ? `${h.textContent}: ${t.textContent}` : ''; }).filter(Boolean), o.postUrl].join('\n'), `Copied for the ${who}.`);
+        A.append(b, c);
+        const n = osCards().filter((k) => k.ids.includes(o.id)).length;
+        const f = osE('button', 'lk', 'Full breakdown'); f.onclick = () => osBreakdown(o); L.append(f);
+        L.append(osIg(o, 'Open on Instagram'));
+        if (n) { const u = osE('button', 'lk', `Used in ${n} learning${n === 1 ? '' : 's'}`); u.onclick = () => osLearn(); L.append(u); }
+      } else {
+        const b = osE('button', 'solid', busy ? 'Watching...' : 'Watch this Reel');
+        b.disabled = isDeepVisionRunning || busy;
+        b.onclick = () => { if (!currentAudit.selectedIds.includes(o.id)) currentAudit.selectedIds.push(o.id); osWatch([o.id]); };
+        const p = osE('button', 'pill', picked ? 'Picked ✓' : 'Pick for later');
+        p.setAttribute('aria-pressed', picked);
+        p.onclick = () => { toggleCardSelection(o.id); osSide(); osBar(); };
+        A.append(b, p);
+        L.append(osIg(o, 'Open on Instagram'), osUpload(o));
+      }
+      K.push(A, L);
+      Q.replaceChildren(...K);
+      osSync();
+    }
+
+    function osUpload(o) {
+      const l = osE('label', 'lk', 'Upload the video'), f = osE('input');
+      l.style.cursor = 'pointer';
+      l.title = `If you have the video file (max ${MAX_UPLOAD_MB}MB)`;
+      f.type = 'file'; f.accept = 'video/*'; f.className = 'sr-only';
+      f.onchange = () => handleLocalVideoFile(f.files[0], o.id);
+      l.append(f);
+      return l;
+    }
+
+    const osCost = (n) => { const m = learnedCostModel('video'); const usd = Number(m?.videoUsd) || COST_DEFAULTS.videoUsd; return Math.max(1, Math.round(n * usd * INR_RATE)); };
+
+    function osBar() {
+      const T = osG('sticky-step3-bar'), t = osE('div'), all = osAll();
+      const picked = all.filter((o) => currentAudit.selectedIds.includes(o.id));
+      const todo = picked.filter((o) => !osSeen(o)), ready = picked.length - todo.length;
+      if (isDeepVisionRunning) {
+        t.append(osE('b', '', osG('btn-watch-videos').textContent.trim() || 'Watching the videos...'), osE('span', '', `${ready} of ${picked.length} done. You can look at the other Reels meanwhile.`));
+        T.replaceChildren(t);
         return;
       }
-      // Clean outliers first, then the tagged ones in their own section (shown, not counted in patterns)
-      const clean = outliers.filter((o) => isCleanOutlier(o));
-      const tagged = outliers.filter((o) => !isCleanOutlier(o));
-      let n = 0;
-      grid.innerHTML = [
-        clean.length ? `<div class="col-span-full text-xs font-bold text-slate-700">Outliers (${clean.length})</div>` : '',
-        ...clean.map((o) => outlierCardHtml(o, n++)),
-        tagged.length ? `<div class="col-span-full pt-3 border-t border-slate-200"><div class="text-xs font-bold text-amber-800">Tagged outliers (${tagged.length}): not counted in patterns</div><div class="text-[11px] text-slate-500">Boosted-looking, paid, collab, giveaway, pinned or not from your list. Each tag says where it comes from.</div></div>` : '',
-        ...tagged.map((o) => outlierCardHtml(o, n++)),
-      ].join('');
-
-      lucide.createIcons();
-      renderLearnings();
-      // Bring back videos saved in this browser (for reopened audits or after a page reload)
-      loadSavedVideos(outliers.filter((o) => currentAudit.xrays?.[o.id]?.status === 'ready').map((o) => o.id));
+      const ideas = osE('button', todo.length ? 'lk' : 'go', todo.length ? 'Write ideas without watching' : 'Write ideas');
+      ideas.disabled = !picked.length;
+      ideas.onclick = () => generateIdeasFromCurrent();
+      if (todo.length) {
+        t.append(osE('b', '', ready ? `${ready} watched, ${todo.length} picked` : `${todo.length} Reel${todo.length === 1 ? '' : 's'} picked`), osE('span', '', currentAudit.isSample ? 'Sample: no cost' : `About ₹${osCost(todo.length)} and ${Math.max(1, Math.round(todo.length * COST_DEFAULTS.videoSec / 60))} min`));
+        const top = osRows.slice(0, todo.length).every((o) => todo.includes(o));
+        const w = osE('button', 'go', top && !ready ? `Watch the top ${todo.length} and see why` : `Watch ${todo.length} and see why`);
+        w.onclick = () => osWatch(todo.map((o) => o.id));
+        T.replaceChildren(t, ideas, w);
+      } else {
+        t.append(osE('b', '', picked.length ? `${picked.length} Reel${picked.length === 1 ? '' : 's'} to use` : 'Nothing picked yet'), osE('span', '', picked.length ? 'Ideas are made from these Reels' : 'Pick the Reels you like'));
+        T.replaceChildren(t, ideas);
+      }
     }
 
-    function toggleOutlierCard(id) {
-      if (openOutlierCards.has(id)) openOutlierCards.delete(id);
-      else openOutlierCards.add(id);
-      refreshStep3UI();
+    function osWatch(ids) { osWalk(); osOnly = ''; learnFilter = ''; quickFilter = 'all'; runDeepVisionOnSelected(ids); osBar(); }
+
+    // Called when watching ends: show the result, then find the shared patterns by itself (1 Gemini request)
+    function osAfterWatch(okCount) {
+      osRender();
+      if (!currentAudit || currentAudit.isSample || !okCount || !settings.geminiKey) return;
+      const w = step3AllOutliers().filter(osSeen).length;
+      if (w >= 2 && currentAudit.learnings?.watched !== w) findLearnings();
+    }
+
+    // ---- Comments of one Reel, on the phone itself ----
+    function osSheet(o) {
+      const S = osG('csheet'), hd = osE('div', 'stp'), x = osE('button', '', 'Close'), list = currentAudit.comments?.[o.id] || [];
+      x.onclick = () => { S.hidden = true; osSync(); };
+      hd.append(osE('h3', '', list.length ? 'Comments' : `${formatNumber(o.comments || 0)} comments`), x);
+      S.replaceChildren(hd);
+      S.hidden = false;
+      osSync();
+      if (osCmBusy.has(o.id)) { S.append(osE('p', '', 'Reading the comments. This can take a minute...')); return; }
+      const ask = () => {
+        const row = osE('div', 'cnt'), inp = osE('input'), cost = osE('p'), b = osE('button', 'go');
+        const set = (n) => {
+          const k = Math.min(500, Math.max(1, Math.round(n) || 30));
+          osCount[o.id] = k;
+          b.textContent = `Scan ${k} comments`;
+          cost.textContent = `Costs ₹${Math.max(1, Math.round(k * COMMENT_PRICE_USD.free * INR_RATE))} at most`;
+          [...row.querySelectorAll('button')].forEach((e) => e.classList.toggle('on', Number(e.textContent) === k));
+        };
+        inp.type = 'number'; inp.min = 1; inp.max = 500; inp.placeholder = 'Other'; inp.setAttribute('aria-label', 'Your own number of comments, up to 500');
+        inp.oninput = () => set(Number(inp.value));
+        row.append(...[30, 50, 100].map((n) => { const e = osE('button', '', n); e.onclick = () => { inp.value = ''; set(n); }; return e; }), inp);
+        b.onclick = () => osGetComments(o, osCount[o.id]);
+        set(30);
+        return [osE('p', '', 'See what people ask. How many?'), row, b, cost];
+      };
+      if (!list.length) { S.append(...ask()); return; }
+      const said = (currentAudit.learnings?.commentLearnings || []).filter((c) => (c.comment_ids || []).some((id) => String(id).startsWith(o.id + '#')));
+      said.slice(0, 2).forEach((c) => { const w = osE('p', 'warn'); w.append(osE('strong', '', c.type + ': '), c.text); S.append(w); });
+      const ul = osE('ul');
+      ul.append(...[...list].sort((p, q) => (q.likes || 0) - (p.likes || 0)).map((c) => { const l = osE('li', '', c.text); l.append(osE('small', '', `${formatNumber(c.likes || 0)} likes`)); return l; }));
+      const more = osE('button', 'lk', 'Scan again with a different number');
+      more.onclick = () => { S.replaceChildren(hd, ...ask()); };
+      S.append(osE('p', '', `${list.length} comments saved, most liked first`), ul, more);
+    }
+
+    async function osGetComments(o, n) {
+      const a = currentAudit;
+      if (a.isSample) { showToast('This is the sample audit. Run a real scan to read comments.', 'error'); return; }
+      if (!settings.apifyToken) { showToast('Add your Apify token in Setup first.', 'error'); return; }
+      if (a._commentsBusy) { showToast('Comments of another Reel are being read. Wait a moment.', 'error'); return; }
+      const redraw = () => { if (currentAudit === a) { osRender(); if (osCur === o.id && !osG('csheet').hidden) osSheet(o); } };
+      a._commentsBusy = true;
+      osCmBusy.add(o.id);
+      const tag = `cmt${Date.now()}`;
+      a.costTag = tag;
+      redraw();
+      osWalk();
+      try {
+        const items = await runApifyAsync('apify~instagram-comment-scraper', { directUrls: [`https://www.instagram.com/reel/${reelShortcode(o.postUrl)}/`], resultsLimit: n }, null, 300000);
+        const got = (items || []).filter((it) => it && !it.error && String(it.text || '').trim()).slice(0, n)
+          .map((it) => ({ text: String(it.text).replace(/\s+/g, ' ').trim().slice(0, 200), likes: Number(it.likesCount || 0) }))
+          .sort((p, q) => q.likes - p.likes).slice(0, 200).map((c, i) => ({ id: `${o.id}#${i}`, ...c }));
+        if (!got.length) throw new Error('Instagram gave no comments for this Reel.');
+        a.comments = { ...(a.comments || {}), [o.id]: got };
+        a.commentsMeta = { at: Date.now(), reels: Object.keys(a.comments).length, comments: Object.values(a.comments).reduce((s, l) => s + l.length, 0), tag: '' };
+        if (currentAudit === a) upsertCurrentAudit();
+        setTimeout(() => refreshAuditCosts(a), 20000);
+        showToast(`${got.length} comments saved.`);
+      } catch (e) {
+        if (e.message !== 'CANCELLED') showToast(`Could not get comments: ${e.message}`, 'error');
+      } finally {
+        a.costTag = '';
+        a._commentsBusy = false;
+        osCmBusy.delete(o.id);
+        redraw();
+      }
+    }
+
+    // ---- Learnings: 4 things to do, counted by the app from the watched hits (no AI request) ----
+    const OS_HOOK = { 'curiosity gap': 'Make them curious in the first line', 'contrarian': 'Say a common belief is wrong', 'identity callout': 'Name who it is for', 'result first': 'Show the result first', 'question': 'Start with a question', 'pov': 'Start with a "POV" moment', 'relatable': 'Start with something they live every day', 'shock': 'Start with a surprise', 'list': 'Start with a number', 'before/after': 'Show the before first', 'story': 'Start inside a story', 'tutorial': 'Say what you will teach', 'trend': 'Start with the trend', 'humor': 'Make them laugh first' };
+    const OS_MID = { 'Talking': 'Talk to the camera', 'Reaction': 'React to something on screen', 'Interview': 'Ask someone real questions', 'Trendy, no talking': 'Show it with cuts and music, no talking', 'Only text': 'Let the words on screen do the work', 'Acting': 'Act out the situation', 'Shows how': 'Show how to do it, step by step', 'Voice over clips': 'Show clips with your voice over them', 'Real person review': 'Show a real person using it', 'Before and after': 'Show before and after' };
+    const OS_END = { 'identity mirror': 'Make a friend say "this is you"', 'funny': 'End on the laugh', 'inspiration': 'Show something people admire', 'validation': 'Say what they always felt', 'useful': 'Give something worth saving', 'warning': 'Warn them about a mistake', 'debate starter': 'End with something to argue about', 'status': 'Make the person sharing look smart' };
+    const osPickText = (map, v) => { const k = Object.keys(map).find((n) => String(v).toLowerCase().startsWith(n.toLowerCase())); return k ? map[k] : ''; };
+
+    function osCards() {
+      const W = step3AllOutliers().filter(osSeen), N = W.length;
+      if (!N) return [];
+      const out = [], byId = new Map(W.map((o) => [o.id, o]));
+      const add = (h, t, ids, ex) => { if (t && ids.length) out.push({ h, t, ids: [...ids].sort((p, q) => byId.get(q).outlierScore - byId.get(p).outlierScore), ex, N }); };
+      const best = (ids) => osX([...ids].map((id) => byId.get(id)).sort((p, q) => q.outlierScore - p.outlierScore)[0]);
+      const said = (x) => (!osBlank(x.first_line_english) && !/^(no speech|same as)/i.test(x.first_line_english) ? x.first_line_english : !osBlank(x.on_screen_text) ? x.on_screen_text : '');
+      const hk = topCounts(W, 'hook_type').find((t) => osPickText(OS_HOOK, t.name));
+      if (hk) { const q = said(best(hk.ids)); add('The start', osPickText(OS_HOOK, hk.name), hk.ids, q ? `The best one said: "${firstLine(q, 110)}"` : ''); }
+      const mid = {};
+      W.forEach((o) => { const t = osType(o); if (t) (mid[t] = mid[t] || []).push(o.id); });
+      const m = Object.entries(mid).sort((p, q) => q[1].length - p[1].length)[0];
+      if (m) { const x = best(m[1]); add('The middle', OS_MID[m[0]], m[1], !osBlank(x.structure) ? `The best one went: ${firstLine(x.structure, 130)}` : ''); }
+      const en = topCounts(W, 'share_trigger_type', firstPart).find((t) => osPickText(OS_END, t.name));
+      if (en) { const x = best(en.ids); add('The end', osPickText(OS_END, en.name), en.ids, !osBlank(x.ending) ? `The best one ended with: ${firstLine(x.ending, 110)}` : ''); }
+      const D = W.filter((o) => Number(o.durationSec) > 0);
+      if (D.length) {
+        const cap = Math.max(10, Math.ceil(getMedian(D.map((o) => Number(o.durationSec))) / 5) * 5), ids = D.filter((o) => o.durationSec <= cap).map((o) => o.id);
+        add('The length', `Keep it under ${cap} seconds`, ids, `The best one is ${byId.get([...ids].sort((p, q) => byId.get(q).outlierScore - byId.get(p).outlierScore)[0]).durationSec} seconds`);
+      }
+      return out;
+    }
+
+    function osOpenReel(id) {
+      ['oslearn', 'ospop'].forEach((d) => osG(d).open && osG(d).close());
+      quickFilter = 'all'; learnFilter = ''; osOnly = ''; osG('os-type').value = '';
+      osCur = id;
+      osG('os-learnbtn').textContent = 'Back to Learnings';
+      osRender(true);
+      osG('panel-step-3').scrollIntoView({ block: 'start' });
+    }
+
+    function osLearn() {
+      osG('os-learnbtn').textContent = 'Learnings';
+      osDrawLearn();
+      if (!osG('oslearn').open) osG('oslearn').showModal();
+      osG('oslearn').scrollTop = 0;
+      osSync();
+    }
+
+    function osDrawLearn() {
+      const L = osCards(), box = osG('os-lcards');
+      if (!L.length) { box.replaceChildren(osE('p', 'biglearn', 'Watch some Reels first'), osE('p', 'sub2', 'Then this page tells you what the hits did the same.')); return; }
+      const all = new Map(osAll().map((o) => [o.id, o])), N = L[0].N, g = osE('div', 'lgrid');
+      g.append(...L.map((k, i) => {
+        const d = osE('div', 'lcard'), ev = osE('ul', 'ev');
+        const row = (id) => {
+          const o = all.get(id), l = osE('li'), t = osE('div'), b = osE('button', '', osTitle(o)), a = osWho(o.username);
+          a.className = ''; b.title = 'Open this Reel'; b.onclick = () => osOpenReel(id);
+          t.append(a, b); l.append(osFace(o.username), t, osE('strong', '', osTimes(o) + 'x'));
+          return l;
+        };
+        d.style.setProperty('--c', ['#FFC6A6', '#B7DDFF', '#A9EBCF', '#FFD877'][i]);
+        ev.append(...k.ids.slice(0, 2).map(row));
+        d.append(osE('i', 'ric', i + 1), osE('small', '', k.h), osE('b', '', k.t), osE('span', 'ex', k.ex), osE('em', '', `Seen in ${k.ids.length} of ${N} watched hits${k.ids.length < 2 ? '. Only one, so take it as a hint' : ''}`), ev);
+        if (k.ids.length > 2) { const m = osE('button', 'lk', `See all ${k.ids.length}`); m.onclick = () => { ev.append(...k.ids.slice(2).map(row)); m.remove(); }; d.append(m); }
+        return d;
+      }));
+      const un = N >= 3 ? learningsTops(step3AllOutliers()).unusedFormats.map((f) => osType({ id: '_' }) || OS_TYPE[Object.keys(OS_TYPE).find((n) => f.toLowerCase().startsWith(n))]).find((t) => t && !step3AllOutliers().some((o) => osType(o) === t)) : '';
+      if (un) { const z = osE('div', 'lcard new1'); const ic = osIco('bulb'); z.style.setProperty('--c', '#FFD152'); z.append(ic, osE('small', '', 'Something new to try'), osE('b', '', OS_MID[un]), osE('span', 'ex', 'None of the watched hits did this. Not proven, so try it once.')); g.append(z); }
+      box.replaceChildren(osE('p', 'biglearn', L.length === 1 ? 'Do this in your next Reel' : `Do these ${L.length} things in your next Reel`), osE('p', 'sub2', `Learned from ${N} watched hit${N === 1 ? '' : 's'}. Tap a Reel to see it.${N < 6 ? ' Small number, so use it as a hint.' : ''}`), g);
+    }
+
+    // ---- Popups ----
+    function osPop(title, ...kids) { osG('osp-t').textContent = title; osG('osp-b').replaceChildren(...kids); if (!osG('ospop').open) osG('ospop').showModal(); osG('ospop').scrollTop = 0; osSync(); }
+
+    function osBreakdown(o) {
+      const info = outlierInfo(o), K = [];
+      const b0 = beatsCheck(osX(o), o.durationSec);
+      const grp = (h, rows) => { const s = osE('section', 'bgrp'); s.append(osE('h4', '', h), ...rows.map(([k, v]) => { const p = osE('p'); p.append(osE('span', '', k), osE('span', '', v)); return p; })); return s; };
+      if (b0.beats.length) K.push(grp('Scene by scene', b0.beats.map((t, i) => { const m = b0.ok && String(t).match(/^\s*([\d:]*\d\s*[-–]\s*(?:[\d:]*\d|end))\s*[:.-]?\s*(.*)$/i); return m ? [m[1], m[2]] : [`Part ${i + 1}`, t]; })));
+      info.groups.forEach((g) => { const r = g.rows.filter(([k]) => k !== 'Beats'); if (r.length) K.push(grp(g.title, r)); });
+      const more = [['Good to repeat', info.repeatable], ['Learning', info.learning], ['Patterns', patternsForReel(o.id).join('; ')], ['Posted', o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : ''], ['Caption', String(o.caption || '').slice(0, 400)]].filter(([, v]) => v);
+      K.push(grp('More', more));
+      const A = osE('div', 'dact'), w = osE('button', 'pill', 'Watch it again');
+      A.style.marginTop = '14px';
+      w.onclick = () => { osG('ospop').close(); runDeepVisionOnSelected([o.id]); };
+      if (!currentAudit.isSample) A.append(w);
+      const url = videoBlobUrls[o.id];
+      if (url) { const d = osE('a', 'lk', 'Download video'); d.href = url; d.download = `${o.username}-${o.id}.mp4`; A.append(d); }
+      else A.append(osE('p', 'sub2', 'The video file is not saved in this browser. Open it on Instagram.'));
+      A.append(osUpload(o));
+      osPop('Full breakdown', ...K, A);
+    }
+
+    function osList() {
+      const u = osE('ul', 'alist');
+      u.append(...osRows.map((o) => {
+        const l = osE('li', o.id === osCur ? 'cur' : ''), b = osE('button'), d = osE('div'), t = osE('span', 'tags');
+        d.append(osE('b', '', osTitle(o)), osE('small', '', '@' + o.username));
+        if (osSeen(o)) t.append(osE('i', '', 'Watched'));
+        else if (currentAudit.selectedIds.includes(o.id)) t.append(osE('i', '', 'Picked'));
+        if (osHasCm(o)) t.append(osE('i', 'c', 'Comments scanned'));
+        if (!isCleanOutlier(o)) t.append(osE('i', 'f', 'Check first'));
+        d.append(t);
+        b.append(osFace(o.username), d, osE('strong', '', osTimes(o) + 'x'));
+        b.onclick = () => { osG('ospop').close(); osGo(o.id, true); };
+        l.append(b);
+        return l;
+      }));
+      // Same as the old "select all": pick every Reel in the list, or clear them
+      const every = osRows.length && osRows.every((o) => currentAudit.selectedIds.includes(o.id)), row = osE('div', 'dact'), all = osE('button', 'pill', every ? 'Clear all picks' : 'Pick all');
+      all.disabled = isDeepVisionRunning;
+      all.onclick = () => {
+        const ids = osRows.map((o) => o.id), rest = currentAudit.selectedIds.filter((id) => !ids.includes(id));
+        currentAudit.selectedIds = every ? rest : [...rest, ...ids];
+        upsertCurrentAudit(); osSide(); osBar(); osList();
+      };
+      row.append(all); row.style.marginBottom = '10px';
+      osPop(`All Reels (${osRows.length})`, row, u);
+    }
+
+    function osMore(close) { const m = osG('os-moremenu'), show = !close && m.hidden; m.hidden = !show; osG('os-more').setAttribute('aria-expanded', show); }
+
+    // ---- Look, characters ----
+    function osLook(l) {
+      document.documentElement.dataset.look = l;
+      try { localStorage.setItem('outlier_studio_look', l); } catch (_) {}
+      ['fun', 'clean'].forEach((k) => { osG('look-' + k).classList.toggle('on', k === l); osG('look-' + k).setAttribute('aria-pressed', k === l); });
+    }
+    // Characters walk along the bottom once each time something starts loading (Fun only)
+    function osWalk() {
+      if (!osFun()) return;
+      document.querySelectorAll('.owalk').forEach((e) => e.remove());
+      OS_COL.forEach((c, i) => {
+        const e = osE('div', 'owalk'), W = innerWidth, k = [];
+        e.setAttribute('aria-hidden', 'true');
+        e.style.setProperty('--c', c);
+        for (let s = 0; s <= 14; s++) k.push({ transform: `translate(${-60 + ((W + 120) * s) / 14}px,${s % 2 ? -14 : 0}px) rotate(${s % 2 ? 5 : -5}deg)` });
+        document.body.append(e);
+        e.animate(k, { duration: 7000, delay: i * 350, fill: 'both' }).onfinish = () => e.remove();
+      });
+    }
+
+    function osBoot() {
+      let l = 'fun';
+      try { l = localStorage.getItem('outlier_studio_look') === 'clean' ? 'clean' : 'fun'; } catch (_) {}
+      osLook(l);
+      osG('os-stage').innerHTML = OS_COL.map((c) => `<div class="oreel" style="--c:${c}"><i></i><i></i><s></s></div>`).join('');
+      addEventListener('pointermove', (e) => { const s = osG('os-stage').getBoundingClientRect(); if (!s.width) return; const r = document.documentElement.style; r.setProperty('--ex', `${Math.max(-3, Math.min(3, (e.clientX - s.left - s.width / 2) / 90))}px`); r.setProperty('--ey', `${Math.max(-3, Math.min(3, (e.clientY - s.top) / 90))}px`); }, { passive: true });
+      osG('feed').addEventListener('scroll', () => {
+        clearTimeout(osScroll);
+        osScroll = setTimeout(() => { const f = osG('feed'), o = f.clientHeight && osRows[Math.round(f.scrollTop / f.clientHeight)]; if (o && o.id !== osCur) { osCur = o.id; osG('csheet').hidden = true; osSide(); } }, 80);
+      }, { passive: true });
+      addEventListener('resize', () => { if (currentStep === 3) osGo(osCur, true); });
+      document.addEventListener('visibilitychange', () => osSync());
+      document.querySelectorAll('dialog.os').forEach((d) => {
+        d.querySelector('[data-x]').onclick = () => d.close();
+        d.addEventListener('close', () => osSync());
+        d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
+      });
+      addEventListener('click', (e) => { if (!e.target.closest('#os-more')) osMore(true); });
+    }
+
+    // Opens one Reel from an idea ("see the reference Reel")
+    function jumpToOutlierRef(reelId, refNumber) {
+      navigateStep(3);
+      const all = osAll(), o = all.find((r) => r.id === reelId) || (!reelId && refNumber ? osRows[refNumber - 1] : null);
+      if (!o) { showToast('That Reel is hidden by the filters. Move the slider to a lower number.', 'error'); return; }
+      osOpenReel(o.id);
+      osG('os-learnbtn').textContent = 'Learnings';
+    }
+
+    function showVisionProblem(okCount, failCount, reason) {
+      const w = osE('p', 'warn');
+      w.style.marginBottom = '14px';
+      w.append(osE('strong', '', `${failCount} video${failCount === 1 ? '' : 's'} could not be watched${okCount ? ` (${okCount} watched fine)` : ''}. `), `Reason: ${reason}`);
+      osG('os-problem').replaceChildren(w);
+      w.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     // ---------------------------------------------------------
@@ -5765,7 +6249,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
       return Object.values(map).map((m) => ({ name: m.name, n: m.ids.length, c: m.creators.size, ids: m.ids }))
         .sort((x, y) => y.n - x.n || y.c - x.c);
     }
-    const firstPart = (v) => v.split(/\s+[-–(.]\s*|\.\s|:\s/)[0].trim();
+    const firstPart = (v) => String(v || '').split(/\s+[-–(.]\s*|\.\s|:\s|,\s|\s+\/\s*|\s*->/)[0].trim();
 
     // Series: Reels by the same creator that share a running phrase (caption or on-screen text),
     // e.g. "59 seconds with doctors". One series counts as ONE idea in the rule of 3.
@@ -5820,9 +6304,12 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
     // Only things seen in 2+ watched Reels count as a 'top' item
     const top3 = (list) => list.filter((t) => t.n >= 2).slice(0, 3);
 
+    // Gemini sometimes adds the explanation from the list ("Montage (music + text...)"): match on the short name
+    const formatKey = (v) => FORMAT_LIST.find((f) => firstPart(f).toLowerCase() === firstPart(v).toLowerCase()) || firstPart(v);
+
     function learningsTops(outliers) {
-      const formats = topCounts(outliers, 'video_type');
-      const used = new Set(formats.map((f) => f.name.toLowerCase()));
+      const formats = topCounts(outliers, 'video_type', formatKey);
+      const used = new Set(formats.map((f) => firstPart(f.name).toLowerCase()));
       return {
         formats: top3(formats),
         hooks: top3(topCounts(outliers, 'hook_type')),
@@ -5830,7 +6317,7 @@ Return ONLY JSON: {"results":[{"id":"...","repeatable":true,"spike":"","funnel":
         endings: top3(topCounts(outliers, 'ending', firstPart)),
         angles: top3(topCounts(outliers, 'angle')),
         widths: top3(topCounts(outliers, 'audience_width', firstPart)),
-        unusedFormats: FORMAT_LIST.filter((f) => !used.has(f.toLowerCase())),
+        unusedFormats: FORMAT_LIST.filter((f) => !used.has(firstPart(f).toLowerCase())),
       };
     }
 
@@ -5898,7 +6385,7 @@ Task:
 3d. Reels marked with the same "series" are episodes of one series by one creator: they count as ONE idea, not several.
 3e. If a TAGGED REEL clearly has a pattern, list it in tagged_ids with proof words the same way. It is shown as an extra example but never counted.
 4. If 2 or more outliers use the same audio_name that is not original audio, add a pattern named "Trend: <audio name>".
-5. White space topics: topics the audience wants that NO outlier covers. If comments are given, base them ONLY on comments and list the comment ids that ask for it (comment_ids). If no comments are given, suggest at most 3 topics for the client's niche and leave comment_ids empty.
+5. White space topics: topics the audience wants that NO outlier covers (including the Reel the comment is on: a comment agreeing with its own Reel is not white space). If comments are given, base them ONLY on comments and list the comment ids that ask for it (comment_ids). Cite a comment only if it clearly asks about or names this topic; compliments, jokes and flirting ("marry me") do not count. If no comments are given, suggest at most 3 topics for the client's niche and leave comment_ids empty.
 6. Comment learnings (only if comments are given): what people ask, what they push back on, and the exact words they use. Cite comment ids.
 7. Plain simple English, short sentences.
 Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns":[{"name":"max 7 words","what":"one sentence: what these Reels do","how":"one sentence: exactly how (hook, structure, length, edit)","why":"one sentence: why it stops the scroll, keeps people watching or makes them share","client_fit":"one sentence: how the client can use this","outlier_ids":["..."],"proof":{"<outlier or tagged id>":"exact words copied from that Reel"},"tagged_ids":["..."],"normal_ids":["..."]}],"white_space_topics":[{"topic":"max 8 words","why":"one sentence","comment_ids":["..."]}],"comment_learnings":[{"type":"Question | Objection | Audience words | What resonated","text":"one sentence","comment_ids":["..."]}]}`;
@@ -5946,10 +6433,19 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         }).filter((p) => p.name && p.outlier_ids.length >= 2);
         if (!patterns.length) throw new Error('Gemini answered, but found no pattern shared by 2 or more outliers. Watch more videos and try again.');
         const cite = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((id) => cmtMap.has(id));
+        // App checks on white space: 1) an outlier already covers it -> dropped; 2) the cited comments never name it -> "indirect"
+        const WS_GENERIC = new Set([...PROOF_GENERIC, 'doctor', 'doctors', 'medical', 'life', 'tips', 'india', 'indian', 'people', 'content', 'more', 'their', 'when', 'into', 'like', 'just', 'also', 'how', 'why']);
+        const wsWords = (t) => [...new Set(String(t || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/'s\b/g, '').split(/[^a-z0-9\u0900-\u097f]+/).filter((w) => w.length >= 4 && !WS_GENERIC.has(w)))];
+        const wsDropped = [];
         const whiteTopics = (Array.isArray(res?.white_space_topics) ? res.white_space_topics : []).map((t) => {
           const ids = cite(t.comment_ids);
-          return { topic: s(t.topic, 80), why: s(t.why, 200), comment_ids: ids, reels: [...new Set(ids.map((id) => cmtMap.get(id).reel))], from: ids.length ? 'comments' : 'suggestion', weak: ids.length === 1 };
-        }).filter((t) => t.topic && (t.from === 'comments' || !cmts.length)).slice(0, 6);
+          const tw = wsWords(t.topic);
+          const coveredBy = tw.length >= 2 ? outItems.find((it) => { const txt = contentOf(it).replace(/'s\b/g, ''); return tw.filter((w) => txt.includes(w)).length / tw.length >= 0.6; }) : null;
+          const aw = wsWords(`${t.topic} ${t.why}`).map((w) => w.slice(0, 5));
+          const direct = !ids.length || ids.some((id) => { const cw = wsWords(cmtMap.get(id).text).map((w) => w.slice(0, 5)); return cw.some((w) => aw.includes(w)); });
+          return { topic: s(t.topic, 80), why: s(t.why, 200), comment_ids: ids, reels: [...new Set(ids.map((id) => cmtMap.get(id).reel))], from: ids.length ? 'comments' : 'suggestion', weak: ids.length === 1, indirect: !direct, coveredBy: coveredBy?.id || '' };
+        }).filter((t) => t.topic && (t.from === 'comments' || !cmts.length))
+          .filter((t) => { if (t.coveredBy) { wsDropped.push({ topic: t.topic, by: t.coveredBy }); return false; } return true; }).slice(0, 6);
         const commentLearnings = (Array.isArray(res?.comment_learnings) ? res.comment_learnings : []).map((c) => {
           const ids = cite(c.comment_ids);
           return { type: s(c.type, 30), text: s(c.text, 240), comment_ids: ids, examples: ids.slice(0, 3).map((id) => cmtMap.get(id).text.slice(0, 140)) };
@@ -5959,7 +6455,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
           outliersTotal: outliers.length, watched: watched.length, normalsTotal: normals.length,
           creatorsTotal: new Set(outliers.map((o) => o.username)).size,
           tops: learningsTops(outliers), whiteTopics, commentLearnings, commentsUsed: cmts.length,
-          checked: anyProof, removedTotal, taggedUsed: tagItems.length,
+          checked: anyProof, removedTotal, taggedUsed: tagItems.length, wsDropped,
           seriesFound: series.map((g) => ({ creator: g.creator, phrase: g.phrase, ids: g.ids })),
         };
         learnFilter = '';
@@ -5971,6 +6467,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         a._learnBusy = false;
         renderLearnings();
         refreshStep3UI();
+        if (osG('oslearn').open) osDrawLearn();
       }
     }
 
@@ -6006,7 +6503,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
       learnFilter = learnFilter === String(i) ? '' : String(i);
       renderLearnings();
       refreshStep3UI();
-      if (learnFilter) document.getElementById('outliers-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (learnFilter) { osG('oslearn').close(); osRender(true); }
     }
 
     // ---- Comments of outlier Reels (optional, costs Apify credit, run only when the user clicks) ----
@@ -6073,7 +6570,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
     function wsProofText(t) {
       if (t.from !== 'comments') return "Gemini's suggestion, not seen in the data. Test it.";
       const n = t.comment_ids.length, r = t.reels.length;
-      return `Asked in ${n} comment${n === 1 ? '' : 's'} on ${r} Reel${r === 1 ? '' : 's'}. No outlier covers it.${n < 2 ? ' Weak: only 1 comment, test it before betting on it.' : ''}`;
+      return `${t.indirect ? `From ${n} comment${n === 1 ? '' : 's'} on ${r} Reel${r === 1 ? '' : 's'}, but they do not name this topic: Gemini's reading, check the quotes.` : `Asked in ${n} comment${n === 1 ? '' : 's'} on ${r} Reel${r === 1 ? '' : 's'}.`} No outlier covers it.${n < 2 ? ' Weak: only 1 comment, test it before betting on it.' : ''}`;
     }
     function commentById(a, id) {
       const rid = String(id).split('#')[0];
@@ -6153,7 +6650,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
         </div>`).join('');
       const ws = [
         T.unusedFormats?.length && total >= 3 ? `<div><strong>Formats no outlier used</strong> (counted by the app from ${total} watched videos): ${escapeHtml(T.unusedFormats.join(', '))}. Test idea, not a proven learning.</div>` : '',
-        ...(L.whiteTopics || []).map((t) => `<div><strong>Topic:</strong> ${escapeHtml(t.topic)} <span class="${t.from === 'comments' && t.comment_ids.length < 2 ? 'text-amber-700' : 'text-slate-500'}">(${escapeHtml(wsProofText(t))})</span></div>`),
+        ...(L.whiteTopics || []).map((t) => `<div><strong>Topic:</strong> ${escapeHtml(t.topic)} <span class="${t.from === 'comments' && (t.comment_ids.length < 2 || t.indirect) ? 'text-amber-700' : 'text-slate-500'}">(${escapeHtml(wsProofText(t))})</span></div>`),
       ].filter(Boolean).join('');
       const fp = learnFilter && L.patterns[Number(learnFilter)];
       box.innerHTML = `
@@ -6191,20 +6688,6 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
     // ---------------------------------------------------------
     // 13. DRAG-AND-DROP LOCAL MP4 & DEEP VISION BATCH SCANNER
     // ---------------------------------------------------------
-    function handleCardDragOver(e, reelId) {
-      e.preventDefault();
-      document.getElementById(`outlier-card-${reelId}`)?.classList.add('drop-zone-active');
-    }
-    function handleCardDragLeave(e, reelId) {
-      document.getElementById(`outlier-card-${reelId}`)?.classList.remove('drop-zone-active');
-    }
-    function handleCardDrop(e, reelId) {
-      e.preventDefault();
-      handleCardDragLeave(e, reelId);
-      const file = e.dataTransfer?.files?.[0];
-      if (file) handleLocalVideoFile(file, reelId);
-    }
-
     async function handleLocalVideoFile(file, reelId) {
       if (!file || !currentAudit) return;
       if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
@@ -6235,32 +6718,15 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
     }
 
     function refreshStep3UI() {
-      updateStickySelectionBar();
-      renderOutliersGrid(getFilteredAndSortedOutliers());
+      renderOutliersGrid();
     }
 
-    // A clear box at the top of Step 3 when videos could not be watched, with the real reason
-    function showVisionProblem(okCount, failCount, reason) {
-      let box = document.getElementById('s3-vision-problem');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 's3-vision-problem';
-        const grid = document.getElementById('outliers-grid');
-        grid.parentNode.insertBefore(box, grid);
-      }
-      box.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-900 space-y-1';
-      box.innerHTML = `
-        <div class="font-bold">${failCount} video${failCount === 1 ? '' : 's'} could not be watched${okCount ? ` (${okCount} watched fine)` : ''}.</div>
-        <div class="text-xs">Reason: <strong>${escapeHtml(reason)}</strong></div>
-        <div class="text-xs text-rose-700">Take a screenshot of this box if it keeps happening. Each Reel card below also shows its own reason.</div>`;
-      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    async function runDeepVisionOnSelected() {
-      document.getElementById('s3-vision-problem')?.remove();
+    async function runDeepVisionOnSelected(onlyIds = null) {
       if (!currentAudit || isDeepVisionRunning) return;
-      const outliers = getFilteredAndSortedOutliers();
-      const selected = outliers.filter((o) => currentAudit.selectedIds.includes(o.id));
+      osG('os-problem').replaceChildren();
+      const auditNow = currentAudit;
+      const want = onlyIds || currentAudit.selectedIds;
+      const selected = osAll().filter((o) => want.includes(o.id));
       if (!selected.length) {
         showToast('Select at least 1 Reel to watch.', 'error');
         return;
@@ -6355,7 +6821,7 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
             stage = 'gemini';
             const xrayData = await analyzeVideoBlobWithGemini(blob, reel);
             if (!xrayData || (!xrayData.visual_hook_0_3s && !xrayData.spoken_or_text_hook)) throw new Error('Gemini watched the video but returned an empty answer.');
-            currentAudit.xrays[reel.id] = { status: 'ready', ...xrayData };
+            currentAudit.xrays[reel.id] = { status: 'ready', ...xrayData, watchedAt: Date.now() };
           } catch (err) {
             if (err.message === 'CANCELLED') { if (oldNotes[reel.id]) currentAudit.xrays[reel.id] = oldNotes[reel.id]; break; }
             const reason = stage === 'gemini' ? `Gemini could not watch it: ${err.message}` : err.message;
@@ -6387,22 +6853,23 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
 
       isDeepVisionRunning = false;
       btn.disabled = false;
-      btn.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i><span>Watch Selected Videos (Deep Vision)</span>`;
-      lucide.createIcons();
+      btn.textContent = '';
+      if (currentAudit !== auditNow) return;
       upsertCurrentAudit();
       const okCount = selected.filter((r) => currentAudit.xrays[r.id]?.status === 'ready').length;
       const failed = selected.filter((r) => currentAudit.xrays[r.id]?.status === 'fallback');
       if (failed.length) {
         // Show every card (the "Videos Watched" filter would hide the failed ones and their reason)
-        if (quickFilter !== 'all') setQuickFilter('all');
+        quickFilter = 'all';
         const reason = currentAudit.xrays[failed[0].id]?.error || 'unknown error';
         showVisionProblem(okCount, failed.length, reason);
       } else {
         const keptOld = Object.keys(oldNotes).filter((id) => currentAudit.xrays[id]?.rewatchError).length;
         showToast(keptOld
           ? `${keptOld} video${keptOld === 1 ? '' : 's'} could not be watched again, so the old notes were kept: ${currentAudit.xrays[Object.keys(oldNotes).find((id) => currentAudit.xrays[id]?.rewatchError)].rewatchError.slice(0, 120)}`
-          : `Gemini watched ${okCount} video${okCount === 1 ? '' : 's'}. ${Object.keys(oldNotes).length ? 'Now click "Refresh learnings" to use the new notes.' : 'Ready to generate shootable ideas.'}`, keptOld ? 'error' : undefined);
+          : `Gemini watched ${okCount} video${okCount === 1 ? '' : 's'}. ${Object.keys(oldNotes).length ? 'The new notes are saved.' : 'Now you can see why each one worked.'}`, keptOld ? 'error' : undefined);
       }
+      osAfterWatch(okCount);
     }
 
     // ---------------------------------------------------------
@@ -6437,8 +6904,10 @@ Return ONLY JSON: {"summary":"2 short sentences: the biggest learning","patterns
 
     async function generateIdeasFromCurrent() {
       if (!currentAudit) return;
+      quickFilter = 'all'; learnFilter = ''; osOnly = '';
       const outliers = getFilteredAndSortedOutliers();
       const selected = outliers.filter((o) => currentAudit.selectedIds.includes(o.id));
+      osWalk();
       const refs = selected.length ? selected : outliers.slice(0, 12);
       if (!refs.length) {
         showToast('Select at least 1 outlier Reel first.', 'error');
@@ -6591,21 +7060,6 @@ Return JSON:
       else currentAudit.starredIdeaIndexes.splice(pos, 1);
       renderStep4Ideas();
       upsertCurrentAudit();
-    }
-
-    function jumpToOutlierRef(reelId, refNumber) {
-      navigateStep(3);
-      setTimeout(() => {
-        let el = reelId ? document.getElementById(`outlier-card-${reelId}`) : null;
-        if (!el && refNumber) {
-          el = document.querySelector(`[data-ref-index="${refNumber}"]`);
-        }
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          el.classList.add('card-highlight-pulse');
-          setTimeout(() => el.classList.remove('card-highlight-pulse'), 2500);
-        }
-      }, 100);
     }
 
     async function remixThreeHooks(idx, btn) {
@@ -7126,167 +7580,66 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       return line.length > max ? line.slice(0, max - 1) + '…' : line;
     }
 
-    // Excel = everything on the cards (same outlierInfo), in 2 sheets: Learnings and Outliers
+    // Excel for the team, kept short: Learnings, Hits, and Comments when they were scanned
     async function exportReferencesXlsx() {
       const a = currentAudit;
       if (!a) return;
-      const keepFilter = learnFilter;
-      learnFilter = '';
-      const list = typeof getFilteredAndSortedOutliers === 'function' ? getFilteredAndSortedOutliers() : [];
-      learnFilter = keepFilter;
-      if (!list.length) {
-        showToast('No outlier Reels to export yet. Lower the filters in Step 3 or run a scan.', 'error');
-        return;
-      }
-      const clean = list.filter((o) => isCleanOutlier(o));
-      const tagged = list.filter((o) => !isCleanOutlier(o));
-      const followersOf = (o) => o.followers || Number((a.peers || []).find((p) => p.username === o.username)?.followers || 0);
-      const refNo = new Map([...clean, ...tagged].map((o, i) => [o.id, i + 1]));
-
-      // ---- Sheet 2: Outliers (one row per Reel, every field from the card) ----
-      const fieldCols = [
-        ['First frame', 30], ['On-screen text', 30], ['First line said', 34], ['Hook type', 16],
-        ['Length', 10], ['Structure', 34], ['Mid-video hook', 26], ['Ending', 22], ['Editing', 30], ['Beats', 44],
-        ['Send trigger', 20], ['Message a viewer would send', 22], ['Why they share', 30],
-        ['Topic', 20], ['Audience width', 20], ['Angle', 18], ['Format', 18], ['Feeling', 12], ['Audio', 26], ['Brand/product shown', 22],
-        ['Likes and comments', 30], ['Engagement', 24],
-      ];
-      const columns = [
-        { header: 'Ref #', key: 'n', width: 6, num: '0', freeze: true },
-        { header: 'Creator', key: 'creator', width: 20, bold: true },
-        { header: 'Reel Link', key: 'link', width: 11, link: true },
-        { header: 'Tags (not counted if marked *)', key: 'tags', width: 28, wrap: true },
-        { header: 'x Median', key: 'score', width: 9, num: '0.0"x"' },
-        { header: 'Views', key: 'views', width: 11, num: '#,##0' },
-        { header: 'Creator Median', key: 'median', width: 11, num: '#,##0' },
-        { header: 'Followers', key: 'followers', width: 11, num: '#,##0' },
-        { header: 'Posted', key: 'date', width: 11 },
-        { header: 'Video Watched', key: 'watched', width: 12, wrap: true },
-        { header: 'Learning', key: 'learning', width: 36, wrap: true },
-        { header: 'Why It Worked', key: 'why', width: 44, wrap: true },
-        { header: 'For Your Client', key: 'client', width: 40, wrap: true },
-        ...fieldCols.map(([h, w]) => ({ header: h, key: 'f_' + h, width: w, wrap: true })),
-        { header: 'Repeatable (1-5)', key: 'rep', width: 24, wrap: true },
-        { header: 'Effort', key: 'effort', width: 22, wrap: true },
-        { header: 'Patterns', key: 'patterns', width: 28, wrap: true },
-        { header: 'Caption', key: 'caption', width: 40, wrap: true },
-      ];
-      const rowFor = (o) => {
-        const info = outlierInfo(o, a);
-        const raw = a.xrays?.[o.id] || {};
-        const flat = {};
-        info.groups.forEach((g) => g.rows.forEach(([k, v]) => { flat['f_' + k] = v; }));
-        const f = followersOf(o);
-        return {
-          n: refNo.get(o.id), creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel',
-          tags: reelTags(o, a).map((t) => `${t.exclude ? '* ' : ''}${t.label}: ${t.detail || ''}`).join('\n'),
-          score: Number(o.outlierScore) || '', views: o.plays, median: o.creatorMedianPlays || '', followers: f || '',
-          date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '',
-          watched: raw.status === 'ready' ? 'Yes' : raw.status === 'fallback' ? `No: ${raw.error || 'video could not be downloaded'}` : 'No',
-          learning: info.ready ? info.learning : '', why: info.why, client: info.forClient,
-          ...flat,
-          rep: info.repeatable, effort: info.effort,
-          patterns: patternsForReel(o.id).join('\n'),
-          caption: String(o.caption || '').slice(0, 400),
-        };
-      };
-      const outRows = [
-        { _section: `Outliers (${clean.length}): counted in the learnings` },
-        ...clean.map(rowFor),
-        ...(tagged.length ? [{ _section: `Tagged outliers (${tagged.length}): boosted, paid, collab, giveaway, pinned... NOT counted in the learnings`, _warn: true }, ...tagged.map(rowFor)] : []),
-      ];
-
-      // ---- Sheet 1: Learnings (one page, plain) ----
-      const L = a.learnings;
+      const all = osAll();
+      if (!all.length) { showToast('No hits to export yet. Move the slider to a lower number, or run a scan.', 'error'); return; }
+      const list = [...all.filter((o) => isCleanOutlier(o)), ...all.filter((o) => !isCleanOutlier(o))];
       const byId = new Map(list.map((o) => [o.id, o]));
-      const linkOf = (id) => byId.get(id)?.postUrl || '';
-      const refsText = (ids) => ids.map((id) => `#${refNo.get(id) || '?'} @${byId.get(id)?.username || ''} ${linkOf(id)}`).join('\n');
-      const lcols = [
-        { header: 'Item', key: 'name', width: 30, wrap: true, bold: true },
-        { header: 'What happens (insight)', key: 'what', width: 42, wrap: true },
-        { header: 'How exactly', key: 'how', width: 42, wrap: true },
-        { header: 'Why it works', key: 'why', width: 42, wrap: true },
-        { header: 'For your client', key: 'fit', width: 42, wrap: true },
-        { header: 'Proof (real counts)', key: 'proof', width: 30, wrap: true },
-        { header: 'Example Reel', key: 'link', width: 12, link: true },
-        { header: 'All reference Reels', key: 'refs', width: 50, wrap: true },
-      ];
-      const lrows = [];
-      if (!L) {
-        lrows.push({ _section: 'No learnings yet' }, { name: 'Click "Find learnings" in Step 3', what: 'Then download again. The Outliers sheet below already has every Reel.' });
-      } else {
-        const T = L.tops || {};
-        const total = L.watched || 0;
-        if (L.summary) lrows.push({ _section: 'Biggest learning' }, { name: 'Summary', what: L.summary, proof: `${L.outliersTotal} clean outliers, ${L.creatorsTotal} creators, ${L.watched} videos watched${L.commentsUsed ? `, ${L.commentsUsed} comments` : ''}` });
-        const wins = new Set(winningElements(L).map((w) => w.i));
-        const patRow = ({ p, st }) => ({
-          name: p.name, what: p.what, how: p.how || '', why: p.why, fit: p.client_fit,
-          proof: `${st.label}\n${p.outlier_ids.length} of ${L.outliersTotal} outliers, ${p.creators.length} creator${p.creators.length === 1 ? '' : 's'} (${p.creators.map((u) => '@' + u).join(', ')})${L.normalsTotal ? `\n${p.normal_ids.length} of ${L.normalsTotal} normal Reels` : ''}\n${p.recent} posted in the last 90 days${p.old ? `, ${p.old} older than 1 year` : ''}${p.removed?.length ? `\nApp removed ${p.removed.length} Reel${p.removed.length === 1 ? '' : 's'} Gemini listed without proof` : ''}${(p.series || []).map((g) => `\n${g.ids.length} Reels are one series by @${g.creator}${g.phrase ? ` ("${g.phrase}")` : ''}, counted once`).join('')}${p.tagged_ids?.length ? `\nAlso seen in ${p.tagged_ids.length} tagged Reel${p.tagged_ids.length === 1 ? '' : 's'} (paid/collab, not counted)` : ''}`,
-          link: linkOf(p.outlier_ids[0]), linkText: 'Open Reel', refs: refsText(p.outlier_ids) + (p.tagged_ids?.length ? `\nExtra (tagged, not counted):\n${refsText(p.tagged_ids)}` : ''),
-        });
-        const sp = sortedPatterns(L);
-        const anyStrong = sp.some((x) => x.st.key === 'strong');
-        lrows.push({ _section: anyStrong ? 'Winning elements (rule of 3: 3+ outliers from 2+ creators)' : 'Early signals (no pattern reached the rule of 3 yet: only 2 Reels each)' }, ...sp.filter((x) => wins.has(x.i)).map(patRow));
-        const others = sp.filter((x) => !wins.has(x.i));
-        if (others.length) lrows.push({ _section: 'Other patterns (weaker: fewer Reels, one creator, or also common in normal Reels)' }, ...others.map(patRow));
-        const topRows = (title, arr) => ((arr = (arr || []).filter((t) => t.n >= 2)).length ? [{ _section: `${title} (counted by the app from ${total} watched videos)` }, ...arr.map((t) => ({ name: t.name, proof: `${t.n} of ${total} watched outliers, ${t.c} creator${t.c === 1 ? '' : 's'}`, link: linkOf(t.ids[0]), linkText: 'Open Reel', refs: refsText(t.ids) }))] : []);
-        lrows.push(...topRows('Top 3 formats', T.formats), ...topRows('Top 3 hooks', T.hooks), ...topRows('Top 3 send triggers', T.sends), ...topRows('Top 3 angles', T.angles), ...topRows('Top 3 endings', T.endings), ...topRows('Audience width', T.widths));
-        const wsRows = [];
-        if (T.unusedFormats?.length && total >= 3) wsRows.push({ name: 'Formats no outlier used', what: T.unusedFormats.join(', '), why: 'Nobody in these outliers uses them, so the client could stand out. It may also mean they do not work in this niche.', proof: `Counted by the app from ${total} watched videos. Test idea, not a proven learning.` });
-        (L.whiteTopics || []).forEach((t) => wsRows.push({
-          name: `Topic: ${t.topic}`, why: t.why,
-          how: (t.comment_ids || []).slice(0, 4).map((id) => commentById(a, id)).filter(Boolean).map((c) => `"${c.text}"`).join('\n'),
-          proof: wsProofText(t),
-          link: t.reels?.[0] ? linkOf(t.reels[0]) : '', linkText: 'Open Reel', refs: t.reels?.length ? refsText(t.reels) : '',
-        }));
-        if (wsRows.length) lrows.push({ _section: 'White space (what no outlier does)' }, ...wsRows);
-        if ((L.commentLearnings || []).length) {
-          lrows.push({ _section: `From the comments (${L.commentsUsed} comments read)` }, ...L.commentLearnings.map((c) => ({ name: c.type, what: c.text, how: c.examples.map((e) => `"${e}"`).join('\n'), proof: `${c.comment_ids.length} comments` })));
-        }
+      const who = (ids) => [...new Set(ids.map((id) => byId.get(id)).filter(Boolean).map((o) => '@' + o.username))].join(', ');
+      const N = step3AllOutliers().filter(osSeen).length;
+
+      const lrows = osCards().map((k) => ({ part: k.h, todo: k.t, ex: k.ex, seen: `${k.ids.length} of ${k.N} watched hits`, who: who(k.ids), link: byId.get(k.ids[0])?.postUrl, linkText: 'Open Reel' }));
+      const L = a.learnings;
+      if (L) {
+        const wins = winningElements(L);
+        if (wins.length) lrows.push({ _section: 'What several hits did the same' }, ...wins.map(({ p }) => ({ part: p.name, todo: p.client_fit || p.how, ex: p.what, seen: `${p.outlier_ids.length} of ${L.outliersTotal} hits`, who: p.creators.map((u) => '@' + u).join(', '), link: byId.get(p.outlier_ids[0])?.postUrl, linkText: 'Open Reel' })));
+        if ((L.whiteTopics || []).length) lrows.push({ _section: 'New topics to try (not proven)' }, ...L.whiteTopics.map((t) => ({ part: t.topic, todo: t.why, ex: (t.comment_ids || []).slice(0, 2).map((id) => commentById(a, id)).filter(Boolean).map((c) => `"${c.text}"`).join('\n'), seen: t.from === 'comments' ? `${t.comment_ids.length} comment${t.comment_ids.length === 1 ? '' : 's'}` : "Gemini's suggestion", link: t.reels?.[0] ? byId.get(t.reels[0])?.postUrl : '', linkText: 'Open Reel' })));
       }
-      if (tagged.length) {
-        lrows.push({ _section: 'Not counted in these learnings', _warn: true }, { name: `${tagged.length} tagged outliers`, what: 'Boosted-looking, paid, collab, giveaway, pinned or not from your list. See the "Tagged outliers" part of the Outliers sheet.' + (L?.taggedUsed ? ' Their watched videos were shown to Gemini as extra examples only: they appear as "extra example, not counted".' : '') });
-      }
-      // ---- Sheet 3: Comments (the real comment lines, and where each was used) ----
-      const usedIn = {};
-      const markUse = (ids, label) => (ids || []).forEach((id) => { (usedIn[id] = usedIn[id] || []).push(label); });
-      (L?.whiteTopics || []).forEach((t) => markUse(t.comment_ids, `White space: ${t.topic}`));
-      (L?.commentLearnings || []).forEach((c) => markUse(c.comment_ids, `${c.type}: ${c.text.slice(0, 60)}`));
-      const cRows = [];
+      if (!lrows.length) lrows.push({ part: 'No learnings yet', todo: 'Watch some Reels in the app, then download again.' });
+
+      const hrows = list.map((o) => {
+        const x = a.xrays?.[o.id] || {}, ready = x.status === 'ready';
+        return {
+          creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel', title: osTitle(o), type: osType(o), x: osTimes(o), views: o.plays,
+          why: ready ? x.why_it_outperformed || '' : 'Not watched', idea: ready ? x.copy_for_client || '' : '',
+          care: reelTags(o, a).filter((t) => t.exclude).map((t) => t.label).join(', '),
+        };
+      });
+      const extra = [{
+        sheetName: 'Hits',
+        titleLines: [`Hits: @${a.targetProfile.username}`, `${list.length} Reels, biggest first. "x" = how many times the creator's usual views.`],
+        columns: [
+          { header: 'Creator', key: 'creator', width: 22, bold: true },
+          { header: 'Reel', key: 'link', width: 12, link: true },
+          { header: 'What it says', key: 'title', width: 40, wrap: true },
+          { header: 'Type', key: 'type', width: 18, wrap: true },
+          { header: 'x usual', key: 'x', width: 9, num: '0.0"x"' },
+          { header: 'Views', key: 'views', width: 12, num: '#,##0' },
+          { header: 'Why it worked', key: 'why', width: 50, wrap: true },
+          { header: 'Idea for your client', key: 'idea', width: 50, wrap: true },
+          { header: 'Be careful', key: 'care', width: 20, wrap: true },
+        ],
+        rows: hrows,
+      }];
+      const crows = [];
       list.forEach((o) => {
         const cl = a.comments?.[o.id] || [];
-        if (!cl.length) return;
-        cRows.push({ _section: `#${refNo.get(o.id)} @${o.username}: ${cl.length} comments` });
-        cl.forEach((c) => cRows.push({ n: refNo.get(o.id), creator: '@' + o.username, link: o.postUrl, linkText: 'Open Reel', text: c.text, likes: Number(c.likes || 0), used: (usedIn[c.id] || []).join('\n') }));
+        if (cl.length) crows.push({ _section: `@${o.username}: ${osTitle(o)}` }, ...[...cl].sort((p, q) => (q.likes || 0) - (p.likes || 0)).map((c) => ({ text: c.text, likes: Number(c.likes || 0), link: o.postUrl, linkText: 'Open Reel' })));
       });
-      const extra = [{ sheetName: 'Outliers', titleLines: [`Every outlier Reel: @${a.targetProfile.username}`, 'One row per Reel. Same information as the cards in the app. Tags marked * are not counted in the learnings.'], columns, rows: outRows }];
-      if (cRows.length) {
-        extra.push({
-          sheetName: 'Comments',
-          titleLines: [`Comments read for the learnings: @${a.targetProfile.username}`, 'Real comment lines from Instagram. "Used in" shows which learning or white space topic cites it.'],
-          columns: [
-            { header: 'Ref #', key: 'n', width: 6, num: '0', freeze: true },
-            { header: 'Creator', key: 'creator', width: 20, bold: true },
-            { header: 'Reel Link', key: 'link', width: 11, link: true },
-            { header: 'Comment', key: 'text', width: 60, wrap: true },
-            { header: 'Likes', key: 'likes', width: 8, num: '#,##0' },
-            { header: 'Used in', key: 'used', width: 44, wrap: true },
-          ],
-          rows: cRows,
-        });
-      }
-      const fs = a.filterSettings || {};
-      const title2 = `Outlier = ${fs.minOutlierScore || 3}x+ the creator's median views and ${(fs.minViews || 0).toLocaleString('en-IN')}+ views. ${clean.length} clean + ${tagged.length} tagged. Made ${new Date().toLocaleDateString('en-IN')}.`;
+      if (crows.length) extra.push({ sheetName: 'Comments', titleLines: [`Comments: @${a.targetProfile.username}`, 'Real comments from Instagram, most liked first.'], columns: [{ header: 'Comment', key: 'text', width: 80, wrap: true }, { header: 'Likes', key: 'likes', width: 9, num: '#,##0' }, { header: 'Reel', key: 'link', width: 12, link: true }], rows: crows });
       try {
-        await downloadXlsx(
-          `${a.targetProfile.username} - Outlier Learnings.xlsx`,
-          'Learnings',
-          [`What worked and why: @${a.targetProfile.username}`, title2],
-          lcols,
-          lrows,
-          extra,
-        );
-        showToast(`Excel downloaded: Learnings + ${list.length} outliers.`);
+        await downloadXlsx(`${a.targetProfile.username} - Learnings.xlsx`, 'Learnings', [`Learnings for @${a.targetProfile.username}`, `From ${N} watched hits. Made ${new Date().toLocaleDateString('en-IN')}.`], [
+          { header: 'Part', key: 'part', width: 24, wrap: true, bold: true },
+          { header: 'What to do', key: 'todo', width: 44, wrap: true },
+          { header: 'Example', key: 'ex', width: 50, wrap: true },
+          { header: 'How many hits', key: 'seen', width: 22, wrap: true },
+          { header: 'Learned from', key: 'who', width: 32, wrap: true },
+          { header: 'Reel', key: 'link', width: 12, link: true },
+        ], lrows, extra);
+        showToast(`Excel downloaded: learnings and ${list.length} hits.`);
       } catch (e) {
         showToast(e.message || 'Excel download failed.', 'error');
       }
@@ -7545,7 +7898,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-base font-extrabold text-slate-900">@${escapeHtml(a.targetProfile.username)}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.scanDepth === 'deep' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">
-                    ${a.scanDepth === 'deep' ? 'Deep Vision' : 'Fast Radar'}
+                    ${a.scanDepth === 'deep' ? 'Explained' : 'Hits only'}
                   </span>
                 </div>
                 <div class="text-xs text-slate-500">${date} &bull; ${escapeHtml(a.nicheSummary)}</div>
@@ -7588,6 +7941,7 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
       // Every scanned Reel comes back from browser storage (old audits made before this only have their top outliers)
       await loadSavedReels(currentAudit);
       switchMainTab('workspace');
+      osSig = '';
       document.getElementById('start-screen').classList.add('hidden');
       document.getElementById('audit-workspace').classList.remove('hidden');
       renderStep1Panel();
@@ -7674,6 +8028,14 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
         ],
       },
     };
+
+    Object.entries({
+      'roastcraft.daily_out_0': ['Talking head', 'Contrarian', 'useful', 'Saves a daily coffee mistake', 'A grimace right after the first sip', 'You wait to see the fix', 'Your iced coffee is not bad. Your roast is.', 'Fast: new shot every second', 'low - one person, one phone, your own cafe', 'Show the most common mistake your customers make at home, then fix it with your medium roast.', 'A bright glass and "save this for tomorrow"'],
+      'beans.by.kiran_out_1': ['Montage', 'Before/After', 'inspiration', 'People send it to a friend with a dream', 'Empty shop cuts to a full queue', 'Real rent and sales numbers keep coming', 'We opened with 200 square feet and no investor.', 'Medium: new shot every 2 to 3 seconds', 'medium - needs old clips of your shop', 'Show your first empty day next to a full morning, with one real number.', 'A full shop and a question to the viewer'],
+      'pour.and.pause_out_2': ['Interview', 'Question', 'debate starter', 'Friends argue about who is right', 'Rs 400 next to Rs 45,000 in one frame', 'The answer comes only at the end', 'Can you taste the difference between these two cups?', 'Medium: new shot every 2 to 3 seconds', 'medium - needs 3 people and two cups', 'Blind test your house blend against an expensive one with three regulars.', 'The surprising winner'],
+      'espresso.lab.in_out_3': ['Tutorial', 'List', 'useful', 'People send it to friends who buy coffee daily', 'A red cross over a normal looking latte', 'Three signs, shown one by one', 'Never drink a latte if you see this.', 'Medium: new shot every 2 to 3 seconds', 'low - close shots of milk, no talking needed', 'Show three signs of a badly made cold brew and how yours looks.', 'A perfect pour and "send this to a friend"'],
+      'latte.physics_out_5': ['Tutorial', 'Contrarian', 'useful', 'Easy recipe worth saving', 'Slow jaggery swirl in cold milk', 'The exact recipe comes in the middle', 'This drink outsold our cappuccino.', 'Slow: long shots', 'low - one drink, one table', 'Show your best selling drink with the exact recipe in grams.', 'First sip and "save for the weekend"'],
+    }).forEach(([id, v]) => Object.assign(SAMPLE_XRAYS[id], Object.fromEntries(['video_type', 'hook_type', 'share_trigger_type', 'share_trigger', 'why_stopped', 'why_kept', 'client_first_line', 'speed', 'effort', 'copy_for_client', 'ending'].map((k, i) => [k, v[i]]))));
 
     const SAMPLE_SHOOTABLE_IDEAS = [
       {
@@ -7840,9 +8202,9 @@ Return ONLY valid JSON: {"hooks":["Hook 1","Hook 2","Hook 3"]}`, { maxTokens: 40
 
       if (scanDepth === 'fast') {
         generateIdeasFromCurrent();
-        showToast('Sample Audit loaded in Fast Radar mode!');
+        showToast('Sample loaded!');
       } else {
-        showToast('Sample Audit ready! Notice the Giveaway Reel is auto-unchecked. Click "Watch Selected Videos" or drop any local .mp4!');
+        showToast('Sample ready! These are example numbers. Press "Watch the top Reels" to see how it works.');
       }
     }
   </script>
