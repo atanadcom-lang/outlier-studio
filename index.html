@@ -3395,8 +3395,9 @@ Return ONLY valid JSON with these exact keys:
 
         // Client Read: understand the client first (own Reels + bio), or reuse the saved brief
         const savedBrief = settings.clientBriefs?.[currentAudit.targetProfile.username];
-        if (savedBrief?.text && savedBrief.source !== 'bio' && savedBrief.postLines?.length && (savedBrief.core?.line || !settings.geminiKey)) {
-          currentAudit.core = savedBrief.core ? { ...savedBrief.core } : null;
+        if (savedBrief?.text && savedBrief.source !== 'bio' && savedBrief.postLines?.length && ((savedBrief.core?.line && !savedBrief.core.failed) || !settings.geminiKey)) {
+          // Read before: nothing is paid again, but the one line box still comes first in every search
+          currentAudit.core = savedBrief.core ? { ...savedBrief.core, again: Boolean(savedBrief.core.ok), ok: false } : null;
           currentAudit.clientPostLines = savedBrief.postLines;
           currentAudit.clientBrief = { ...savedBrief, reused: true };
           if (savedBrief.niche) currentAudit.nicheSummary = savedBrief.niche;
@@ -3491,7 +3492,20 @@ Return ONLY valid JSON with these exact keys:
       currentAudit.clientBrief = brief;
       if (brief.niche) currentAudit.nicheSummary = brief.niche;
       currentAudit.core = null;
-      try { currentAudit.core = await readClientCore(posts, own); } catch (e) { currentAudit.coreError = e.message; }
+      currentAudit.coreError = '';
+      for (let i = 0; i < 2 && !currentAudit.core; i++) { // a busy AI gets a second try
+        try { currentAudit.core = await readClientCore(posts, own); if (!currentAudit.core) break; } catch (e) {
+          currentAudit.coreError = e.message;
+          if (e.message === 'CANCELLED') break;
+          if (!i) { document.getElementById('scan-console-sub').textContent = 'The AI is busy, trying again in a moment'; await aiWait(8000); }
+        }
+      }
+      if (!currentAudit.core && settings.geminiKey) {
+        // Never skipped in silence: the team writes the line itself
+        const line = oneLine(brief.niche, 120);
+        const pv = (await getCovers(posts.slice(0, 6).map(coverOf))).filter(Boolean);
+        currentAudit.core = { line, what: line, made: '', why: '', audience: '', language: '', hit: 0, n: 0, covers: 0, videos: 0, side: [], views: 0, otherViews: 0, pv, ok: false, failed: true, at: Date.now() };
+      }
       storeClientBrief(); // reused next time for this client (edit or re-read in Step 1)
     }
 
@@ -8953,12 +8967,12 @@ function proof(x){const k=currentAudit.core;if(!k?.pv?.length||!x.sc?.pv?.length
 // one line the whole search depends on: asked once per client, before the search costs anything
 const KIND={festival:'festival',ad:'ad',personal:'personal',content:'other content',other:'unclear'};
 const coreSay=k=>`${k.hit} of the last ${k.n} posts are this.`,coreHow=k=>k.covers?`Looked at ${k.covers} cover${k.covers===1?'':'s'}${k.videos?` and watched ${k.videos} video${k.videos===1?'':'s'}`:''}.`:`The covers could not be opened${k.videos?`, but ${k.videos} video${k.videos===1?' was':'s were'} watched`:', so only captions were read'}. Please check this line carefully.`;
-window.askCoreUI=a=>new Promise(ok=>{const k=a.core,d=el('dialog','spend corebox'),h=el('h2','',clean()?'Is this what they make?':'Did we get it right?'),ta=el('textarea'),lb=el('label','','Change the words if something is wrong. We search for creators who do exactly this.'),y=el('button','go','Yes, find creators like this'),n=el('button','done','Not now'),e=el('p','err'),dl=el('dl');
+window.askCoreUI=a=>new Promise(ok=>{const k=a.core,d=el('dialog','spend corebox'),h=el('h2','',k.failed?'What do they make?':clean()?'Is this what they make?':'Did we get it right?'),ta=el('textarea'),lb=el('label','','Change the words if something is wrong. We search for creators who do exactly this.'),y=el('button','go','Yes, find creators like this'),n=el('button','done','Not now'),e=el('p','err'),dl=el('dl');
  h.id='coreh';ta.id='coret';ta.rows=2;ta.maxLength=120;ta.value=k.line;lb.htmlFor='coret';e.setAttribute('role','alert');d.setAttribute('aria-labelledby','coreh');
  [['Made like this',k.made],['People watch for',k.why],['Made for',k.audience],['Language',k.language]].forEach(([t,v])=>v&&dl.append(el('dt','',t),el('dd','',v)));
  const by={};k.side.forEach(s=>{const t=KIND[s.kind]||'unclear';by[t]=(by[t]||0)+s.n});const out=Object.entries(by).map(([t,c])=>`${c} ${t}`).join(', ');
  const vw=k.views&&k.otherViews?` These usually get ${big(k.views)} views, their other posts ${big(k.otherViews)}.`:'';
- d.append(h,el('p','cfor','@'+a.targetProfile.username),ta,lb,el('p','ccount',coreSay(k)+vw),covers(k.pv,6));if(out)d.append(el('p','cnote','Left out: '+out+'.'));d.append(dl,el('p','cnote',coreHow(k)),e,y,n);
+ d.append(h,el('p','cfor','@'+a.targetProfile.username),ta,lb,el('p','ccount',k.failed?'The AI could not read their posts this time. Please write the line yourself.':(k.again?'You said yes to this line last time. ':'')+coreSay(k)+vw),covers(k.pv,6));if(out)d.append(el('p','cnote','Left out: '+out+'.'));d.append(dl,el('p','cnote',k.failed?'':coreHow(k)),e,y,n);
  const ttl=document.title,end=v=>{document.title=ttl;d.close();d.remove();ok(v)};y.onclick=()=>{const v=ta.value.trim();if(v.length<8){e.textContent='Write in one line what they make.';ta.focus();return}end(v)};n.onclick=()=>end('');d.oncancel=x=>{x.preventDefault();end('')};document.body.append(d);document.title='Your answer, please!';d.showModal();const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};ta.oninput=fit;fit();y.focus({preventScroll:true});d.scrollTop=0});
 function detail(cho,tar){const x=cur,D=detEl;if(!x){D.replaceChildren(el('p','','Click a creator to read about them.'));return}
  const i=picks.indexOf(x),top=el('div','dtop'),nm=el('h2'),q=el('blockquote'),acts=el('div','dact'),add=(c,t,f)=>{const b=el('button',c,t);b.onclick=f;acts.append(b)};
