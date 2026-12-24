@@ -4172,7 +4172,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
       const f = Number(p.followersCount || 0);
       if (f < range.min) return 'too_small';
       if (f > range.max) return 'too_big';
-      if (Number(p.postsCount || 0) < 15) return 'inactive';
+      if (Number(p.postsCount || 0) < 6) return 'inactive';
       const lp = Array.isArray(p.latestPosts) ? p.latestPosts : [];
       if (lp.length >= 6 && !lp.some((x) => isVideoPost(x))) return 'no_reels';
       if (NOT_CREATOR_CATEGORY.test(p.businessCategoryName || '') || NOT_CREATOR_BIO.test(p.biography || '') || NOT_CREATOR_NAME.test(u)) return 'not_creator';
@@ -4264,10 +4264,11 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const LINE_RATE = 0.005;      // USD per creator returned (empty searches are free)
     const LINE_MAX = 50;          // creators bought per search with the words of the line, about 23 rupees
     const LINE_WORDS = 3;         // short word pairs taken from the line
-    const GOOGLE_ACTOR = 'apify~google-search-scraper'; // Apify's own Google reader, plain results only (every AI add-on stays off)
-    const GOOGLE_RATE = 0.0045;   // USD per page of about 10 results
-    const GOOGLE_WORDS = 8;       // different Google searches made from the approved line
-    const GOOGLE_PAGES = 3;       // result pages read per search
+    const GOOGLE_ACTOR = 'eiv~google-search-scraper'; // plain Google results. Apify's own reader costs 4 times more and does not start when little credit is left
+    const GOOGLE_RATE = 0.001;    // USD per page of about 10 results
+    const REEL_OWNER_RATE = 0.00008; // USD to read whose Reel a link is
+    const GOOGLE_WORDS = 10;       // different Google searches made from the approved line
+    const GOOGLE_PAGES = 5;       // result pages read per search
     const REELS_SEARCH_ACTOR = 'deepmine~instagram-reels-search'; // Reels by topic, with the creator of each
     const REELS_SEARCH_RATE = 0.00065;
     const REEL_PHRASES = 5;       // topics searched at a time
@@ -4299,7 +4300,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     // CORE OF THE CONTENT: looked at (covers + a few videos), counted in code, confirmed by the team
     // ---------------------------------------------------------
     const CORE_SHARE = 5 / 9;   // share of recent posts that must match the core to be picked
-    const CORE_NEAR = 1 / 3;    // below this a profile is different work
+    const CORE_NEAR = 2;        // the same work in this many posts is enough for the Close list: most artists also post other things
     const CORE_MIN_POSTS = 4;   // fewer posts than this cannot prove anything
     const CORE_WAIT_MS = 130000; // longest wait for the AI to compare one group, all models together
     const SEARCH_MAX_MS = 600000; // a search ends after about 10 minutes and shows what it has
@@ -4461,7 +4462,7 @@ Return JSON: {"line": "one simple sentence, under 18 words, starts with a verb",
       const batches = [];
       for (let i = 0; i < list.length; i += CORE_BATCH) batches.push(list.slice(i, i + CORE_BATCH));
       const one = async (group) => {
-        const rows = group.map((p) => ({ p, posts: p.posts.filter((x) => x.caption || x.cover).slice(0, 9) }));
+        const rows = group.map((p) => ({ p, posts: [...p.posts.filter((x) => x.caption || x.cover).slice(0, 9), ...(p.proof || []).filter((x) => !p.posts.slice(0, 9).some((y) => y.caption === x.caption)).slice(0, 2)] }));
         await getCovers(rows.flatMap((r) => r.posts.map((x) => x.cover)));
         const has = (x) => (THUMB.has(coverKey(x.cover)) ? coverKey(x.cover) : '');
         const parts = [{ text: `You check, post by post, whether Instagram accounts make the same thing as a client.
@@ -4470,10 +4471,11 @@ ${k.manual ? 'The team wrote this core line. If a detail below disagrees with it
 ${dna.kind === 'brand' ? 'The client is a BRAND: only brands selling the same kind of product are right_kind "yes".' : 'The client is a CREATOR: right_kind is "yes" for a person making content (they may also sell courses or take orders) and "no" for shops, companies, repost, fan, news, mood, quote and aesthetic pages.'}
 
 For EVERY post answer same: "yes" only when the same main activity happens in it, "no" when something else happens, "unclear" when neither the picture nor the caption shows it. Pictures decide over captions. The same broad subject is not enough: finished art shown to music is "no" for a client who draws people live. Another place, person or outfit is still "yes".
+same_skill: does the account itself do the client's own skill (the thing the hands or the voice do in the core line)? "no" when it does another job in the same setting: a photographer or filmmaker is "no" for a client who draws, even when both approach strangers and film the reaction. When same_skill is "no", every post is "no".
 Then for the account, 0 to 25 each: style (made the same way), why (watched for the same reason), audience (same viewers).
 same_language: "no" if it mainly speaks or writes another language than the client's viewers use (for Hindi or Hinglish: Tamil, Telugu, Malayalam, Kannada, Bengali and so on). English captions alone are not a "no".
 country: "India", "other" or "unknown", from bio, name, city, phone code, currency and language. An Indian name alone is not proof. Follower count never matters. Judge only the accounts given.
-Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | unclear"}],"does":"what this account mostly makes, under 10 words","right_kind":"yes | no","style":0,"why":0,"audience":0,"same_language":"yes | no","country":"India | other | unknown","country_clue":"max 8 words","reason":"max 14 words: what both make, or what is different"}]}` }];
+Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | unclear"}],"does":"what this account mostly makes, under 10 words","right_kind":"yes | no","same_skill":"yes | no","style":0,"why":0,"audience":0,"same_language":"yes | no","country":"India | other | unknown","country_clue":"max 8 words","reason":"max 14 words: what both make, or what is different"}]}` }];
         rows.forEach(({ p, posts }) => {
           parts.push({ text: `ACCOUNT ${p.username} | name: ${p.fullName || ''} | category: ${p.category || ''} | bio: ${oneLine(p.bio, 200)}` });
           posts.forEach((x, i) => {
@@ -4494,14 +4496,14 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
           const share = n ? hit / n : 0;
           const c = (v) => Math.max(0, Math.min(25, Math.round(Number(v) || 0)));
           const style = c(x.style), why = c(x.why), aud = c(x.audience);
-          const right = !/^\s*no/i.test(String(x.right_kind || ''));
+          const right = !/^\s*no/i.test(String(x.right_kind || '')) && !/^\s*no/i.test(String(x.same_skill || ''));
           out[u] = {
             niche: Math.round(share * 25), lang: aud, format: style, why, hit, n,
             total: Math.round(60 * share + 40 * ((style + why + aud) / 75)),
             does: oneLine(x.does, 80), reason: oneLine(x.reason, 140),
             country: /india/i.test(String(x.country || '')) ? 'india' : /other/i.test(String(x.country || '')) ? 'other' : 'unknown',
             countryClue: oneLine(x.country_clue, 60),
-            work: !right || share < CORE_NEAR ? 'different' : share < CORE_SHARE || n < CORE_MIN_POSTS ? 'close' : 'same',
+            work: !right ? 'different' : hit < Math.min(CORE_NEAR, n) || !hit ? 'field' : share < CORE_SHARE || n < CORE_MIN_POSTS ? 'close' : 'same',
             sameLang: !/^\s*no/i.test(String(x.same_language || '')),
             seen: r.posts.filter(has).length,
             pv: [...r.posts.filter((_, i) => yes.has(i + 1)), ...r.posts.filter((_, i) => !yes.has(i + 1))].map(has).filter(Boolean).slice(0, 3),
@@ -4652,7 +4654,7 @@ Return JSON:
       if (!p || !p.username) return 'not_found';
       if (p.private) return 'private';
       if (band && p.followers > 0 && p.followers < band.min) return 'too_small';
-      if (p.postsCount != null && Number(p.postsCount) < 15) return 'inactive';
+      if (p.postsCount != null && Number(p.postsCount) < 6) return 'inactive'; // new creators count too
       if (p.lastPostAt && Date.now() - p.lastPostAt > 60 * 86400000) return 'inactive_reels';
       const typed = p.posts.filter((x) => x.type);
       if (typed.length >= 6 && !p.hasReels && !p.posts.some(isVideoPost)) return 'no_reels';
@@ -4752,6 +4754,7 @@ ${a.core?.made ? `How the videos are made: ${a.core.made}\n` : ''}Exact topic: $
 Client: ${dna.kind === 'brand' ? 'a brand' : 'a person'}, region ${dna.region || 'India'}, language ${dna.language || 'not known'}.
 ${good.length ? `BIOS OF GOOD MATCHES FOUND BEFORE (use their wording):\n${good.map((c) => '- ' + String(c.bio).replace(/\s+/g, ' ').slice(0, 120)).join('\n')}\n` : ''}${used.length ? `ALREADY SEARCHED, write different ones: ${used.join('; ')}\n` : ''}
 Write ${GOOGLE_WORDS} searches of 3 to 6 words, best first, each one clearly different:
+- 2 with the wider field this work belongs to, in 2 or 3 words that still name the skill (for a live sketch artist: sketch artist, portrait artist)
 - 3 with the name such people give themselves in their bio, using different names for the same work (for example live sketch artist, live event illustrator, live wedding painter)
 - 2 with the thing that happens in the video, as a caption would say it (for example drawing strangers on the street)
 - 2 with that work plus a big city${india ? ' of India, two different cities' : ' of their country'}
@@ -4774,24 +4777,27 @@ Return JSON: {"searches":["..."]}`;
       return out.slice(0, GOOGLE_WORDS);
     }
 
-    // One Google result -> an Instagram username, with what Google shows about it
-    const NOT_A_NAME = new Set(['p', 'reel', 'reels', 'tv', 'explore', 'popular', 'stories', 'accounts', 'about', 'directory', 'legal', 'web', 'developer', 'locations', 'share', 's', 'direct', 'challenge', 'topics']);
+    // One Google result -> an Instagram username and what Google shows about it, or only the code of a Reel (its owner is looked up after)
+    const NOT_A_NAME = /^(p|reels?\d*|tv|explore|popular|stories|accounts|about|directory|legal|web|developer|locations|share|s|direct|challenge|topics|instagram)$/;
     function readGoogleResult(x) {
       const title = String(x?.title || '');
       const text = String(x?.description || '').replace(/\s+/g, ' ').trim();
-      const m = String(x?.url || '').match(/^https?:\/\/(?:[a-z-]+\.)?instagram\.com\/([^/?#]+)(?:\/([^/?#]+))?/i);
-      if (!m) return null;
-      let u = m[1].toLowerCase();
-      let post = /^(p|reel|reels|tv)$/i.test(m[2] || '');
-      if (NOT_A_NAME.has(u)) {
-        if (!/^(p|reel|reels|tv)$/.test(u)) return null;
-        post = true; // a post without the name in its address: Google shows "12 likes, 3 comments - name on May 1, 2026"
-        u = ((title.match(/\(@([\w.]+)\)/) || text.match(/\s-\s@?([\w.]+) (?:on|el|em|le|am) /) || [])[1] || '').toLowerCase();
-      }
-      if (!/^[a-z0-9_][a-z0-9_.]{1,29}$/.test(u)) return null;
+      const url = String(x?.url || '');
+      const shown = String(x?.displayedUrl || '').replace(/\s*›\s*/g, '/').replace(/^https?:\/\//, ''); // some links are hidden behind google.com/url, the shown address is not
+      const path = (url.match(/^https?:\/\/(?:[a-z-]+\.)?instagram\.com\/([^?#]+)/i) || shown.match(/^(?:[a-z-]+\.)?instagram\.com\/([^?#\s]+)/i) || [])[1];
+      if (!path) return null;
+      const parts = path.split('/').filter(Boolean);
+      const at = parts.findIndex((p) => /^(p|reels?\d*|tv)$/i.test(p));
+      const post = at >= 0 || /^\.+$/.test(parts[0] || '');
+      if (!post && NOT_A_NAME.test((parts[0] || '').toLowerCase())) return null;
+      const code = at >= 0 && /^[\w-]{9,14}$/.test(parts[at + 1] || '') ? parts[at + 1] : '';
+      const said = (text.match(/(?:^|\s)-\s@?([\w.]{3,30}) on [A-Z][a-z]+ \d/) || title.match(/\(@([\w.]{3,30})\)/) || (post ? title.match(/-\s@([\w.]{3,30})/) : null) || [])[1];
+      let u = String((at === 0 || /^\.+$/.test(parts[0] || '') ? said : parts[0]) || '').toLowerCase().replace(/\.+$/, '');
+      if (!/^[a-z0-9_][a-z0-9_.]{1,29}$/.test(u) || NOT_A_NAME.test(u)) u = '';
+      if (!u && !code) return null;
       const f = text.match(/([\d.,]+)\s*([KM]?)\+?\s+followers/i);
       return {
-        username: u, post, text, name: title.split(/\s*[(|•·]|\s+on Instagram/i)[0].trim().slice(0, 60),
+        username: u, code, post, text, name: title.split(/\s*[(|•·]|\s+on Instagram/i)[0].trim().slice(0, 60),
         followers: f ? Math.round(f[2] ? parseFloat(f[1].replace(',', '.')) * (/k/i.test(f[2]) ? 1e3 : 1e6) : Number(f[1].replace(/[.,]/g, ''))) || 0 : 0,
       };
     }
@@ -4955,26 +4961,46 @@ Return JSON: {"searches":["..."]}`;
       const googleRun = async (words) => {
         if (!words.length) return 0;
         onStage(`Searching Google in ${words.length} ways, first "${words[0]}"`);
-        r.googleSearched = true;
-        r.googleWords = uniq(r.googleWords, words);
         const names = new Set();
         try {
           const pages = (await runApifyAsync(GOOGLE_ACTOR, {
             queries: words.map((w) => `site:instagram.com ${w}`).join('\n'), maxPagesPerQuery: GOOGLE_PAGES,
-            ...(wantIndia ? { countryCode: 'in' } : {}), languageCode: 'en', saveHtml: false, saveHtmlToKeyValueStore: false,
+            ...(wantIndia ? { countryCode: 'in' } : {}), languageCode: 'en',
           }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS, true) || []).filter((x) => x && Array.isArray(x.organicResults));
           r.costUsd += pages.length * GOOGLE_RATE;
-          pages.forEach((page) => {
-            const w = String(page.searchQuery?.term || '').replace(/site:\S+/, '').trim();
-            page.organicResults.forEach((x, i) => {
-              const g = readGoogleResult(x);
-              if (!g) return;
-              names.add(g.username);
-              const p = normalizePeerRow({ username: g.username, fullName: g.name, followersCount: g.followers, biography: g.post ? '' : g.text }, 'google');
-              p.listRank = (Number(page.searchQuery?.page || 1) - 1) * 10 + i + 1;
-              if (g.post && g.text) p.posts = [{ caption: g.text, timestamp: null, type: 'Video' }];
-              keep(p, { googled: uniq(candidates.get(g.username)?.googled, w ? [w] : []) });
-            });
+          r.googleSearched = true;
+          r.googleWords = uniq(r.googleWords, words); // only searches that really ran count as done
+          const found = pages.flatMap((page) => {
+            const w = String(page.searchQuery?.term || page.input || '').replace(/site:\S+/, '').trim();
+            return page.organicResults.map((x, i) => ({ g: readGoogleResult(x), w, rank: (Number(page.searchQuery?.page || 1) - 1) * 10 + i + 1 })).filter((x) => x.g);
+          });
+          // Google mostly shows Reels, and a Reel link does not say who made it. Reading the owner costs about 1 paisa each
+          const codes = [...new Set(found.filter((x) => x.g.code && !x.g.username).map((x) => x.g.code))].slice(0, 300);
+          const owner = new Map();
+          if (codes.length) {
+            onStage(`Finding who made ${codes.length} Reels that Google showed`);
+            try {
+              const rows = (await runApifyAsync(LOW_COST.posts, { directUrls: codes.map((c) => `https://www.instagram.com/reel/${c}/`), resultsType: 'posts', resultsLimit: 1 }, updateScanConsoleMetrics, 150000, true) || []).filter((x) => x && x.ownerUsername && x.shortCode);
+              r.costUsd += rows.length * REEL_OWNER_RATE;
+              rows.forEach((x) => owner.set(x.shortCode, x));
+            } catch (e) {
+              if (e.message === 'CANCELLED') throw e;
+              r.openError = e.message;
+              if (noMoney(e)) r.moneyOut = true;
+            }
+          }
+          found.forEach(({ g, w, rank }) => {
+            const o = owner.get(g.code);
+            const u = g.username || String(o?.ownerUsername || '').toLowerCase();
+            if (!u) return;
+            names.add(u);
+            const p = normalizePeerRow({ username: u, fullName: o?.ownerFullName || (g.post ? '' : g.name), followersCount: g.followers, biography: g.post ? '' : g.text }, 'google');
+            p.listRank = rank;
+            const caption = o?.caption || (g.post ? g.text : '');
+            if (caption) p.posts = [{ caption, timestamp: null, type: 'Video' }];
+            const proof = [...(candidates.get(u)?.proof || [])];
+            if (o && !proof.some((x) => x.caption === caption)) proof.push({ caption, cover: coverOf(o), timestamp: o.timestamp || null, type: 'Video' });
+            keep(p, { googled: uniq(candidates.get(u)?.googled, w ? [w] : []), proof });
           });
           r.googleError = '';
         } catch (e) {
@@ -4988,7 +5014,7 @@ Return JSON: {"searches":["..."]}`;
         onStage('Turning the line into Google searches');
         const words = await googleWords(a, dna, r.googleWords || []);
         if (!words.length) return [];
-        const yes = await askSpend('google', `Google will be searched in ${words.length} ways for Instagram profiles: ${words.join(', ')}. Every profile found is then checked post by post.`, words.length * GOOGLE_PAGES * GOOGLE_RATE);
+        const yes = await askSpend('google', `Google will be searched in ${words.length} ways for Instagram profiles: ${words.join(', ')}. Every profile found is then checked post by post.`, words.length * GOOGLE_PAGES * (GOOGLE_RATE + 10 * REEL_OWNER_RATE));
         return yes ? words : [];
       };
       const lookalikeRun = async (seeds, perSeed) => {
@@ -5160,7 +5186,7 @@ Return JSON: {"searches":["..."]}`;
           if (wantIndia && (s?.country === 'other' || (abroad && s?.country !== 'india'))) { count('not_country'); show(p, 'no', 'not_country'); continue; }
           if (s && ((s.n == null && s.total < NEAR_KEEP) || s.work === 'different')) { count('low_score'); show(p, 'no', 'low_score'); continue; }
           const unsure = wantIndia && s?.country !== 'india' && !clue; // no Indian sign: never picked by itself
-          const other = [s?.work === 'close' ? (s.n == null ? 'Similar format, but different work' : s.n < CORE_MIN_POSTS ? `Only ${s.n} recent posts to check` : `Only ${s.hit} of ${s.n} posts match`) : '', s && !s.sameLang ? 'Different language' : ''].filter(Boolean).join(', ');
+          const other = [s?.work === 'field' ? 'Same field, but other kind of Reels' : s?.work === 'close' ? (s.n == null ? 'Similar format, but different work' : s.n < CORE_MIN_POSTS ? `Only ${s.n} recent posts to check` : `Only ${s.hit} of ${s.n} posts match`) : '', s && !s.sameLang ? 'Different language' : ''].filter(Boolean).join(', ');
           const near = unsure || Boolean(other) || (s ? s.n == null && s.total < SCORE_KEEP : !r.geminiDown);
           if (near) count(s ? 'near' : 'not_scored');
           show(p, near ? 'close' : 'yes');
@@ -5268,7 +5294,9 @@ Return JSON: {"searches":["..."]}`;
         const keptN = candidates.size + later.length + (a.peerUnchecked || []).length;
         if (r.moneyOut) {
           r.tell = true;
-          r.note = `Your Apify credit is finished, so the search stopped. The creators found so far are here${keptN ? `, and ${keptN} more are saved unchecked` : ''}. Add credit in Apify or wait until your month starts again, then press Find more creators.`;
+          await Promise.race([refreshApifyBalance(true), new Promise((x) => setTimeout(x, 5000))]);
+          const leftInr = Math.floor(Number(settings.apifyRemainingUsd || 0) * INR_RATE);
+          r.note = `${leftInr >= 1 ? `Apify refused the next step: it says the ₹${leftInr} left is not enough for it.` : 'Your Apify credit is finished, so the search stopped.'} The creators found so far are here${keptN ? `, and ${keptN} more are saved unchecked` : ''}. Add credit in Apify or wait until your month starts again, then press Find more creators.`;
         } else if (a.peerUnchecked?.length) {
           r.tell = true;
           r.note = `The AI was too busy to check ${a.peerUnchecked.length} profiles, so they were not added. Press Find more creators in a few minutes: they are checked first and opening them again costs nothing.`;
