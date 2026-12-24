@@ -2469,6 +2469,11 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const a = currentAudit || {};
       a.askNo = a.askNo || {};
       if (a.askNo[kind]) return false;
+      await Promise.race([refreshApifyBalance(true), new Promise((r) => setTimeout(r, 5000))]); // the real credit left, read from Apify
+      if (settings.apifyRemainingUsd != null && Date.now() - Number(settings.apifyBalanceAt || 0) < 60000) {
+        const left = settings.apifyRemainingUsd;
+        text += ` You have ₹${Math.floor(left * INR_RATE)} left in Apify${left < usd ? ', which is less than this can cost' : ''}.`;
+      }
       const ok = typeof window.askSpendUI === 'function' ? await window.askSpendUI(text, usd) : false;
       a.askNo[kind] = 1; // asked once: a yes covers only the amount shown
       return ok;
@@ -2547,7 +2552,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
         } catch (_) {}
         const said = apifyMsg ? ` Apify says: "${apifyMsg}"` : '';
         if (startResp.status === 401) throw new Error(`Invalid Apify token. Check Setup.${said}`);
-        if (startResp.status === 402) throw new Error(`Apify credit limit reached.${said}`);
+        if (startResp.status === 402 || /usage hard limit|usage limit|monthly usage|not enough credit|insufficient/i.test(apifyMsg)) throw new Error(`Apify credit limit reached.${said}`);
         if (startResp.status === 403) throw new Error(`Apify refused to start ${actorId} (HTTP 403).${said} Usually the API token was made with limited permissions, or the Apify account still needs email verification. Check Apify Console → Settings → API & Integrations.`);
         throw new Error(`Could not start Apify actor ${actorId} (HTTP ${startResp.status}).${said}`);
       }
@@ -2690,13 +2695,16 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const free = all.filter((m) => !(geminiRest[m] > Date.now()));
       const list = free.length ? free : backup ? [] : all;
       let first = null;
+      const left = () => (opts.until ? opts.until - Date.now() : Infinity);
+      const tooLate = () => Object.assign(new Error('The AI did not answer in time'), { status: 504 });
       try {
         for (let i = 0; i < list.length; i++) {
+          if (left() < 5000) throw first || tooLate();
           const m = list[i];
           const last = i === list.length - 1;
           if (i) aiNote = 'Gemini is busy, asking another Google model';
           try {
-            const out = await callGeminiDirect(parts, last && !backup ? retries : 1, { ...opts, model: m, backup, timeoutMs: last && !backup ? ms : short });
+            const out = await callGeminiDirect(parts, last && !backup ? retries : 1, { ...opts, model: m, backup, timeoutMs: Math.min(last && !backup ? ms : short, opts.eachMs || Infinity, left()) });
             delete geminiRest[m];
             if (m !== main && out && typeof out === 'object' && !Array.isArray(out) && !opts.googleSearch) out._readBy = `Gemini (${m})`;
             return out;
@@ -2709,9 +2717,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
           }
         }
         first = first || Object.assign(new Error('Google\'s models are busy'), { status: 503 });
-        if (!canUseBackup(first, parts, opts)) throw first;
+        if (!canUseBackup(first, parts, opts) || left() < 5000) throw first;
         aiNote = 'Gemini did not answer, so the backup is doing this part';
-        return await callOpenRouterAPI(parts, first, ms);
+        return await callOpenRouterAPI(parts, first, Math.min(ms, opts.eachMs || Infinity), opts.until);
       } finally {
         aiNote = '';
       }
@@ -2771,7 +2779,7 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
     }
 
     let orToastShown = false;
-    async function callOpenRouterAPI(parts, cause = null, ms = 150000) {
+    async function callOpenRouterAPI(parts, cause = null, ms = 150000, until = 0) {
       const key = settings.openrouterKey;
       const model = settings.openrouterModel || 'nvidia/nemotron-3.5-super-vl:free';
       const content = [];
@@ -2794,7 +2802,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
       const models = [model, ...(await freeBackupModels(hasVideo)).filter((m) => m !== model).slice(0, 2)];
       const errors = [];
       for (const m of models) {
-        const r = await orTryModel(m, content, key, ms);
+        const left = until ? until - Date.now() : Infinity;
+        if (left < 5000) break;
+        const r = await orTryModel(m, content, key, Math.min(ms, left));
         if (r.ok) {
           countOpenRouter(true);
           if (typeof r.parsed === 'object' && !Array.isArray(r.parsed)) r.parsed._readBy = `${m} (backup via OpenRouter)`;
@@ -2987,7 +2997,9 @@ main{padding-top:12px}.sub{font-size:17px;margin-bottom:18px}
           // No answer at all: do not wait that long three times
           if (err.noRetry || attempt === retries - 1 || (err.timedOut && (opts.backup || attempt > 0))) throw err;
           aiNote = err.status === 429 ? 'Gemini asked us to wait a little (too many requests in one minute)' : err.status >= 500 ? 'Google\'s Gemini is busy right now, trying again' : '';
-          await aiWait(err.waitMs || 1000 * Math.pow(2, attempt));
+          const wait = err.waitMs || 1000 * Math.pow(2, attempt);
+          if (opts.until && Date.now() + wait > opts.until - 5000) throw err;
+          await aiWait(wait);
         }
       }
     }
@@ -4264,7 +4276,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const AUTO_PICKS = 8;        // profiles filled in automatically (your picks are extra)
     const SCORE_BATCH = 15;      // profiles per Gemini scoring call
 
-    // Follower rule (user, 2026-12-23, replaces "any size"): never under 2,000, and at least 0.3x of the client. No upper limit.
+    // Follower rule (user, 2026-12-24): nobody is left out because of followers. Near the client's size comes first (sizeStep).
     const MIN_FOLLOWERS = 2000;
     // Whose size is nearest to the client comes first. Nobody is removed for being bigger, they only come lower.
     // 0 = up to 2 times bigger or smaller, 1 = up to 5 times, 2 = more than that, 3 = size not known
@@ -4277,7 +4289,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
       return times <= 2 ? 0 : times <= 5 ? 1 : 2;
     }
     const bySizeThenRank = (x, y) => sizeStep(x.followers) - sizeStep(y.followers) || (y.rank ?? 0) - (x.rank ?? 0);
-    function dnaBand(followers) { return { min: Math.max(MIN_FOLLOWERS, Math.round(Number(followers || 0) * 0.3)), max: 0 }; }
+    function dnaBand(followers) { return { min: 0, max: 0 }; } // the user's rule: nobody is ever left out because of followers
 
     // ---------------------------------------------------------
     // CORE OF THE CONTENT: looked at (covers + a few videos), counted in code, confirmed by the team
@@ -4285,6 +4297,8 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const CORE_SHARE = 5 / 9;   // share of recent posts that must match the core to be picked
     const CORE_NEAR = 1 / 3;    // below this a profile is different work
     const CORE_MIN_POSTS = 4;   // fewer posts than this cannot prove anything
+    const CORE_WAIT_MS = 130000; // longest wait for the AI to compare one group, all models together
+    const SEARCH_MAX_MS = 600000; // a search ends after about 10 minutes and shows what it has
     const CORE_BATCH = 5;       // profiles per AI call (each brings up to 9 covers)
     const THUMB = new Map();    // cover key -> small jpeg (base64)
     const coverBox = () => (window.caches ? caches.open('outlier-cover-v1') : Promise.reject(new Error('no cache')));
@@ -4464,7 +4478,7 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
             if (c) parts.push(coverPart(c));
           });
         });
-        const res = await callGeminiAPI(parts);
+        const res = await callGeminiAPI(parts, 3, { until: Date.now() + CORE_WAIT_MS, eachMs: 60000 });
         const got = Array.isArray(res) ? res : (Array.isArray(res?.results) ? res.results : (Object.values(res || {}).find((v) => Array.isArray(v)) || []));
         got.forEach((x) => {
           const u = String(x?.username || '').toLowerCase().trim().replace(/^@/, '');
@@ -4492,10 +4506,17 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
       };
       let stop = null;
       for (let i = 0; i < batches.length && !stop; i += 2) {
-        await Promise.all(batches.slice(i, i + 2).map((g) => one(g).catch((e) => {
+        if (a.searchEnd && Date.now() > a.searchEnd) break; // the rest is kept for the next press
+        const sub = document.getElementById('scan-console-sub');
+        if (sub) sub.textContent = `Comparing their posts with the client: ${Math.min(i * CORE_BATCH, list.length)} of ${list.length} profiles done...`;
+        let failed = 0;
+        const now = batches.slice(i, i + 2);
+        await Promise.all(now.map((g) => one(g).catch((e) => {
+          failed++;
           if (e.message === 'CANCELLED') stop = e;
           else a.peerDiscovery.aiError = e.message;
         })));
+        if (failed === now.length) break; // no AI answers now: asking for the others would only cost time
       }
       if (stop) throw stop;
       return Object.keys(out).length ? out : null;
@@ -4747,6 +4768,12 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       const r = a.peerDiscovery;
       a.clientPostLines = a.clientPostLines?.length ? a.clientPostLines : (a.clientBrief?.postLines || []);
       a.askNo = {};
+      a.searchEnd = Date.now() + SEARCH_MAX_MS;
+      const late = () => Date.now() > a.searchEnd;
+      const noMoney = (e) => /credit limit/i.test(String(e?.message || e || ''));
+      r.moneyOut = false;
+      r.openError = '';
+      r.tell = false;
       r.note = '';
       r.aiError = '';
       r.phrasesUsed = r.phrasesUsed || [];
@@ -4825,7 +4852,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         }
       };
       // The two creator databases count followers in steps of 1,000 (5,000 above that): not paying for accounts the rule removes
-      const dbMin = () => { const step = band.min < 5000 ? 1000 : 5000; return Math.max(MIN_FOLLOWERS, Math.floor(band.min / step) * step); };
+      const dbMin = () => band.min || undefined;
       // The approved line: who writes its words in their own captions
       const lineRun = async () => {
         const short = (x) => x.split(' ').length <= 3;
@@ -4987,13 +5014,14 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             const byName = new Map((items || []).filter((x) => x && x.username).map((x) => [String(x.username).toLowerCase(), x]));
             open.forEach((p) => {
               const x = byName.get(p.username);
-              if (!x) { if (byName.size) drop(p, 'not_found'); return; }
+              if (!x) { if (byName.size && p.missed) drop(p, 'not_found'); p.missed = true; return; }
               const n = normalizePeerRow(x, p.from);
               Object.assign(p, { fullName: n.fullName || p.fullName, bio: n.bio, category: n.category, followers: n.followers || p.followers, postsCount: n.postsCount, private: n.private, lastPostAt: n.lastPostAt, posts: n.posts.length ? n.posts : p.posts, real: true });
             });
           } catch (e) {
             if (e.message === 'CANCELLED') throw e;
             r.openError = e.message;
+            if (noMoney(e)) r.moneyOut = true;
           }
         }
         const passed = [];
@@ -5001,20 +5029,21 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           if (!candidates.has(p.username)) return;
           const v = filter(p);
           if (v !== 'ok') { drop(p, v); return; }
-          if (!p.followers) { later.push(p); candidates.delete(p.username); return; } // size not known yet: never shown unchecked
+          if (!p.followers || !p.posts.length) { later.push(p); candidates.delete(p.username); return; } // size not known yet: never shown unchecked
           passed.push(p);
         });
         if (!passed.length) return;
         onStage(`Comparing the posts of ${passed.length} profiles with the client`);
         let scores = settings.geminiKey ? await scorePeersWithGemini(passed, dna) : null;
         const missing = () => (settings.geminiKey ? passed.filter((p) => !scores?.[p.username]) : []);
-        if (missing().length) {
+        if (missing().length && scores && Object.keys(scores).length && !late()) {
           if (r.aiError) { onStage('The AI is busy, trying again in a moment'); await aiWait(20000); }
           r.aiError = '';
           scores = { ...(scores || {}), ...(await scorePeersWithGemini(missing(), dna) || {}) };
         }
-        a.peerUnchecked = missing().map((p) => ({ ...p, real: true }));
-        a.peerUnchecked.forEach((p) => candidates.delete(p.username));
+        const left = missing().map((p) => ({ ...p, real: true }));
+        a.peerUnchecked = [...(a.peerUnchecked || []), ...left];
+        left.forEach((p) => candidates.delete(p.username));
         if (a.core) Object.values(scores || {}).forEach((s) => { r.coreSeen = (r.coreSeen || 0) + (s.seen || 0); r.corePosts = (r.corePosts || 0) + (s.n || 0); });
         r.aiChecked = (r.aiChecked || 0) + (scores ? Object.keys(scores).length : 0);
         r.geminiDown = !scores || !Object.keys(scores).length;
@@ -5078,9 +5107,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           if (both) { jobs.push(lookalikeRun([t.username], LOOKALIKE_MAX), lineRun()); onStage('Looking in three places at the same time'); }
           const ended = await Promise.allSettled(jobs);
           const failed = ended.filter((x) => x.status === 'rejected').map((x) => x.reason);
-          const stop = failed.find((e) => e.message === 'CANCELLED') || failed[0];
+          const stop = failed.find((e) => e.message === 'CANCELLED') || failed.find((e) => !noMoney(e));
           if (stop) throw stop;
-          if (passing() < FALLBACK_BELOW) {
+          if (failed.length || noMoney(r.lookError) || noMoney(r.lineError)) r.moneyOut = true;
+          if (!r.moneyOut && passing() < FALLBACK_BELOW) {
             const next = uniq([...candidates.values()].filter((p) => filter(p) === 'ok').sort((x, y) => guess(y) - guess(x)).map((p) => p.username), (a.targetRelated || []).filter((h) => !blocked.has(h)))
               .filter((h) => !(r.seeds || []).includes(h)).slice(0, 5);
             if (next.length) await relatedRun(next, 1, true);
@@ -5098,7 +5128,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         const good = () => pool.filter((c) => c.status === 'spare').length - goodBefore;
         const goal = Number(a.desiredPeers || 10) + 8; // your number, plus extra to choose from
         const enough = Number(a.desiredPeers || 10);
-        const on = () => !focus && !freeCheck && !r.geminiDown;
+        const on = () => !focus && !freeCheck && !r.geminiDown && !r.moneyOut && !late();
         const few = () => on() && good() < (extend ? 3 : Math.min(8, enough));
         // Profiles already paid for are checked before anything new is bought
         const rest = async () => { for (let i = 0; i < (extend ? 2 : 8) && on() && (extend ? good() < goal && passing() >= 5 : passing() > 0); i++) { const n = candidates.size; await round(); if (candidates.size >= n) break; } };
@@ -5126,16 +5156,29 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           await profileSearchRun();
           await round();
         }
-        if (a.peerUnchecked?.length) {
+        r.timeUp = late() && candidates.size > 0;
+      } catch (e) {
+        if (!noMoney(e)) throw e;
+        r.moneyOut = true;
+      } finally {
+        a.searchEnd = 0;
+        const keptN = candidates.size + later.length + (a.peerUnchecked || []).length;
+        if (r.moneyOut) {
+          r.tell = true;
+          r.note = `Your Apify credit is finished, so the search stopped. The creators found so far are here${keptN ? `, and ${keptN} more are saved unchecked` : ''}. Add credit in Apify or wait until your month starts again, then press Find more creators.`;
+        } else if (a.peerUnchecked?.length) {
+          r.tell = true;
           r.note = `The AI was too busy to check ${a.peerUnchecked.length} profiles, so they were not added. Press Find more creators in a few minutes: they are checked first and opening them again costs nothing.`;
-        } else if (!good()) {
+        } else if (r.timeUp) {
+          r.tell = true;
+          r.note = `The search stopped after 10 minutes. ${keptN} more profiles are found and paid for, but not checked yet. Press Find more creators to check them.`;
+        } else if (!pool.some((c) => c.status === 'spare')) {
           const names = { not_country: 'not Indian', not_creator: dna.kind === 'brand' ? 'meme, news or fan page' : 'shop, meme or news page', too_small: `under ${formatNumber(band.min)} followers`, low_score: 'different content', not_close: 'other kind of posts', inactive_reels: 'no post in 60 days', inactive: 'too few posts', no_reels: 'no Reels', private: 'private', not_found: 'not found' };
           const why = Object.entries(r.reasons).filter(([k, v]) => v && names[k]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${v} ${names[k]}`).join(', ');
           const nearN = pool.filter((c) => c.status === 'near').length;
           r.note = `${r.checked ? `Checked ${r.checked} profiles, none matched well enough${why ? ` (${why})` : ''}.` : 'The search tools returned no profiles this time.'}${nearN ? ` ${nearN} are in the Close list.` : ''} Add 1 or 2 similar profiles you know, then press Find more creators.`;
         }
-      } finally {
-        a.peerWaiting = [...candidates.values(), ...later].slice(0, 120);
+        a.peerWaiting = [...candidates.values(), ...later].slice(0, 200);
         fillPeerSlots();
       }
       return r;
@@ -9226,7 +9269,7 @@ function draw(){if(!job||!currentAudit)return;const J=job,a=currentAudit,w4=J.i=
   if(k!==wsig){const fr=!wsig.startsWith(a.id+J.t0);wsig=k;$('guess').hidden=!gq;const ms=B.filter(o=>o.miss).length,pr=J.last&&H1.get(J.last);$('wlt').textContent=`${ov-ms} watched${ms?`, ${ms} missed`:''}, ${B.length-ov} to go`;if(at)$('cface').replaceChildren(face(at.c));$('csay').textContent=pr&&pr.miss?'Oops, that one did not open':['Shh, it is starting!','Pass the popcorn','Ooh, look at that!','Wait, play that again','Haha, so good','I did not see that coming'][ov%6];
    if(!fr&&pr&&pr.m&&J.last!==at?.id&&fun()&&!$('solo').hidden&&!$('run').hidden){const r=$('ctv').getBoundingClientRect();say(pr.x+'x!',r.x+r.width/2-20,Math.max(70,r.y-6))}if(at)J.last=at.id;
    $('wll').replaceChildren(...B.map(o=>{const s=a.xrays[o.id]?.status,l=el('li',o.m?'w1':o.miss?'w3':o===at?'w2':'');l.append(el('span','',o.t),el('b','',o.m?'Watched ✓':o.miss?'Missed':s==='watching'?'Watching now':s==='fetching'?'Opening':'Waiting'));return l}));const c=at&&$('wll').children[B.indexOf(at)];if(c)$('wll').scrollTop=c.offsetTop-$('wll').offsetTop-60}}
- const k=[a.id,J.i,J.wait,J.done,sm,bk,!!J.err,ap,isDeepVisionRunning].join();if(k!==sig){sig=k;if(!hit||sm)pauseAll();if(sm)sumPage();else if(hit){const h2=a.id+bk+J.i;const fr=h2!==hk;hk=h2;hitPage(!fr);if(fr)atReels()}if(idp)ideaPage();if(ap)peers(say1(a.peerDiscovery?.note&&!a.peers.length?a.peerDiscovery.note:''));
+ const k=[a.id,J.i,J.wait,J.done,sm,bk,!!J.err,ap,isDeepVisionRunning].join();if(k!==sig){sig=k;if(!hit||sm)pauseAll();if(sm)sumPage();else if(hit){const h2=a.id+bk+J.i;const fr=h2!==hk;hk=h2;hitPage(!fr);if(fr)atReels()}if(idp)ideaPage();if(ap)peers(say1(a.peerDiscovery?.note&&(a.peerDiscovery.tell||!a.peers.length)?a.peerDiscovery.note:''));
   $('flow').replaceChildren(...FLOW.map((n,i)=>{const q=i+1,skip=q===3&&!hitsAll.some(seen)&&st>3,ok=q<st&&!skip,nw=q===st,li=el('li',ok?'ok':nw?'now':''),d=el('span','','');
    d.append(el('b','',n),el('small','',skip?'Skipped':ok?['',`${a.peers.length} creators`,`${a.totalReelsScanned||a.rawReels?.length||0} Reels`,`${watchedN()} videos`,'Ready'][q]:nw?(J.err?'Stopped':sm?'Scan complete':J.wait?'Your turn':'Working now'):q===3&&a.scanDepth==='fast'?'If you want':'Next'));const go=ok||skip||(nw&&bk),H=go?el('button'):li;H.append(el('i','',ok?'✓':q),d);if(go){H.title='Look at this step again';H.onclick=()=>lookAt(q>=Math.min(st,4)?0:q);li.append(H)}if(q===bk)li.classList.add('see');if(nw)li.setAttribute('aria-current','step');return li}))}
  $('rd').replaceChildren(...[['Working now',J.i<3?etx('scan-actor-label'):w4?'Video downloader and Gemini':ideasAIName()],['Status',J.i<3?etx('scan-live-status'):run?'Running':'Stopped'],['Reels so far',J.i===2?etx('scan-live-items'):''],['Time so far',J.i<3?etx('scan-live-timer'):clock((Date.now()-J.t0)/1000)],['Money guard limit','$'+Number(settings.spendCapUsd||1.5).toFixed(2)]].filter(r=>r[1]).flatMap(([x,y])=>[el('dt','',x),el('dd','',y)]))}
