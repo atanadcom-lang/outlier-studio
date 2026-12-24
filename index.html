@@ -4271,13 +4271,14 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const GOOGLE_BACKUP_PAGES = 3;
     const REEL_OWNER_RATE = 0.00008; // USD to read whose Reel a link is
     const GOOGLE_WORDS = 10;       // different Google searches made from the approved line
-    const GOOGLE_PAGES = 1;       // result pages read per search
+    const GOOGLE_PAGES = 2;       // result pages read per search
     const REELS_SEARCH_ACTOR = 'deepmine~instagram-reels-search'; // Reels by topic, with the creator of each
     const REELS_SEARCH_RATE = 0.00065;
     const REEL_PHRASES = 5;       // topics searched at a time
     const REELS_PER_PHRASE = 40;
     const IG_SEARCH_ACTOR = 'apify~instagram-search-scraper'; // Apify's own search: backup for Reels, and profile search
     const IG_SEARCH_RATE = 0.0027;
+    const OPEN_MAX = 100;         // most profiles opened in one round
     const OPEN_FIRST = 25;        // profiles opened to read their real posts
     const SCORE_KEEP = 70;       // Gemini score needed to be picked
     const NEAR_KEEP = 55;        // 55-69: shown under "Near matches" for you to add by hand
@@ -4307,7 +4308,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const CORE_MIN_POSTS = 4;   // fewer posts than this cannot prove anything
     const CORE_WAIT_MS = 130000; // longest wait for the AI to compare one group, all models together
     const SEARCH_MAX_MS = 600000; // a search ends after about 10 minutes and shows what it has
-    const CORE_AT_ONCE = 8;     // groups compared at the same time (40 profiles took about 70 seconds)
+    const CORE_AT_ONCE = 12;    // groups compared at the same time (40 profiles took about 70 seconds)
     const CORE_BATCH = 5;       // profiles per AI call (each brings up to 9 covers)
     const THUMB = new Map();    // cover key -> small jpeg (base64)
     const coverBox = () => (window.caches ? caches.open('outlier-cover-v1') : Promise.reject(new Error('no cache')));
@@ -4744,17 +4745,17 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
     }
 
     // The approved line becomes several different Google searches: the way such people name themselves, what they do, where, and in Hinglish
-    async function googleWords(a, dna, used = []) {
+    async function googleWords(a, dna, used = [], like = null) {
       const clean = (x) => String(x || '').toLowerCase().replace(/site:\S+/g, ' ').replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ').replace(/\b(instagram|insta)\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70);
       const india = /india/i.test(String(settings.peerCountry ?? 'India'));
       const place = (x) => (india && !INDIA_HINT.test(x) ? `${x} india` : x);
       const good = [...a.peers, ...(a.peerPool || []).filter((c) => c.status === 'spare')].filter((c) => c.bio).slice(0, 6);
       let list = [];
-      if (!used.length && dna.source === 'ai' && (dna.phrases || []).length >= 5) list = [...dna.phrases.slice(0, 5), ...(dna.lineWords || []).slice(0, 4), ...(dna.terms || []).slice(0, 1)];
+      if (!like && !used.length && dna.source === 'ai' && (dna.phrases || []).length >= 5) list = [...dna.phrases.slice(0, 5), ...(dna.lineWords || []).slice(0, 4), ...(dna.terms || []).slice(0, 1)];
       else if (settings.geminiKey) {
         const prompt = `You write Google searches that find Instagram profiles of people who do the same work as a client. The app adds site:instagram.com by itself. Google matches the name, the bio and the captions of a profile.
 
-WHAT THE CLIENT DOES (approved by the team): ${a.core?.line || dna.sub_niche}
+${like ? `FIND MORE PEOPLE LIKE THIS CREATOR, their work comes first: @${like.username}. Does: ${like.aiScore?.does || like.aiReason || ''}. Bio: ${oneLine(like.bio, 160)}. Their captions: ${(like.caps || []).filter(Boolean).join(' | ') || 'none'}\nTheir searches must describe what is special in THIS creator's posts.\n` : ''}WHAT THE CLIENT DOES (approved by the team): ${a.core?.line || dna.sub_niche}
 ${a.core?.made ? `How the videos are made: ${a.core.made}\n` : ''}Exact topic: ${dna.sub_niche}. Topics: ${(dna.topics || []).join(', ') || 'see above'}.
 Client: ${dna.kind === 'brand' ? 'a brand' : 'a person'}, region ${dna.region || 'India'}, language ${dna.language || 'not known'}.
 ${good.length ? `BIOS OF GOOD MATCHES FOUND BEFORE (use their wording):\n${good.map((c) => '- ' + String(c.bio).replace(/\s+/g, ' ').slice(0, 120)).join('\n')}\n` : ''}${used.length ? `ALREADY SEARCHED, write different ones: ${used.join('; ')}\n` : ''}
@@ -4774,7 +4775,8 @@ Return JSON: {"searches":["..."]}`;
         }
       }
       // Never fewer than 5: the client's own topic, profile words and caption words fill the rest
-      const more = [...(dna.lineWords || []), ...(dna.phrases || []), ...(dna.terms || []), dna.sub_niche].filter((x) => String(x || '').trim().split(/\s+/).length <= 6);
+      const own = like ? [like.aiScore?.does, ...(like.caps || [])].map((x) => clean(String(x || '').replace(/[#@]\S+/g, ' ')).split(' ').slice(0, 6).join(' ')) : [];
+      const more = [...own, ...(dna.lineWords || []), ...(dna.phrases || []), ...(dna.terms || []), dna.sub_niche].filter((x) => String(x || '').trim().split(/\s+/).length <= 6);
       const out = [];
       const add = (x) => { x = clean(x); if (!x || x.split(' ').length < 2) return; x = place(x); if (!out.includes(x) && !used.includes(x)) out.push(x); };
       list.forEach(add);
@@ -5043,9 +5045,9 @@ Return JSON: {"searches":["..."]}`;
         r.googleFound = (r.googleFound || 0) + names.size;
         return names.size;
       };
-      const googleAsk = async () => {
+      const googleAsk = async (like = null) => {
         onStage('Turning the line into Google searches');
-        const words = await googleWords(a, dna, r.googleWords || []);
+        const words = await googleWords(a, dna, r.googleWords || [], like);
         if (!words.length) return [];
         const yes = await askSpend('google', `Google will be searched in ${words.length} ways for Instagram profiles: ${words.join(', ')}. Every profile found is then checked post by post.`, words.length * Math.max(GOOGLE_PAGES * (GOOGLE_RATE + 10 * REEL_OWNER_RATE), GOOGLE_BACKUP_PAGES * (GOOGLE_BACKUP_RATE + 10 * REEL_OWNER_RATE)));
         return yes ? words : [];
@@ -5147,7 +5149,7 @@ Return JSON: {"searches":["..."]}`;
 
       // ---- Check a list: cheap rules, shortlist, open the real profile, score on real posts ----
       const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) + (p.lined || []).length * 3 + (p.googled || []).length * 4 + (p.followers && !sizeStep(p.followers) ? 3 : 0) + (p.sim || 0) / 10 - Math.min(p.listRank, 50) / 25;
-      const want = Math.min(40, Math.max(OPEN_FIRST, Number(a.desiredPeers || 10) * 2));
+      const want = OPEN_MAX; // everybody is opened (about 5 paisa each), so there are plenty to swap with, also when only 5 are picked
       const round = async () => {
         const show = (p, v, why = '') => { try { window.peerFeed?.(p.username, v, why); } catch (e) {} };
         const drop = (p, why) => { if (why !== 'not_close') show(p, 'no', why); count(why); r.checked += 1; r.opened.push(p.username); candidates.delete(p.username); };
@@ -5161,7 +5163,7 @@ Return JSON: {"searches":["..."]}`;
           // Left out only when their captions were read. The others are opened first and judged on their posts.
           const unread = seen.filter((p) => !chosen.includes(p) && (p.googled?.length || !p.posts.some((x) => x.caption)));
           seen.forEach((p) => { if (!chosen.includes(p) && !unread.includes(p)) drop(p, 'not_close'); });
-          chosen = [...chosen, ...unread].slice(0, Math.max(want, 60));
+          chosen = [...chosen, ...unread].slice(0, want);
         }
         const open = chosen.filter((p) => !p.real || !p.followers);
         if (open.length) {
@@ -5257,8 +5259,13 @@ Return JSON: {"searches":["..."]}`;
         if (freeCheck) {
           waiting.forEach((p) => candidates.has(p.username) || later.push(p));
         } else if (focus) {
-          await relatedRun([focus], 1, true);
-          if (passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
+          const like = [...pool, ...a.peers].find((c) => c.username === focus) || { username: focus };
+          const words = await googleAsk(like);
+          const ended = await Promise.allSettled([relatedRun([focus], 1, true), googleRun(words)]);
+          const bad = ended.find((x) => x.status === 'rejected' && (x.reason.message === 'CANCELLED' || !noMoney(x.reason)));
+          if (bad) throw bad.reason;
+          if (noMoney(r.googleError) || ended.some((x) => x.status === 'rejected')) r.moneyOut = true;
+          if (!r.moneyOut && passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
         } else if (!extend) {
           // 1. Google with the words of the approved line, and Instagram's own suggestions, at the same time
           const words = await googleAsk();
@@ -9650,5 +9657,6 @@ function guard(){const a=currentAudit;if(!a||a.isSample)return Promise.resolve(t
 
 })();
 </script>
+<script src="outlier-v2.js"></script>
 </body>
 </html>
