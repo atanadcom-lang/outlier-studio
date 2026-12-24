@@ -3755,7 +3755,7 @@ Return JSON:
       if (c.lookalike) found.push(`Same kind of content as ${c.lookSeed ? '@' + escapeHtml(c.lookSeed) : 'the client'}`);
       if ((c.phrases || []).length) found.push(`Makes Reels on ${c.phrases.slice(0, 2).map((x) => '"' + escapeHtml(x) + '"').join(' and ')}`);
       if (c.searched) found.push('Found in Instagram profile search');
-      if (c.google) found.push('Found on Google');
+      if (c.google) found.push(`Found on Google${(c.googled || []).length ? ` for "${escapeHtml(c.googled[0])}"` : ''}`);
       if (c.collab) found.push('Has worked with the client');
       if ((c.tags || []).length) found.push(`Posts under ${c.tags.slice(0, 3).map((x) => '#' + escapeHtml(x)).join(', ')}`);
       const nums = [c.followers ? `${formatNumber(c.followers)} followers` : '', c.medianViews ? `usually ${formatNumber(c.medianViews)} views` : '', c.recentReels != null ? `${c.recentReels} Reels in 60 days` : ''].filter(Boolean).join(', ');
@@ -4225,7 +4225,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
         recentReels: c.recentReels, activePass: c.activePass, reason: c.reason,
         tags: c.tags || [], collab: Boolean(c.collab), kinds: c.kinds || 0,
         aiMatch: c.aiMatch || '', aiReason: c.aiReason || '',
-        aiScore: c.aiScore || null, google: Boolean(c.google),
+        aiScore: c.aiScore || null, google: Boolean(c.google), googled: c.googled || [],
         lookalike: Boolean(c.lookalike), lookSeed: c.lookSeed || '', lined: c.lined || [],
         phrases: c.phrases || [], caps: c.caps || [], hits: c.hits || 0, searched: Boolean(c.searched),
       };
@@ -4256,7 +4256,7 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const SIMILAR_RATE = 0.00029; // filtered out accounts are free
     const RELATED_ACTOR = 'automation_craft~instagram-related-profiles-scraper';
     const RELATED_RATES = { start: 0.01, row: 0.00089 };
-    const FALLBACK_BELOW = 15;   // fewer good candidates than this -> Google bio search
+    const FALLBACK_BELOW = 15;   // fewer good candidates than this -> suggested lists of the best ones too
     const LOOKALIKE_ACTOR = 'influencer-data~similar-influencers-finder'; // creator database: same content as the client
     const LOOKALIKE_RATE = 0.004; // USD per creator returned (empty searches are free)
     const LOOKALIKE_MAX = 100;    // similar creators per scan, about 37 rupees
@@ -4264,6 +4264,10 @@ Return JSON: {"results":[{"username":"...","match":"yes|maybe|no","reason":"max 
     const LINE_RATE = 0.005;      // USD per creator returned (empty searches are free)
     const LINE_MAX = 50;          // creators bought per search with the words of the line, about 23 rupees
     const LINE_WORDS = 3;         // short word pairs taken from the line
+    const GOOGLE_ACTOR = 'apify~google-search-scraper'; // Apify's own Google reader, plain results only (every AI add-on stays off)
+    const GOOGLE_RATE = 0.0045;   // USD per page of about 10 results
+    const GOOGLE_WORDS = 8;       // different Google searches made from the approved line
+    const GOOGLE_PAGES = 3;       // result pages read per search
     const REELS_SEARCH_ACTOR = 'deepmine~instagram-reels-search'; // Reels by topic, with the creator of each
     const REELS_SEARCH_RATE = 0.00065;
     const REEL_PHRASES = 5;       // topics searched at a time
@@ -4733,7 +4737,64 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       return out;
     }
 
-    // Google bio search through Gemini; returns handles only (each is opened on Apify before use)
+    // The approved line becomes several different Google searches: the way such people name themselves, what they do, where, and in Hinglish
+    async function googleWords(a, dna, used = []) {
+      const clean = (x) => String(x || '').toLowerCase().replace(/site:\S+/g, ' ').replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ').replace(/\b(instagram|insta)\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70);
+      const india = /india/i.test(String(settings.peerCountry ?? 'India'));
+      const place = (x) => (india && !INDIA_HINT.test(x) ? `${x} india` : x);
+      const good = [...a.peers, ...(a.peerPool || []).filter((c) => c.status === 'spare')].filter((c) => c.bio).slice(0, 6);
+      let list = [];
+      if (settings.geminiKey) {
+        const prompt = `You write Google searches that find Instagram profiles of people who do the same work as a client. The app adds site:instagram.com by itself. Google matches the name, the bio and the captions of a profile.
+
+WHAT THE CLIENT DOES (approved by the team): ${a.core?.line || dna.sub_niche}
+${a.core?.made ? `How the videos are made: ${a.core.made}\n` : ''}Exact topic: ${dna.sub_niche}. Topics: ${(dna.topics || []).join(', ') || 'see above'}.
+Client: ${dna.kind === 'brand' ? 'a brand' : 'a person'}, region ${dna.region || 'India'}, language ${dna.language || 'not known'}.
+${good.length ? `BIOS OF GOOD MATCHES FOUND BEFORE (use their wording):\n${good.map((c) => '- ' + String(c.bio).replace(/\s+/g, ' ').slice(0, 120)).join('\n')}\n` : ''}${used.length ? `ALREADY SEARCHED, write different ones: ${used.join('; ')}\n` : ''}
+Write ${GOOGLE_WORDS} searches of 3 to 6 words, best first, each one clearly different:
+- 3 with the name such people give themselves in their bio, using different names for the same work (for example live sketch artist, live event illustrator, live wedding painter)
+- 2 with the thing that happens in the video, as a caption would say it (for example drawing strangers on the street)
+- 2 with that work plus a big city${india ? ' of India, two different cities' : ' of their country'}
+- 1 in ${india ? 'Hinglish, in Latin letters' : 'their own language'}
+Every search must name the exact activity. Never one broad word such as art, artist, fitness or food alone, and never a neighbouring job (for a live sketch artist: no photographer, no makeup artist, no planner). No hashtags, no names of people, no quotation marks.
+Return JSON: {"searches":["..."]}`;
+        try {
+          const d = await callGeminiAPI([{ text: prompt }], { eachMs: 60000, until: Date.now() + 90000 });
+          list = Array.isArray(d) ? d : (Object.values(d || {}).find((v) => Array.isArray(v)) || []);
+        } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+        }
+      }
+      // Never fewer than 5: the client's own topic, profile words and caption words fill the rest
+      const more = [...(dna.terms || []), ...(dna.lineWords || []), ...(dna.phrases || []), dna.sub_niche].filter((x) => String(x || '').trim().split(/\s+/).length <= 6);
+      const out = [];
+      const add = (x) => { x = clean(x); if (!x || x.split(' ').length < 2) return; x = place(x); if (!out.includes(x) && !used.includes(x)) out.push(x); };
+      list.forEach(add);
+      more.forEach((x) => { if (out.length < 5) add(x); });
+      return out.slice(0, GOOGLE_WORDS);
+    }
+
+    // One Google result -> an Instagram username, with what Google shows about it
+    const NOT_A_NAME = new Set(['p', 'reel', 'reels', 'tv', 'explore', 'popular', 'stories', 'accounts', 'about', 'directory', 'legal', 'web', 'developer', 'locations', 'share', 's', 'direct', 'challenge', 'topics']);
+    function readGoogleResult(x) {
+      const title = String(x?.title || '');
+      const text = String(x?.description || '').replace(/\s+/g, ' ').trim();
+      const m = String(x?.url || '').match(/^https?:\/\/(?:[a-z-]+\.)?instagram\.com\/([^/?#]+)(?:\/([^/?#]+))?/i);
+      if (!m) return null;
+      let u = m[1].toLowerCase();
+      let post = /^(p|reel|reels|tv)$/i.test(m[2] || '');
+      if (NOT_A_NAME.has(u)) {
+        if (!/^(p|reel|reels|tv)$/.test(u)) return null;
+        post = true; // a post without the name in its address: Google shows "12 likes, 3 comments - name on May 1, 2026"
+        u = ((title.match(/\(@([\w.]+)\)/) || text.match(/\s-\s@?([\w.]+) (?:on|el|em|le|am) /) || [])[1] || '').toLowerCase();
+      }
+      if (!/^[a-z0-9_][a-z0-9_.]{1,29}$/.test(u)) return null;
+      const f = text.match(/([\d.,]+)\s*([KM]?)\+?\s+followers/i);
+      return {
+        username: u, post, text, name: title.split(/\s*[(|•·]|\s+on Instagram/i)[0].trim().slice(0, 60),
+        followers: f ? Math.round(f[2] ? parseFloat(f[1].replace(',', '.')) * (/k/i.test(f[2]) ? 1e3 : 1e6) : Number(f[1].replace(/[.,]/g, ''))) || 0 : 0,
+      };
+    }
 
     // Every Apify run of one search (and its "Find more") gets the same tag, so the report can show the real bill
     async function discoverPeersAutomatically(onStage = () => {}, opts = {}) {
@@ -4890,6 +4951,46 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         r.lineFound = (r.lineFound || 0) + names.size;
         return names.size;
       };
+      // Google: who calls themselves what the approved line says. Every name is opened on Instagram and checked post by post before it can be picked
+      const googleRun = async (words) => {
+        if (!words.length) return 0;
+        onStage(`Searching Google in ${words.length} ways, first "${words[0]}"`);
+        r.googleSearched = true;
+        r.googleWords = uniq(r.googleWords, words);
+        const names = new Set();
+        try {
+          const pages = (await runApifyAsync(GOOGLE_ACTOR, {
+            queries: words.map((w) => `site:instagram.com ${w}`).join('\n'), maxPagesPerQuery: GOOGLE_PAGES,
+            ...(wantIndia ? { countryCode: 'in' } : {}), languageCode: 'en', saveHtml: false, saveHtmlToKeyValueStore: false,
+          }, updateScanConsoleMetrics, DISCOVERY_MAX_WAIT_MS, true) || []).filter((x) => x && Array.isArray(x.organicResults));
+          r.costUsd += pages.length * GOOGLE_RATE;
+          pages.forEach((page) => {
+            const w = String(page.searchQuery?.term || '').replace(/site:\S+/, '').trim();
+            page.organicResults.forEach((x, i) => {
+              const g = readGoogleResult(x);
+              if (!g) return;
+              names.add(g.username);
+              const p = normalizePeerRow({ username: g.username, fullName: g.name, followersCount: g.followers, biography: g.post ? '' : g.text }, 'google');
+              p.listRank = (Number(page.searchQuery?.page || 1) - 1) * 10 + i + 1;
+              if (g.post && g.text) p.posts = [{ caption: g.text, timestamp: null, type: 'Video' }];
+              keep(p, { googled: uniq(candidates.get(g.username)?.googled, w ? [w] : []) });
+            });
+          });
+          r.googleError = '';
+        } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+          r.googleError = e.message;
+        }
+        r.googleFound = (r.googleFound || 0) + names.size;
+        return names.size;
+      };
+      const googleAsk = async () => {
+        onStage('Turning the line into Google searches');
+        const words = await googleWords(a, dna, r.googleWords || []);
+        if (!words.length) return [];
+        const yes = await askSpend('google', `Google will be searched in ${words.length} ways for Instagram profiles: ${words.join(', ')}. Every profile found is then checked post by post.`, words.length * GOOGLE_PAGES * GOOGLE_RATE);
+        return yes ? words : [];
+      };
       const lookalikeRun = async (seeds, perSeed) => {
         seeds = seeds.filter((s) => s && !(r.lookSeeds || []).includes(s)).slice(0, 10);
         if (!seeds.length) return 0;
@@ -4986,7 +5087,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
       };
 
       // ---- Check a list: cheap rules, shortlist, open the real profile, score on real posts ----
-      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) + (p.lined || []).length * 3 + (p.followers && !sizeStep(p.followers) ? 3 : 0) + (p.sim || 0) / 10 - Math.min(p.listRank, 50) / 25;
+      const guess = (p) => (p.hits || 0) * 2 + (p.phrases || []).length * 3 + p.seeds.length * 3 + p.overlap + (p.lookalike ? 3 : 0) + (p.lined || []).length * 3 + (p.googled || []).length * 4 + (p.followers && !sizeStep(p.followers) ? 3 : 0) + (p.sim || 0) / 10 - Math.min(p.listRank, 50) / 25;
       const want = Math.min(40, Math.max(OPEN_FIRST, Number(a.desiredPeers || 10) * 2));
       const round = async () => {
         const show = (p, v, why = '') => { try { window.peerFeed?.(p.username, v, why); } catch (e) {} };
@@ -4999,7 +5100,7 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
         let chosen = all.length > want ? await shortlistPeers(seen, dna, want) : all;
         if (chosen.picky) {
           // Left out only when their captions were read. The others are opened first and judged on their posts.
-          const unread = seen.filter((p) => !chosen.includes(p) && !p.posts.some((x) => x.caption));
+          const unread = seen.filter((p) => !chosen.includes(p) && !p.posts.some((x) => x.caption) && !(p.googled?.length && p.bio)); // Google already showed their bio
           seen.forEach((p) => { if (!chosen.includes(p) && !unread.includes(p)) drop(p, 'not_close'); });
           chosen = [...chosen, ...unread].slice(0, want);
         }
@@ -5069,10 +5170,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
             source: p.collab ? 'collab' : p.from,
             lookalike: Boolean(p.lookalike), lookSeed: p.lookSeed || '',
             overlap: times, foundUnder: p.seeds.slice(0, 5), tags: [],
-            collab: Boolean(p.collab), google: false, searched: Boolean(p.searched),
+            collab: Boolean(p.collab), google: Boolean(p.googled?.length), googled: (p.googled || []).slice(0, 3), searched: Boolean(p.searched),
             phrases: (p.phrases || []).slice(0, 4), hits: p.hits || 0,
             caps: p.posts.slice(0, 3).map((x) => String(x.caption || '').replace(/\s+/g, ' ').slice(0, 80)),
-            kinds: (p.seeds.length ? 1 : 0) + (p.hits ? 1 : 0) + (p.collab ? 1 : 0) + (p.lookalike ? 1 : 0) + (p.lined?.length ? 1 : 0) + (p.searched ? 1 : 0),
+            kinds: (p.seeds.length ? 1 : 0) + (p.hits ? 1 : 0) + (p.collab ? 1 : 0) + (p.lookalike ? 1 : 0) + (p.lined?.length ? 1 : 0) + (p.googled?.length ? 1 : 0) + (p.searched ? 1 : 0),
             lined: (p.lined || []).slice(0, 3),
             medianViews: p.views || Math.round(getMedian(p.posts.map((x) => Number(x.videoPlayCount || 0)).filter((v) => v > 0)) || 0),
             aiMatch: s ? 'yes' : '',
@@ -5100,16 +5201,15 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           await relatedRun([focus], 1, true);
           if (passing() < 5 && await askSpend('lookalike', `Instagram suggests very few people like @${focus}. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) await lookalikeRun([focus], LOOKALIKE_MAX);
         } else if (!extend) {
-          // 1. Three places at the same time: Instagram's suggestions, 100 similar creators, and the words of the approved line
-          const both = await askSpend('first', `Three searches run together: Instagram's suggestions, up to ${LOOKALIKE_MAX} similar creators, and up to ${LINE_MAX} who post about your line. If you say no, only Instagram's suggestions and low cost searches are used.`, LOOKALIKE_MAX * LOOKALIKE_RATE + LINE_MAX * LINE_RATE);
-          if (!both) a.askNo.lookalike = 1; // said no once: not asked again
+          // 1. Google with the words of the approved line, and Instagram's own suggestions, at the same time
+          const words = await googleAsk();
           const jobs = [relatedRun([t.username, ...mine])];
-          if (both) { jobs.push(lookalikeRun([t.username], LOOKALIKE_MAX), lineRun()); onStage('Looking in three places at the same time'); }
+          if (words.length) jobs.push(googleRun(words));
           const ended = await Promise.allSettled(jobs);
           const failed = ended.filter((x) => x.status === 'rejected').map((x) => x.reason);
           const stop = failed.find((e) => e.message === 'CANCELLED') || failed.find((e) => !noMoney(e));
           if (stop) throw stop;
-          if (failed.length || noMoney(r.lookError) || noMoney(r.lineError)) r.moneyOut = true;
+          if (failed.length || noMoney(r.googleError)) r.moneyOut = true;
           if (!r.moneyOut && passing() < FALLBACK_BELOW) {
             const next = uniq([...candidates.values()].filter((p) => filter(p) === 'ok').sort((x, y) => guess(y) - guess(x)).map((p) => p.username), (a.targetRelated || []).filter((h) => !blocked.has(h)))
               .filter((h) => !(r.seeds || []).includes(h)).slice(0, 5);
@@ -5122,6 +5222,8 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           waiting.forEach((p) => candidates.set(p.username, p)); // found earlier but not opened yet: no new search needed
         } else {
           waiting.forEach((p) => candidates.set(p.username, p));
+          await googleRun(await googleAsk()); // new searches, different from the ones before
+          if (noMoney(r.googleError)) r.moneyOut = true;
         }
         const goodBefore = pool.filter((c) => c.status === 'spare').length;
         await round();
@@ -5143,9 +5245,10 @@ Return JSON: {"results":[{"username":"...","country":"India | other | unknown","
           await round();
           await rest();
         }
-        // 3. The scan of 100 similar creators: only when still short, and only after a yes
-        if (on() && good() < enough && !(r.lookSeeds || []).includes(t.username) && await askSpend('lookalike', `${good()} good matches so far with the cheapest tools. The similar creators scan can bring up to ${LOOKALIKE_MAX} more.`, LOOKALIKE_MAX * LOOKALIKE_RATE)) {
-          if (await lookalikeRun([t.username], LOOKALIKE_MAX)) { await round(); await rest(); }
+        // 3. The creator database with the words of the line: only when still short, and only after a yes
+        if (on() && good() < (extend ? 3 : enough) && !(r.lineWords || []).length && await askSpend('line', `${good()} good matches so far. A creator database can bring up to ${LINE_MAX} more who post about your line.`, LINE_MAX * LINE_RATE)) {
+          if (await lineRun()) { await round(); await rest(); }
+          if (noMoney(r.lineError)) r.moneyOut = true;
         }
         // 4. Last: people who post the same kind of Reels
         for (let i = 0; i < (extend ? 1 : 2) && on() && good() < (extend ? 3 : enough); i++) {
@@ -5316,12 +5419,13 @@ Return JSON: {"usernames":["..."]}`;
         r.lookSeeds?.length ? `the similar creators scan (${r.lookFound || 0} creators)` : '',
         r.lineWords?.length ? `the words of your line, "${r.lineWords.join('", "')}" (${r.lineFound || 0} creators)` : '',
         r.seeds?.length ? `Instagram's suggested list of ${r.seeds.slice(0, 4).map((s) => '@' + s).join(', ')}` : '',
-        r.googleSearched ? `Google bio search (${r.googleFound || 0} handles)` : '',
+        r.googleSearched ? `Google in ${(r.googleWords || []).length} ways (${r.googleFound || 0} profiles)` : '',
       ].filter(Boolean).join(', ');
       box.innerHTML = `
         <div class="text-[11px] text-slate-600 space-y-1">
           <div><strong class="text-slate-800">Checked ${r.checked} profiles from ${escapeHtml(routes || 'no route yet')}. ${passed} ${r.corePosts ? 'make the same thing in most of their recent posts' : r.aiChecked ? `scored ${SCORE_KEEP}+ out of 100` : 'passed the rules'}.</strong></div>
           ${r.corePosts ? `<div>Compared ${r.corePosts} posts with the client's main content, one by one. ${r.coreSeen === r.corePosts ? 'Saw the cover of each one.' : r.coreSeen ? `Saw the cover of ${r.coreSeen}, the others by caption only.` : 'No cover could be opened, so only captions were read.'}</div>` : ''}
+          ${r.googleWords?.length ? `<div>Google searches used (press one to see it yourself): ${r.googleWords.map((w) => `<a class="underline" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent('site:instagram.com ' + w)}">${escapeHtml(w)}</a>`).join(', ')}</div>` : ''}
           ${nearCount ? `<div class="text-amber-800">${nearCount} more are in the Close list: a lower score, different work or another language.</div>` : ''}
           ${removed ? `<div>Removed: ${escapeHtml(removed)}.</div>` : ''}
           ${(() => {
@@ -5336,7 +5440,7 @@ Return JSON: {"usernames":["..."]}`;
           ${r.relatedError ? `<div class="text-amber-700">Instagram suggested list failed: ${escapeHtml(r.relatedError)}</div>` : ''}
           ${r.reelsError ? `<div class="text-amber-700">Reels topic search failed: ${escapeHtml(r.reelsError)}</div>` : ''}
           ${r.profileError ? `<div class="text-amber-700">Instagram profile search failed: ${escapeHtml(r.profileError)}</div>` : ''}
-          ${r.googleError ? `<div class="text-amber-700">Google bio search failed: ${escapeHtml(r.googleError)}</div>` : ''}
+          ${r.googleError ? `<div class="text-amber-700">Google search failed: ${escapeHtml(r.googleError)}</div>` : ''}
           ${r.openError ? `<div class="text-amber-700">Could not open some profiles: ${escapeHtml(r.openError)}</div>` : ''}
           ${r.note ? `<div class="text-amber-700">${escapeHtml(r.note)}</div>` : ''}
         </div>`;
@@ -8962,7 +9066,7 @@ async function collect(){if(blockNew())return;const a=currentAudit,old=(a.scanSu
  job.top=0;bk=0;sig=hk='';await track(proceedToStep2Scrape());if(stopping)finishStop();else if(job)draw()}
 // ---- step 1: creators ----
 let pool=[],picks=[],fresh=-1,sel=null,tab='good';const P1=new Map();
-const mkP=(p,st)=>{const x=P1.get(p.username)||{};Object.assign(x,{u:p.username,t:p.aiScore?p.aiScore.total:null,f:Number(p.followers||0),w:p.aiReason||p.reason||'',bio:p.bio||'',you:st==='pick'&&p.source==='manual'&&!p.aiScore,st,sc:p.aiScore,mv:p.medianViews,how:[p.followers&&currentAudit?.targetProfile?.followersCount&&!sizeStep(p.followers)?'About the same size as the client':'',(p.lined||[]).length?'Posts about "'+p.lined.slice(0,2).join('" and "')+'"':'',p.lookalike?'In the list of creators similar to the client':'',(p.phrases||[]).length?'Makes Reels on "'+p.phrases.slice(0,2).join('" and "')+'"':'',(p.foundUnder||[]).length?'Instagram suggests them next to @'+p.foundUnder[0]:'',p.collab?'Has worked with the client':''].filter(Boolean).join('. ')});P1.set(p.username,x);return x};
+const mkP=(p,st)=>{const x=P1.get(p.username)||{};Object.assign(x,{u:p.username,t:p.aiScore?p.aiScore.total:null,f:Number(p.followers||0),w:p.aiReason||p.reason||'',bio:p.bio||'',you:st==='pick'&&p.source==='manual'&&!p.aiScore,st,sc:p.aiScore,mv:p.medianViews,how:[p.followers&&currentAudit?.targetProfile?.followersCount&&!sizeStep(p.followers)?'About the same size as the client':'',(p.lined||[]).length?'Posts about "'+p.lined.slice(0,2).join('" and "')+'"':'',(p.googled||[]).length?'Found on Google for "'+p.googled[0]+'"':'',p.lookalike?'In the list of creators similar to the client':'',(p.phrases||[]).length?'Makes Reels on "'+p.phrases.slice(0,2).join('" and "')+'"':'',(p.foundUnder||[]).length?'Instagram suggests them next to @'+p.foundUnder[0]:'',p.collab?'Has worked with the client':''].filter(Boolean).join('. ')});P1.set(p.username,x);return x};
 function syncP(){const a=currentAudit,have=new Set(a.peers.map(p=>p.username));picks=a.peers.map(p=>mkP(p,'pick'));pool=(a.peerPool||[]).filter(c=>c.status!=='picked'&&!have.has(c.username)).map(c=>mkP(c,c.status))}
 const short=x=>'@'+x.u,isNear=x=>!x.you&&(x.st==='near'||(x.t!=null&&x.sc?.n==null&&x.t<SCORE_KEEP)),list=()=>pool.filter(x=>tab==='like'?likeSet.has(x.u):tab==='near'?isNear(x):!isNear(x)).sort((a,b)=>sizeStep(a.f)-sizeStep(b.f)||(b.t||0)-(a.t||0));
 const link=u=>{const a=el('a','who');a.href='https://www.instagram.com/'+encodeURIComponent(u)+'/';a.target='_blank';a.rel='noopener noreferrer';a.draggable=false;a.title='Open on Instagram';('@'+u).split(/(?<=[_.])/).forEach((t,i)=>{if(i)a.append(document.createElement('wbr'));a.append(t)});a.onclick=e=>{e.stopPropagation();if(moved&&a.closest('.pc,.bi'))e.preventDefault()};return a};
