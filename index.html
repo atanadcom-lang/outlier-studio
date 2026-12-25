@@ -651,6 +651,9 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 @media print{.rfull.shut,.rfull>summary{display:none!important}.s3g{grid-template-columns:1fr}.s3{break-inside:avoid;box-shadow:none;border:1px solid #ddd}}
 .s3g{grid-template-columns:1fr;gap:12px}.s3 header{padding:0;margin:0;min-height:0;border:0}.pro{display:none}.one .linkb{text-align:left;line-height:1.4;min-height:0;padding:2px 0}.sdo .sex{margin-top:8px;border:0;padding:0}.sdo .sex small{margin:0}@media screen and (min-width:1000px){.s3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.35fr);gap:20px;align-items:center;padding:14px 18px}}@media print{.pro{display:inline;margin-left:8px;font-size:14px}}
 .one .linkb{color:var(--ink)}
+.find.stopb{background:#FF7A55;color:#2B1A4E;text-decoration:none;font-weight:800;border-radius:14px;padding:12px 18px;min-height:48px;display:block;width:100%}.find.stopb:disabled{opacity:.7}
+.spend>.linkb{display:block;margin:12px auto 0;min-height:44px}
+.find.stopb{text-align:center;margin-top:12px}@media screen and (max-width:760px){.fmbar.on{flex-direction:column;align-items:stretch;gap:8px}.fmbar.on b{font-size:18px}.fmbar.on .solid{width:100%}}
 </style>
 <script>try{if(localStorage.getItem('outlier_studio_look')==='clean')document.documentElement.dataset.look='clean'}catch(e){}window.lucide={createIcons(){}};</script>
 </head>
@@ -10236,15 +10239,16 @@ est();
 
 // ---- find more creators: you always see that it works, and when it is done ----
 const fm=el('div','fmbar');fm.hidden=true;fm.setAttribute('role','status');document.body.append(fm);let fmT=0,fmJob=null,fmOld='';
-const fmHide=()=>{clearInterval(fmT);fm.hidden=true;fmJob=null;if(fmOld){document.title=fmOld;fmOld=''}};
+let fmStop=null,fmHalt=false,fmOK=new Set();
+const fmHide=()=>{clearInterval(fmT);fmStop=null;fm.hidden=true;fmJob=null;if(fmOld){document.title=fmOld;fmOld=''}};
 {const q=findMore;findMore=async function(focus){const a=currentAudit;if(a.isSample||peerSearchBusy)return q(focus);
- const t0=Date.now(),had=(a.peerPool||[]).length,usd0=spentTxt().u||0,h=el('b'),s=el('span'),bar=el('i','fmt'),st=el('button','linkb','Stop');bar.append(el('i'));fmHide();fmJob=job;fmOld=document.title;fm.className='fmbar on';
- h.textContent=focus?`Looking for creators like @${focus}`:'Finding more creators';st.onclick=()=>{halt=true;activeRun.cancelled=true;const G=[...(activeRun.live||new Map()).entries()];G.forEach(([c])=>{try{c.abort()}catch(e){}});[...new Set([activeRun.apifyRunId,...G.map(([,id])=>id)])].filter(Boolean).forEach(id=>fetch(`https://api.apify.com/v2/actor-runs/${id}/abort?token=${encodeURIComponent(settings.apifyToken)}`,{method:'POST'}).catch(()=>{}));activeRun.apifyRunId=null;st.disabled=true;st.textContent='Stopping...'};
+ const t0=Date.now(),had=(a.peerPool||[]).length,usd0=spentTxt().u||0,h=el('b'),s=el('span'),bar=el('i','fmt'),st=el('button','solid','Stop, I have enough');bar.append(el('i'));fmHide();fmJob=job;fmOld=document.title;fm.className='fmbar on';
+ h.textContent=focus?`Looking for creators like @${focus}`:'Finding more creators';fmHalt=false;fmOK=new Set();let seen=0;st.onclick=fmStop=()=>{if(st.disabled)return;halt=fmHalt=true;a.searchEnd=1;activeRun.cancelled=true;document.querySelector('dialog.spend[open]')?.dispatchEvent(new Event('cancel',{cancelable:true}));const G=[...(activeRun.live||new Map()).entries()];G.forEach(([c])=>{try{c.abort()}catch(e){}});[...new Set([activeRun.apifyRunId,...G.map(([,id])=>id)])].filter(Boolean).forEach(id=>fetch(`https://api.apify.com/v2/actor-runs/${id}/abort?token=${encodeURIComponent(settings.apifyToken)}`,{method:'POST'}).catch(()=>{}));activeRun.apifyRunId=null;st.disabled=true;st.textContent='Stopping...';tick();pfLook()};
  const w=el('div');w.append(h,s,bar);fm.replaceChildren(w,st);fm.hidden=false;
- const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),l=String($('btn-find-more-peers')?.textContent||'').replace(/\.{3}$/,'').trim(),n=Math.max(0,(a.peerPool||[]).length-had);s.textContent=st.disabled?'Stopping...':document.querySelector('dialog[open]')?'Waiting for your answer':`${/^(Searching|Find more creators)?$/.test(l)?'Searching Instagram':say1(l)}. ${tm(sec)}${n?`, ${n} found`:''}`;fm.hidden=currentAudit!==a||$('run').hidden};
- tick();fmT=setInterval(tick,500);let bad='';try{await q(focus)}catch(e){bad=nice(e.message)}clearInterval(fmT);if(currentAudit!==a){fmHide();return}
+ const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),l=String($('btn-find-more-peers')?.textContent||'').replace(/\.{3}$/,'').trim(),n=Math.max(0,(a.peerPool||[]).length-had);if(n>seen&&currentAudit===a){seen=n;(a.peerPool||[]).slice(had).forEach(c=>{mkP(c,c.status).isNew=true});peers(`${plural(n,'new creator')} found so far. Still searching.`)}s.textContent=st.disabled?'Keeping the creators found so far.':document.querySelector('dialog[open]')?'Waiting for your answer':`${/^(Searching|Find more creators)?$/.test(l)?'Searching Instagram':say1(l)}. ${tm(sec)}${fmOK.size||n?`. ${(k=>k+' good match'+(k===1?'':'es'))(Math.max(n,fmOK.size))} so far`:''}`;fm.hidden=currentAudit!==a||$('run').hidden};
+ tick();fmT=setInterval(tick,500);let bad='';try{await q(focus)}catch(e){bad=nice(e.message)}clearInterval(fmT);fmStop=null;if(fmHalt&&a.peerDiscovery){a.peerDiscovery.aiError='';if(!((a.peerPool||[]).length>had)&&currentAudit===a)a.peerDiscovery.note=''}fmHalt=false;pfLook();if(currentAudit!==a){fmHide();return}if(st.disabled&&!((a.peerPool||[]).length>had))peers('Search stopped. Your list is the same as before.');
  const n=(a.peerPool||[]).length-had,stopd=st.disabled,usd=(spentTxt().u||0)-usd0,ok=el('button','solid',n>0?'See them':'OK');fm.className='fmbar '+(n>0?'good':'none');
- h.textContent=n>0?`Done. ${plural(n,'new creator')} found`:stopd?'Search stopped':'Search finished. Nobody new this time';
+ h.textContent=n>0?`${stopd?'Stopped':'Done'}. ${plural(n,'new creator')} ${stopd?'kept':'found'}`:stopd?'Search stopped':'Search finished. Nobody new this time';
  s.textContent=(bad?bad+' ':'')+(n>0?'They have a "New" mark in the list.':stopd?'Your list is the same as before.':'Add a creator you know, or change the line in the client brief, then search again.')+(usd>0?` It cost ${rs(usd)}.`:'');
  ok.onclick=()=>{fmHide();if(n>0)document.querySelector('.bench').scrollIntoView({behavior:'smooth',block:'start'})};w.replaceChildren(h,s);fm.replaceChildren(w,ok);fm.hidden=$('run').hidden;document.title=n>0?`(${n}) New creators found`:'Search finished';addEventListener('focus',()=>{if(fmOld)document.title=fmOld},{once:true});if(!document.hidden)setTimeout(()=>{if(fmOld)document.title=fmOld},5000)}}
 {const q=line;line=function(x,cls){const l=q(x,cls);if(x.isNew)l.classList.add('isnew');return l}}
@@ -10407,6 +10411,12 @@ function shortRep(W,k,build,long){const F=el('div'),top=el('div','srep');long(F)
 {const q=lighten;lighten=function(W){q(W);const z=W.querySelector('.rfull .rpage');if(z)q(z)}}
 // the PDF is as short as the page: the long part goes in only when it is open
 {const q=printRep;printRep=function(){const f=document.querySelector('#rep .rfull');f?.classList.toggle('shut',!f.open);q()}}
+// the button she pressed to search becomes the Stop button; checks the AI already finished are kept
+function pfLook(){const b=$('pf'),on=!!fmStop&&fmJob===job;b.classList.toggle('stopb',on);if(on){b.disabled=fmHalt;b.textContent=fmHalt?'Stopping...':'Stop, I have enough'}else if(!peerSearchBusy){b.disabled=false;b.textContent='Find more creators'}}
+{const q=peers;peers=function(m){q(m);pfLook()}}
+{const q=$('pf').onclick;$('pf').onclick=e=>fmStop&&fmJob===job?fmStop():q(e)}
+{const q=callGeminiAPI;window.callGeminiAPI=(...x)=>{if(!fmStop&&!fmHalt)return q(...x);let t;return Promise.race([q(...x),new Promise((_,no)=>{t=setInterval(()=>fmHalt&&no(new Error('Stopped')),200)})]).then(r=>{const L=Array.isArray(r)?r:r?.results;if(Array.isArray(L))L.forEach(z=>{if(z?.username&&Array.isArray(z.posts)&&z.posts.some(p=>/^\s*yes/i.test(p?.same))&&!/^\s*no/i.test(z.right_kind||'')&&!/^\s*no/i.test(z.same_skill||'')&&!/other/i.test(z.country||''))fmOK.add(String(z.username).toLowerCase())});return r},e=>{throw fmHalt&&e.message==='CANCELLED'?new Error('Stopped'):e}).finally(()=>clearInterval(t))}}
+{const q=window.askSpendUI;window.askSpendUI=(...x)=>{const p=q(...x),d=[...document.querySelectorAll('dialog.spend[open]')].pop();if(fmStop&&d){const b=el('button','linkb','Stop, I have enough');b.onclick=()=>fmStop?.();d.append(b)}return p}}
 })();
 </script>
 <script src="outlier-v2.js"></script>
