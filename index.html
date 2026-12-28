@@ -697,6 +697,30 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 @media(min-width:761px){.srow{grid-template-columns:46px minmax(0,1fr) 92px 52px 104px 104px 52px}.srow>:nth-last-child(-n+5){text-align:right}.srow .v{white-space:nowrap}}
 #rd{grid-template-columns:minmax(0,max-content) minmax(0,1fr)}#rd dd,#rd dt{min-width:0;overflow-wrap:anywhere}
 .dax .dt span:last-child{transform:translateX(-80%)}
+
+/* ==== users, account, admin ==== */
+[data-role=user] :is(.adm1,#count,#helpers,.guard+.block+details.block){display:none!important}
+[data-role=user] #setup .guard{margin-top:18px}
+.vcard .vfor{display:block;margin:14px auto 0;min-height:44px}.vcard .err.good{color:#1C7A55}.vcard input[readonly]{opacity:.7}
+.ach{display:flex;align-items:center;gap:14px}.ach h2,.ach p{margin:0}.ach p{overflow-wrap:anywhere}.ach .face,.ppl .face{flex:none}
+.kp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.kp3>div{background:var(--bg);border-radius:14px;padding:14px 16px}.kp3 b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}.kp3 span{color:var(--soft);font-size:17px}
+.swb{display:flex;align-items:center;gap:12px;min-height:46px;background:none;padding:0;font-weight:600;font-size:18px;text-align:left}.swb i{flex:none;width:50px;height:30px;border-radius:15px;background:#C9BFE6;position:relative;transition:background .15s}.swb i::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}.swb.on i{background:#1C7A55}.swb.on i::after{left:23px}
+#adm .block{margin-top:18px}#adm .block>p{margin:2px 0 12px;color:var(--soft)}#adm h3{margin:22px 0 8px;font-size:20px}#adm .kp3.block{background:none;box-shadow:none;padding:0}#adm .kp3.block>div{background:var(--paper);box-shadow:var(--card)}
+.ppl,.mls,.stl{list-style:none;margin:0;padding:0}.ppl li{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.ppl li:first-child{border-top:0}.ppl .off>:is(.face,.pn,.pw){opacity:.5}.ppl b{display:block;font-size:18px;overflow-wrap:anywhere}.ppl span:not(.face,.ini){display:block;color:var(--soft);font-size:17px;overflow-wrap:anywhere}.ppl em{font-style:normal;font-size:17px}.pa{display:flex;flex-wrap:wrap;gap:0 16px;justify-content:flex-end}.pa .linkb{min-height:44px}
+.lim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lim input{width:104px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;color:var(--ink);background:var(--paper)}
+.lnk{background:var(--tint);border-radius:16px;padding:16px;margin:12px 0}.lnk p{margin:0 0 10px}.lnk input{width:100%;min-height:46px;border:0;border-radius:10px;padding:0 12px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);margin-bottom:10px}.lnk .sm{margin:10px 0 0;font-size:17px;color:var(--soft)}
+.addu .go{align-self:end}.mbtn{display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}.mbtn button{min-height:48px;margin:0;border-radius:14px;padding:0 20px}#adm .fields input{font-size:18px}.acc{margin-bottom:30px}.saved .who{margin:14px 0 16px}#adm label[hidden]{display:none}
+.mls li{padding:10px 0;border-top:1px solid var(--line)}.mls b{display:block}.mls span{color:var(--soft);font-size:17px}.mls .bad b{color:#B3261E}
+.stb{height:16px;border-radius:8px;background:var(--bg);overflow:hidden;display:flex;gap:2px}.stb i{display:block;height:100%;flex:none}.stl{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:12px}.stl li{display:flex;align-items:center;gap:8px}.stl i{width:12px;height:12px;border-radius:4px}.stl span{color:var(--soft)}
+.cwork{display:block;color:var(--you);font-weight:600}
+@media screen and (max-width:760px){.kp3{grid-template-columns:1fr 1fr}.kp3>div:first-child{grid-column:1/-1}.ppl li{grid-template-columns:44px minmax(0,1fr);gap:6px 12px}.pw,.pa{grid-column:2;justify-content:flex-start}[data-role=admin] nav svg{display:none}}
+
+/* Keeper: end dates on Setup */
+.keep{background:#D6F5E6;margin-bottom:34px;padding-bottom:22px}@media screen and (min-width:761px){.keep.guard:not([hidden]){display:flex;align-items:flex-end;justify-content:space-between;gap:40px}.keep .kt{flex:1}.keep .buddy{flex:none;margin:0 40px -22px 0}}.keep .kt{min-width:0}.keep .kt>p{overflow-wrap:anywhere}.keep .hg{position:absolute;width:38px;right:-14px;bottom:-4px;transform-origin:50% 50%;animation:hgt 7s ease-in-out infinite}.keep .hg svg{display:block;width:100%}@keyframes hgt{0%,82%{transform:rotate(8deg)}92%,100%{transform:rotate(188deg)}}
+.kbar{height:14px;border-radius:7px;background:#fff;overflow:hidden;margin:12px 0 4px;max-width:420px}.kbar i{display:block;height:100%;border-radius:7px;background:#1C7A55}.kend{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:14px 0 0;font-size:18px}.kend dt{color:var(--soft);overflow-wrap:anywhere}.kend dd{margin:0;font-weight:700}
+@media screen and (max-width:760px){.kend{grid-template-columns:1fr;gap:0}.kend dd{margin-bottom:8px}}[data-look=clean] .keep{background:var(--paper)}[data-look=clean] .kbar{background:var(--bg)}@media(prefers-reduced-motion:reduce){.keep .hg{animation:none}}
+.cdate{display:grid;gap:4px;font-size:17px;margin:10px 0 0;color:var(--soft)}.cdate .bye{justify-self:start;background:#D6F5E6;color:#17402F;border-radius:9px;padding:5px 10px;font-weight:600}.cdate .bye.soon{background:#FFD9C7;color:#5A2412}
+[data-role=user] #who{display:none!important}
 </style>
 <script>try{if(localStorage.getItem('outlier_studio_look')==='clean')document.documentElement.dataset.look='clean'}catch(e){}window.lucide={createIcons(){}};</script>
 </head>
@@ -704,7 +728,7 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 <div id="toast-container" role="status" aria-live="polite"></div>
 <header>
 <span class="logo">Outlier Studio</span>
-<nav aria-label="Main"><button class="on" id="navh">Home</button><button id="navw" hidden>Current scan</button><button id="navs">Saved Audits</button><button id="navt">Setup</button></nav>
+<nav aria-label="Main"><button class="on" id="navh">Home</button><button id="navw" hidden>Current scan</button><button id="navs">Saved Audits</button><button id="navt">Setup</button><button id="navd" hidden>Admin</button></nav>
 <div class="rail" id="rail"></div><div class="meter" id="meter" hidden></div>
 <div class="right"><button class="ctlbtn" id="open" aria-expanded="false" aria-controls="panel">Controls</button><div class="look" role="group" aria-label="Look"><button id="lookfun">Fun</button><button id="lookclean">Clean</button></div></div>
 </header>
@@ -795,7 +819,8 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 <dialog id="qbox" aria-labelledby="qbt"><div class="stp"><h2 id="qbt"></h2><button class="done" data-x>Close</button></div><div id="qbb"></div></dialog>
 </section>
 <section class="saved" id="setup" hidden>
-<h1 data-fun="Meet your helpers" data-clean="Connections"></h1>
+<div class="block acc" id="acc" hidden></div><div class="block guard keep" id="keep" hidden></div>
+<h1 class="adm1" data-fun="Meet your helpers" data-clean="Connections"></h1>
 <p class="sub" id="count" style="margin:0" role="status"></p>
 <div class="helpers" id="helpers"></div>
 <div class="block guard"><div class="buddy" id="pig" style="--c:#FFB3D3" aria-hidden="true"><i class="e e1"></i><i class="e e2"></i><i class="mo"></i><i class="rs">₹</i></div>
@@ -813,9 +838,10 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 <h3>Who downloads the videos</h3><div class="duo" ><button id="vg1">Small and fast<span>480p videos. The usual choice.</span></button><button id="vg2">Backup downloader<span>Try this if videos do not download.</span></button></div>
 <h3>AI models</h3><div class="fields"><label>Gemini model<input id="gm"></label><label>Backup model<input id="om"></label></div>
 </details>
-<div class="block"><h2>Use Apify inside Claude or ChatGPT</h2><p>This is the Apify MCP server address. Paste it into Connectors in your chat app.</p><div class="mcp"><code>https://mcp.apify.com</code><button class="solid" id="mcpc">Copy</button></div></div>
+<div class="block adm1"><h2>Use Apify inside Claude or ChatGPT</h2><p>This is the Apify MCP server address. Paste it into Connectors in your chat app.</p><div class="mcp"><code>https://mcp.apify.com</code><button class="solid" id="mcpc">Copy</button></div></div>
 <button class="linkb" id="out">Log out</button>
 </section>
+<section class="saved" id="adm" hidden></section>
 <dialog id="ask" aria-labelledby="askh"><form id="nf" method="dialog" novalidate><h2 id="askh">Who is scanning?</h2><p>Your team sees this name on your scans. You can change it any time.</p><input type="text" id="nm" aria-label="Your name" placeholder="Your name" maxlength="24" autocomplete="off"><p class="err" id="ne" role="alert"></p><button class="go" id="ngo">Save and scan</button></form></dialog>
 <div class="dock" id="dock" role="region" aria-label="Next step" hidden></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
@@ -1242,8 +1268,14 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
     // ---------------------------------------------------------
     // 1. STATE & CONSTANTS
     // ---------------------------------------------------------
-    const STORAGE_SETTINGS = 'outlier_studio_prod_settings_v3';
-    const STORAGE_AUDITS = 'outlier_studio_prod_audits_v3';
+    const VAULT_SESSION = 'outlier_vault_session';
+    let vaultSession = {};
+    try { const s = JSON.parse(localStorage.getItem(VAULT_SESSION) || '{}'); if (s && s.token && s.uid && s.exp > Date.now()) vaultSession = s; } catch (e) {}
+    // a normal user has an own place in this browser; the admins share the old one
+    const spaceOf = (s) => (s.uid && s.role === 'user' ? '|' + s.uid : '');
+    const SPACE = spaceOf(vaultSession);
+    const STORAGE_SETTINGS = 'outlier_studio_prod_settings_v3' + SPACE;
+    const STORAGE_AUDITS = 'outlier_studio_prod_audits_v3' + SPACE;
     const INR_RATE = 92;
     const MAX_VIDEO_MB = 14;   // up to this size the video is sent inside the request (fast)
     const MAX_UPLOAD_MB = 200; // bigger videos are uploaded to Gemini's File API first
@@ -1329,58 +1361,86 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
     // ---------------------------------------------------------
     // LOGIN + KEY VAULT (website only): keys live in a Cloudflare Worker behind an ID/password
     // ---------------------------------------------------------
-    const VAULT_URL = 'https://outlier-login.atanad-com.workers.dev';
-    const VAULT_SESSION = 'outlier_vault_session';
+    const VAULT_URL = location.hostname === '127.0.0.1' && location.port === '8766' ? 'http://127.0.0.1:8787' : 'https://outlier-login.atanad-com.workers.dev';
     const vaultOn = location.protocol === 'https:' || location.hostname === '127.0.0.1';
-    let vaultSynced = { apifyToken: null, geminiKey: null, openrouterKey: null };
+    const ON_SERVER = 'server'; // stands in for a key: the real key stays on the server and never reaches a browser
+    let vaultMe = null; // who is logged in, from the server
     let vaultPushTimer = null;
 
-    function vaultToken() {
-      try {
-        const s = JSON.parse(localStorage.getItem(VAULT_SESSION) || 'null');
-        if (s && s.token && s.exp > Date.now()) return s.token;
-      } catch (_) {}
-      return '';
-    }
+    function vaultToken() { return vaultSession.uid ? vaultSession.token : ''; }
 
     async function vaultFetch(path, opts = {}) {
-      const r = await fetch(VAULT_URL + path, {
+      const r = await rawFetch(VAULT_URL + path, {
         ...opts,
-        headers: { 'Content-Type': 'application/json', ...(vaultToken() ? { Authorization: 'Bearer ' + vaultToken() } : {}), ...(opts.headers || {}) },
+        headers: { ...(opts.raw ? {} : { 'Content-Type': 'application/json' }), ...(vaultToken() ? { Authorization: 'Bearer ' + vaultToken() } : {}), ...(opts.headers || {}) },
       });
+      if (r.status === 401 && !/^\/(login|password|link)$/.test(path)) vaultExpired();
+      if (opts.raw && r.ok) return r;
       const data = await r.json().catch(() => ({}));
-      if (r.status === 401 && path !== '/login') { localStorage.removeItem(VAULT_SESSION); showVaultLogin('Your login expired. Please log in again.'); }
-      if (!r.ok) throw new Error(data.error || `Login server error (${r.status})`);
+      if (!r.ok) { const e = new Error(data.error || `Login server error (${r.status})`); e.status = r.status; throw e; }
       return data;
     }
+    function vaultExpired() {
+      if (!vaultSession.uid) return;
+      localStorage.removeItem(VAULT_SESSION); vaultSession = {};
+      showVaultLogin('Your login has ended. Please log in again.');
+    }
+
+    // Everything for Apify, Gemini and OpenRouter goes through our server, which adds the key.
+    // Only a key that was typed just now (to test it) goes straight there.
+    const rawFetch = window.fetch.bind(window);
+    function viaServer(address, init = {}) {
+      const m = /^https:\/\/(api\.apify\.com|generativelanguage\.googleapis\.com|openrouter\.ai)\//.exec(address);
+      if (!m || !vaultToken()) return null;
+      const url = new URL(address), h = new Headers(init.headers || {}), name = { a: 'apify', g: 'gemini', o: 'openrouter' }[m[1][0]];
+      if (name === 'apify') {
+        const t = url.searchParams.get('token');
+        if (t && t !== ON_SERVER) return null;
+        url.searchParams.delete('token');
+        if (init.method === 'POST' && /\/runs$/.test(url.pathname) && typeof currentAudit !== 'undefined' && currentAudit) url.searchParams.set('scan', currentAudit.id);
+      } else if (name === 'gemini') {
+        const k = h.get('x-goog-api-key');
+        if (k && k !== ON_SERVER) return null;
+        h.delete('x-goog-api-key');
+      } else if (h.get('Authorization') !== 'Bearer ' + ON_SERVER) return null;
+      h.set('Authorization', 'Bearer ' + vaultToken());
+      return [`${VAULT_URL}/x/${name}${url.pathname}${url.search}`, { ...init, headers: h }];
+    }
+    window.fetch = async (input, init) => {
+      const way = typeof input === 'string' ? viaServer(input, init) : null;
+      if (!way) return rawFetch(input, init);
+      const r = await rawFetch(way[0], way[1]);
+      if (r.status === 401) { const j = await r.clone().json().catch(() => ({})); if (j.error === 'Please log in again.') vaultExpired(); }
+      return r;
+    };
 
     function showVaultLogin(message = '') {
       let el = document.getElementById('vault-login');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'vault-login';
-        el.className = 'fixed inset-0 z-[9999] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4';
-        el.innerHTML = `
-          <form onsubmit="event.preventDefault(); vaultLogin();" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
-            <div>
-              <h2 class="text-lg font-bold text-slate-900">Log in to Outlier Studio</h2>
-              <p class="text-xs text-slate-500 mt-1">Your Apify and Gemini keys load automatically after login.</p>
-            </div>
-            <input id="vault-id" type="text" autocomplete="username" placeholder="Login ID" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required>
-            <div class="relative">
-              <input id="vault-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-300 rounded-lg pl-3 pr-16 py-2 text-sm" required>
-              <button type="button" id="vault-eye" onclick="const p=document.getElementById('vault-pass'); const show=p.type==='password'; p.type=show?'text':'password'; this.textContent=show?'Hide':'Show';" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1">Show</button>
-            </div>
-            <p id="vault-msg" class="text-xs font-semibold text-rose-600 hidden"></p>
-            <button id="vault-btn" type="submit" class="w-full bg-slate-900 text-white rounded-lg py-2 text-sm font-semibold hover:bg-slate-800">Log in</button>
-          </form>`;
-        document.body.appendChild(el);
-      }
+      if (!el) { el = document.createElement('div'); el.id = 'vault-login'; document.body.appendChild(el); }
       el.classList.remove('hidden');
       const msg = document.getElementById('vault-msg');
+      if (!msg) return; // the look is made by dress()
       msg.textContent = message;
       msg.classList.toggle('hidden', !message);
       setTimeout(() => document.getElementById('vault-id')?.focus(), 50);
+    }
+
+    // The password is stretched here, so the server never has to store or repeat that heavy work
+    async function vaultStretch(password, email) {
+      const e = new TextEncoder();
+      const k = await crypto.subtle.importKey('raw', e.encode(password), 'PBKDF2', false, ['deriveBits']);
+      const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('outlier-studio|' + email.trim().toLowerCase()), iterations: 310000 }, k, 256);
+      return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    }
+    async function vaultEnter(data) {
+      const s = { token: data.token, exp: Date.now() + (data.days || 30) * 86400000, uid: data.uid, role: data.role, name: data.name };
+      localStorage.setItem(VAULT_SESSION, JSON.stringify(s));
+      if (/^#set=/.test(location.hash)) history.replaceState(null, '', location.pathname);
+      // every user has an own place in this browser: load the page again when it is another one
+      if (spaceOf(s) !== SPACE) { location.reload(); await new Promise(() => {}); }
+      vaultSession = s;
+      document.getElementById('vault-login')?.classList.add('hidden');
+      await vaultLoadKeys();
     }
 
     async function vaultLogin() {
@@ -1389,13 +1449,13 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
       btn.disabled = true; btn.textContent = 'Logging in...';
       msg.classList.add('hidden');
       try {
-        const data = await vaultFetch('/login', { method: 'POST', body: JSON.stringify({ id: document.getElementById('vault-id').value, password: document.getElementById('vault-pass').value }) });
-        localStorage.setItem(VAULT_SESSION, JSON.stringify({ token: data.token, exp: Date.now() + (data.days || 30) * 86400000 }));
+        const id = document.getElementById('vault-id').value.trim();
+        const password = document.getElementById('vault-pass').value;
+        const data = await vaultFetch('/login', { method: 'POST', body: JSON.stringify({ id, password: id.includes('@') ? '' : password, key: await vaultStretch(password, id) }) });
         document.getElementById('vault-pass').value = '';
-        document.getElementById('vault-login').classList.add('hidden');
-        await vaultLoadKeys();
+        await vaultEnter(data);
       } catch (e) {
-        msg.textContent = e.message || 'Login failed.';
+        msg.textContent = e.message === 'Failed to fetch' ? 'The server could not be reached. Check your internet.' : e.message || 'Login failed.';
         msg.classList.remove('hidden');
       } finally {
         btn.disabled = false; btn.textContent = 'Log in';
@@ -1404,54 +1464,52 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 
     function vaultLogout() {
       localStorage.removeItem(VAULT_SESSION);
-      settings.apifyToken = ''; settings.apifyVerified = false;
-      settings.geminiKey = ''; settings.geminiVerified = false;
-      saveSettings();
       location.reload();
     }
 
+    // After login: who am I, and which keys does the server have
     async function vaultLoadKeys() {
       try {
-        const keys = await vaultFetch('/settings');
-        vaultSynced = { apifyToken: keys.apifyToken || '', geminiKey: keys.geminiKey || '', openrouterKey: keys.openrouterKey || '' };
-        if (keys.openrouterKey && keys.openrouterKey !== settings.openrouterKey) {
-          settings.openrouterKey = keys.openrouterKey;
-          saveSettings();
-          const orEl = document.getElementById('setup-or-key');
-          if (orEl) orEl.value = keys.openrouterKey;
-          checkOpenRouter();
-        }
-        const apifyEl = document.getElementById('setup-apify-token');
-        const geminiEl = document.getElementById('setup-gemini-key');
-        if (keys.apifyToken && keys.apifyToken !== settings.apifyToken) { apifyEl.value = keys.apifyToken; await saveAndTestApify(); }
-        if (keys.geminiKey && keys.geminiKey !== settings.geminiKey) { geminiEl.value = keys.geminiKey; await saveAndTestGemini(); }
-        // Keys typed in this browser before the first login get stored in the vault
-        vaultPushKeys();
+        vaultMe = await vaultFetch('/me');
+        const K = vaultMe.keys;
+        if (vaultMe.role === 'admin') await vaultPushNow(true); // keys that were typed in this browser before
+        const put = (name, has) => { if (has || vaultMe.role !== 'admin') settings[name] = has ? ON_SERVER : ''; };
+        put('apifyToken', K.apify); put('geminiKey', K.gemini); put('openrouterKey', K.openrouter);
+        if (settings.apifyToken === ON_SERVER) settings.apifyVerified = true;
+        if (settings.geminiKey === ON_SERVER) settings.geminiVerified = true;
+        saveSettings();
+        updateHeaderStatus(); renderSetupUI(); updateGeminiStatusBadge();
+        refreshApifyBalance(true);
+        window.dispatchEvent(new Event('vault-ready'));
       } catch (e) {
-        console.warn('Vault load failed:', e);
+        console.warn('Login check failed:', e);
+        if (vaultSession.uid) setTimeout(vaultLoadKeys, 20000); // the internet was away: try again
       }
     }
 
-    // Send changed keys to the vault, so every browser gets them after login
+    // A new key typed by the admin goes to the server, then this browser forgets it
+    async function vaultPushNow(missingOnly = false) {
+      if (vaultMe?.role !== 'admin') return;
+      const K = vaultMe.keys, body = {}, typed = (v) => v && v !== ON_SERVER;
+      if (typed(settings.apifyToken) && settings.apifyVerified && !(missingOnly && K.apify)) body.apifyToken = settings.apifyToken;
+      if (typed(settings.geminiKey) && settings.geminiVerified && !(missingOnly && K.gemini)) body.geminiKey = settings.geminiKey;
+      if (typed(settings.openrouterKey) && !(missingOnly && K.openrouter)) body.openrouterKey = settings.openrouterKey;
+      if (!Object.keys(body).length) return;
+      const now = await vaultFetch('/settings', { method: 'PUT', body: JSON.stringify(body) });
+      Object.assign(K, { apify: now.apify, gemini: now.gemini, openrouter: now.openrouter });
+      for (const k of Object.keys(body)) if (settings[k] === body[k]) settings[k] = ON_SERVER;
+      try { localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings)); } catch (e) {}
+      if (!missingOnly) showToast('Key saved on the server. It works for the whole team now.');
+    }
     function vaultPushKeys() {
       if (!vaultOn || !vaultToken()) return;
       clearTimeout(vaultPushTimer);
-      vaultPushTimer = setTimeout(async () => {
-        const body = {};
-        if (settings.apifyToken && settings.apifyToken !== vaultSynced.apifyToken) body.apifyToken = settings.apifyToken;
-        if (settings.geminiKey && settings.geminiKey !== vaultSynced.geminiKey) body.geminiKey = settings.geminiKey;
-        if (settings.openrouterKey && settings.openrouterKey !== vaultSynced.openrouterKey) body.openrouterKey = settings.openrouterKey;
-        if (!Object.keys(body).length) return;
-        try {
-          await vaultFetch('/settings', { method: 'PUT', body: JSON.stringify(body) });
-          Object.assign(vaultSynced, body);
-          if (typeof showToast === 'function') showToast('Keys saved to your login. They will load on any browser.');
-        } catch (e) { console.warn('Vault save failed:', e); }
-      }, 800);
+      vaultPushTimer = setTimeout(() => vaultPushNow().catch((e) => showToast('The key could not be saved on the server: ' + e.message, 'error')), 800);
     }
 
     function vaultBoot() {
       if (!vaultOn) return;
+      if (/^#set=/.test(location.hash)) { showVaultLogin(); return; }
       if (vaultToken()) vaultLoadKeys();
       else showVaultLogin();
     }
@@ -1623,7 +1681,7 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
       if (!window.indexedDB) return Promise.reject(new Error('No browser storage'));
       if (!idbPromise) {
         idbPromise = new Promise((resolve, reject) => {
-          const req = indexedDB.open('outlier-studio', 1);
+          const req = indexedDB.open('outlier-studio' + SPACE, 1);
           req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos');
@@ -3622,7 +3680,7 @@ Return ONLY valid JSON with these exact keys:
 
       // Show Step 2 console briefly while fetching profile
       currentAudit = {
-        id: 'audit_' + Date.now(),
+        id: 'audit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         createdAt: new Date().toISOString(),
         isSample: false,
         scanDepth,
@@ -9439,7 +9497,7 @@ function team(){
  $('cards').replaceChildren(...list.map(s=>{const li=el('li','card'+(job&&job.fresh===s.id?' new':'')),by=el('div','by'),f=el('span','face'),nm=s.by||'Team',t=el('span','',nm),o=el('button','','Open'),st=sStage(s),v=sSeen(s),c=sCost(s),live=job&&job.a.id===s.id&&busyNow();
   f.append(el('span','ini',nm[0].toUpperCase()));f.style.setProperty('--c',cs[names.slice().reverse().indexOf(nm)%cs.length]);t.style.fontWeight=700;t.append(el('small','',when(s.createdAt)));o.setAttribute('aria-label','Open @'+s.targetProfile.username);o.onclick=()=>openRec(s.id);if(st){o.textContent='Continue';li.classList.add('open1')}
   by.append(f,t,o);const n=sHits(s),x=el('button','linkb del','Delete');x.onclick=()=>{if(live){showToast('This scan is still working. Stop it first.','error');return}if(x.dataset.s){if(job&&job.a.id===s.id)job=null;deleteSavedAudit(s.id);team()}else{x.dataset.s=1;x.textContent='Tap again to delete';setTimeout(()=>{delete x.dataset.s;x.textContent='Delete'},3500)}};
-  li.append(el('h2','','@'+s.targetProfile.username),...(c?[el('span','cost',inr(c))]:[]),el('p','hits',(st===1?(live?'Working on it now':'Stopped at step 1 of 5'):`${n} hits found${v?`, ${v} videos watched`:''}${st?`. Step ${st} of 5`:`, ${s.ideas.length} ideas`}`)),by,x);return li}));
+  li.append(el('h2','','@'+s.targetProfile.username),...(c?[el('span','cost',inr(c))]:[]),el('p','hits',(st===1?(live?'Working on it now':'Stopped at step 1 of 5'):`${plural(n,'hit')} found${v?`, ${plural(v,'video')} watched`:''}${st?`. Step ${st} of 5`:`, ${s.ideas.length} ideas`}`)),by,x);return li}));
  osLastBill();const lb=$('ctl-last');$('lbx').hidden=false;if(lb.hidden){$('lc').textContent='No scan yet';$('ld').replaceChildren(el('dt','','After your first scan, every price is shown here.'))}if(!lb.hidden){$('lc').textContent=$('ctl-last-sum').textContent;$('ld').innerHTML=$('ctl-last-rows').innerHTML}
 }
 window.renderSavedAudits=()=>{if(!$('saved').hidden)team()};
@@ -9483,7 +9541,7 @@ async function scan(){if(blockNew())return;up();const h=extractHandle($('h').val
  {const X=nextCost((+$('p').value||0)*(+$('r').value||36));estApifyUsd=X.usd}if(estApifyUsd>capNow()&&!await askCap(`Reading the posts and watching the videos costs up to ₹${Math.ceil(estApifyUsd*INR_RATE)}. Finding the creators is extra: ${findTxt()}. Your Money guard is set to ₹${Math.round(capNow()*INR_RATE)}.`,estApifyUsd,'Go back, I will change Controls')){$('m').textContent='Not started. Choose fewer creators or videos in Controls, or raise the Money guard in Setup.';return}
  $('m').textContent='';halt=false;job=null;await track(startLiveAudit());if(stopping)finishStop();else if(job)draw()}
 async function collect(){if(blockNew())return;const a=currentAudit,old=(a.scanSummary?.perPeer||[]).map(p=>p.username);halt=false;
- if(old.length){const nx=JSON.parse(JSON.stringify(a));if(job.pk){a.peers=job.pk;a.peerPool=job.pl;job.pk=null}save();currentAudit={...nx,id:'audit_'+Date.now(),createdAt:new Date().toISOString(),by:me||a.by,rawReels:[],outliers:[],scanSummary:null,xrays:{},ideas:[],starredIdeaIndexes:[],selectedIds:[],learnings:null,comments:null,commentsMeta:null,costLog:[],posts:null,outlierChecks:null,_reelsSaved:0,fl:null};ensure()}
+ if(old.length){const nx=JSON.parse(JSON.stringify(a));if(job.pk){a.peers=job.pk;a.peerPool=job.pl;job.pk=null}save();currentAudit={...nx,id:'audit_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),createdAt:new Date().toISOString(),by:me||a.by,rawReels:[],outliers:[],scanSummary:null,xrays:{},ideas:[],starredIdeaIndexes:[],selectedIds:[],learnings:null,comments:null,commentsMeta:null,costLog:[],posts:null,outlierChecks:null,_reelsSaved:0,fl:null};ensure()}
  job.top=0;bk=0;sig=hk='';await track(proceedToStep2Scrape());if(stopping)finishStop();else if(job)draw()}
 // ---- step 1: creators ----
 let pool=[],picks=[],fresh=-1,sel=null,tab='good';const P1=new Map();
@@ -9930,7 +9988,7 @@ $('mcpc').onclick=async()=>{const b=$('mcpc');try{await navigator.clipboard.writ
 $('out').onclick=()=>{const b=$('out');if(b.dataset.s){vaultLogout();return}b.dataset.s=1;b.textContent='Tap again to log out';setTimeout(()=>{delete b.dataset.s;b.textContent='Log out'},3500)};
 // ---- login page: same id, password and server, new look ----
 function dress(){const L=$('vault-login');if(!L||L.dataset.d)return;L.dataset.d=1;L.className='vlog'+(L.classList.contains('hidden')?' hidden':'');
- L.innerHTML=`<form class="vbox" onsubmit="event.preventDefault(); vaultLogin();"><div class="vcast" aria-hidden="true">${['#B7DDFF','#FFB3D3','#A9EBCF','#FFC6A6','#FFD877'].map((c,i)=>`<i class="vb1" style="--c:${c};--i:${i}"><i class="ve"></i><i class="ve"></i><i class="vm"></i><i class="vh"></i><i class="vh"></i></i>`).join('')}</div><div class="vcard"><h1 class="fo">Who goes there?</h1><h1 class="co">Log in to Outlier Studio</h1><p class="fo">Say the secret word. We promise not to look.</p><p class="co">Your saved keys load by themselves after login.</p><label for="vault-id">Login ID</label><input id="vault-id" type="text" autocomplete="username" required><label for="vault-pass">Password</label><div class="vpw"><input id="vault-pass" type="password" autocomplete="current-password" required><button type="button" id="vault-eye">Show</button></div><p id="vault-msg" class="err hidden" role="alert"></p><button id="vault-btn" class="go" type="submit">Log in</button></div></form>`;
+ L.innerHTML=`<form class="vbox" onsubmit="event.preventDefault(); vaultLogin();"><div class="vcast" aria-hidden="true">${['#B7DDFF','#FFB3D3','#A9EBCF','#FFC6A6','#FFD877'].map((c,i)=>`<i class="vb1" style="--c:${c};--i:${i}"><i class="ve"></i><i class="ve"></i><i class="vm"></i><i class="vh"></i><i class="vh"></i></i>`).join('')}</div><div class="vcard"><h1 class="fo">Who goes there?</h1><h1 class="co">Log in to Outlier Studio</h1><p class="fo">Say the secret word. We promise not to look.</p><p class="co">Your scans, videos and PDFs are waiting for you.</p><label for="vault-id">Email or login ID</label><input id="vault-id" type="text" autocomplete="username" required><label for="vault-pass">Password</label><div class="vpw"><input id="vault-pass" type="password" autocomplete="current-password" required><button type="button" id="vault-eye">Show</button></div><p id="vault-msg" class="err hidden" role="alert"></p><button id="vault-btn" class="go" type="submit">Log in</button><button type="button" class="linkb vfor" id="vault-forgot">Forgot password?</button></div></form>`;
  const p=$('vault-pass'),e=$('vault-eye'),st=()=>{L.classList.toggle('shy',document.activeElement===p&&p.type==='password');L.classList.toggle('peep',document.activeElement===p&&p.type!=='password')};
  e.onclick=()=>{const s=p.type==='password';p.type=s?'text':'password';e.textContent=s?'Hide':'Show';p.focus();st()};p.onfocus=p.onblur=st;
  $('vault-id').oninput=()=>{const w=Math.min(1,$('vault-id').value.length/22);L.style.setProperty('--vx',(w*10-5)+'px');L.style.setProperty('--vy','5px')};
@@ -11080,9 +11138,9 @@ async function pack(pages,title){const en=new TextEncoder(),buf=[],off=[],W=810,
  const x=len,n=off.length;put(`xref\n0 ${n}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${n}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(buf,{type:'application/pdf'})}
 
 /* ---------- the shelf: made PDFs stay in this browser until somebody deletes them, also when an old scan is gone ---------- */
-let DBP=null;const mem=new Map(),db=()=>DBP=DBP||new Promise((r,j)=>{const q=indexedDB.open('outlier-pdfs',1);q.onupgradeneeded=()=>q.result.createObjectStore('pdfs',{keyPath:'key'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}).catch(e=>{DBP=null;throw e}),
+let DBP=null;const mem=new Map(),db=()=>DBP=DBP||new Promise((r,j)=>{const q=indexedDB.open('outlier-pdfs'+SPACE,1);q.onupgradeneeded=()=>q.result.createObjectStore('pdfs',{keyPath:'key'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}).catch(e=>{DBP=null;throw e}),
 tx=async(m,f)=>{const d=await db();return new Promise((r,j)=>{const t=d.transaction('pdfs',m),q=f(t.objectStore('pdfs'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error||new Error('storage'))})};
-const keep=async r=>{mem.set(r.key,r);try{await tx('readwrite',s=>s.put(r));navigator.storage?.persist?.().catch(()=>{});return true}catch(e){console.warn('PDF not kept',e);return false}},shelf=async()=>{let L=[];try{L=await tx('readonly',s=>s.getAll())}catch(e){}const k=new Set(L.map(r=>r.key));return[...L,...[...mem.values()].filter(r=>!k.has(r.key))].sort((x,y)=>y.at-x.at)},find=async key=>{if(mem.has(key))return mem.get(key);try{const r=await tx('readonly',s=>s.get(key));if(r)mem.set(key,r);return r||null}catch(e){return null}},drop=async key=>{mem.delete(key);try{await tx('readwrite',s=>s.delete(key))}catch(e){}};
+const keep=async(r,cloud)=>{mem.set(r.key,r);if(!cloud)window.CLOUD?.pdf(r);try{await tx('readwrite',s=>s.put(r));navigator.storage?.persist?.().catch(()=>{});return true}catch(e){console.warn('PDF not kept',e);return false}},shelf=async()=>{let L=[];try{L=await tx('readonly',s=>s.getAll())}catch(e){}const k=new Set(L.map(r=>r.key));return[...L,...[...mem.values()].filter(r=>!k.has(r.key))].concat((window.CLOUD?.pdfRows()||[]).filter(r=>!k.has(r.key)&&!mem.has(r.key))).sort((x,y)=>y.at-x.at)},find=async key=>{const up=window.CLOUD?.pdfAt(key)||0;if(mem.has(key)&&mem.get(key).at>=up)return mem.get(key);let r=null;try{r=await tx('readonly',s=>s.get(key))}catch(e){}if(up>(r?.at||0)){const c=await window.CLOUD.getPdf(key);if(c){r=c;keep(c,true)}}if(r)mem.set(key,r);return r||null},drop=async key=>{mem.delete(key);window.CLOUD?.dropPdf(key);try{await tx('readwrite',s=>s.delete(key))}catch(e){}};
 
 /* ---------- making one ---------- */
 const JOB={};const keyOf=(a,k)=>a.id+'|'+k,why=k=>{const a=currentAudit;if(k==='best')return!peerReels().length?'The full list of Reels is not in this browser. Scan again to get this PDF.':!hitsAll.length?'No hits in this scan, so there is nothing to learn from yet.':'';if(k==='plan'&&!hitsAll.length)return'No hits in this scan, so there is nothing to build new ideas from yet.';const n=(a.clientOwn||[]).filter(p=>p.k==='reel'&&p.v>0).length;return!(a.clientOwn||[]).length||n<5&&!a.ownReels?'READ':n<5?`Only ${plural(n,'Reel')} of this creator could be read. We need at least 5.`:''};
@@ -11111,8 +11169,8 @@ function tile(k){const a=currentAudit,key=keyOf(a,k),K=KIND[k],c=el('article','p
 function cards(){const s=el('section','rcard pxr'),g=el('div','pxg');s.id='pxr';s.append(el('h2','','PDFs for the client'),el('p','rsub','Free. Every Reel in the PDF opens with one tap.'),g);g.append(tile('best'),tile('mist'),tile('plan'));return s}
 function paint(){const o=document.getElementById('pxr');if(!o)return;const J=Object.entries(JOB);const live=J.length&&J.every(([k,j])=>{const b=[...o.querySelectorAll('.go')].find(b=>b.dataset.k===k&&b.disabled);if(b)b.textContent=j.msg;return b});if(!live)o.replaceWith(cards());dock()}
 // on the Saved page: every PDF that was ever made in this browser
-async function saved(){const L=await shelf();let S=document.getElementById('pxsv');if(!L.length){S?.remove();return}const N=el('section','pxsv'),g=el('div','pxl');N.id='pxsv';N.append(el('h2','','Your PDFs'),el('p','sub2','They stay in this browser until you delete them, even when the scan is gone.'),g);
- L.forEach(r=>{const c=el('article','pxi'),p=el('button','pxc'),i=el('img'),t=el('div','pxd'),A=el('div','pxa'),b=el('button','done','Download'),x=el('button','linkb','Delete');const u=CV.get(r.key+r.at)||URL.createObjectURL(r.pages[0].b);CV.set(r.key+r.at,u);i.src=u;i.alt='';p.append(i);p.setAttribute('aria-label','Look inside '+r.name);p.onclick=()=>look(r);b.onclick=press(b,()=>saveFile(r));let sure=0;x.onclick=async()=>{if(!sure){sure=1;x.textContent='Delete it? Tap again';setTimeout(()=>{sure=0;x.textContent='Delete'},4000);return}await drop(r.key);saved()};t.append(el('b','',`${KIND[r.kind].n}. ${KIND[r.kind].t}`),el('small','',`@${r.who}, ${dayOf(new Date(r.at).toISOString())}`));A.append(b);if(canShare){const s=el('button','done','Share');s.onclick=()=>share(r);A.append(s)}A.append(x);t.append(A);c.append(p,t);g.append(c)});
+async function saved(){const L=await shelf();let S=document.getElementById('pxsv');if(!L.length){S?.remove();return}const N=el('section','pxsv'),g=el('div','pxl');N.id='pxsv';N.append(el('h2','','Your PDFs'),el('p','sub2',window.CLOUD?.on()?'They stay in your storage until you delete them or their scan.':'They stay in this browser until you delete them, even when the scan is gone.'),g);
+ L.forEach(r=>{const c=el('article','pxi'),p=el('button','pxc'),i=el('img'),t=el('div','pxd'),A=el('div','pxa'),b=el('button','done','Download'),x=el('button','linkb','Delete');const get=async f=>{const x=r.pages?r:await find(r.key);if(x)await f(x);else showToast('This PDF could not be opened. Check your internet.','error')};if(r.pages){const u=CV.get(r.key+r.at)||URL.createObjectURL(r.pages[0].b);CV.set(r.key+r.at,u);i.src=u;i.alt='';p.append(i)}else p.append(el('span','pxe',{best:'🏆',mist:'🔧',plan:'📅'}[r.kind]));p.setAttribute('aria-label','Look inside '+r.name);p.onclick=press(p,()=>get(look));b.onclick=press(b,()=>get(saveFile));let sure=0;x.onclick=async()=>{if(!sure){sure=1;x.textContent='Delete it? Tap again';setTimeout(()=>{sure=0;x.textContent='Delete'},4000);return}await drop(r.key);saved()};t.append(el('b','',`${KIND[r.kind].n}. ${KIND[r.kind].t}`),el('small','',`@${r.who}, ${dayOf(new Date(r.at).toISOString())}`));A.append(b);if(canShare){const s=el('button','done','Share');s.onclick=()=>get(share);A.append(s)}A.append(x);t.append(A);c.append(p,t);g.append(c)});
  S=document.getElementById('pxsv');S?S.replaceWith(N):$('cards').before(N)}
 return{make,ctxBest,ctxMist,ctxPlan,planData,askAI,saveFile,cards,saved,look,rows,bestData,mistData,drawPages,pack,shelf,find,JOB,keyOf,why,busy:k=>currentAudit&&JOB[keyOf(currentAudit,k)]}})();
 window._PX=PX;
@@ -11150,6 +11208,146 @@ window._PX=PX;
  {const q=est;est=function(){q();const t=before(+$('p').value*+$('r').value),B=[...document.querySelectorAll('.panel .est3 span')].find(x=>/^Time/.test(x.textContent))?.querySelector('b');if(B)B.textContent=t?'About '+secTxt(t):'Not known yet'}}
  window._TM={clockOf,past,units}}
 window._PT={postDays,postList,postBox,fixData,sideBySide,dayIx,openRep};
+
+(()=>{
+/* ---------- round 18: own login for everyone, storage, email news, account page, admin page ---------- */
+const gz=async x=>new Response(new Blob([x]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),ungz=async r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+const mb=n=>n>=1e9?+(n/1e9).toFixed(1)+' GB':n>=1e6?Math.round(n/1e6)+' MB':n?Math.max(1,Math.round(n/1e3))+' KB':'0';
+const isAdmin=()=>vaultMe?.role==='admin';
+
+/* ---- the storage ---- */
+const CLOUD=window.CLOUD=(()=>{
+ let rows=new Map(),files=new Map(),pdfs=new Map(),live=false,copy='',lastIn=Date.now(),chain=Promise.resolve();
+ const SK='outlier_sync'+SPACE;let sync={};try{sync=JSON.parse(store(SK)||'{}')}catch(e){}
+ const synced=(id,t)=>{if(t==null)delete sync[id];else sync[id]=t;store(SK,JSON.stringify(sync))};
+ ['pointerdown','keydown','pointermove','scroll'].forEach(k=>addEventListener(k,()=>lastIn=Date.now(),{passive:true,capture:true}));
+ const away=()=>document.hidden||Date.now()-lastIn>9e4,on=()=>live;
+ // one upload after the other, so a slow internet is never full. A failed one is tried twice more
+ const line=f=>chain=chain.then(async()=>{for(let i=0;i<3;i++)try{return await f()}catch(e){if(!vaultToken()||[400,403,404,413,501].includes(e.status))return console.warn('not stored',e.message);await new Promise(r=>setTimeout(r,4e3*(i+1)))}});
+ const put=(id,name,body,info)=>vaultFetch(`/files/${id}/${encodeURIComponent(name)}${info?'?info='+encodeURIComponent(JSON.stringify(info)):''}`,{method:'PUT',raw:1,body});
+ const vn=id=>'video~'+String(id).replace(/[^\w.~-]/g,'_').slice(0,110);
+ const pdfBusy=a=>Object.keys(PX.JOB).some(k=>k.startsWith(a.id+'|')),kinds=id=>['best','mist','plan'].filter(k=>pdfs.has(id+'|'+k));
+ // what this scan is doing now
+ const stateOf=a=>{const mine=job&&job.a===a;if(mine&&(running()||isDeepVisionRunning||peerSearchBusy||ownBusy)||pdfBusy(a))return'working';if(mine&&job.err)return'failed';return sStage(a)?'waiting':'done'};
+ // the bar at the bottom of the scan page says what to do next: the email says the same
+ const askOf=a=>{try{if(!job||job.a!==a||running()||$('run').hidden)return null;const S=dockState();return S&&!S.busy&&S.b?{t:S.t,s:S.s,b:S.b[0]}:null}catch(e){return null}};
+ const facts=(a,x)=>({handle:a.targetProfile.username,who:a.by||'',created:+new Date(a.createdAt)||Date.now(),hits:(a.outliers||[]).length||a.scanSummary?sHits(a):0,seen:sSeen(a),ideas:(a.ideas||[]).length,stage:sStage(a),peers:(a.peers||[]).length,grp:job&&job.a===a&&running()?groupOf(job):0,ask:askOf(a),usd:sCost(a),pdfs:kinds(a.id),err:job&&job.a===a&&job.err?`${job.err.t}. ${job.err.m}`:'',...x});
+ const post=async(a,x)=>{const f=facts(a,x),r=await vaultFetch('/scans/'+a.id,{method:'POST',body:JSON.stringify(f)});rows.set(a.id,{uid:vaultMe.uid,...rows.get(a.id),id:a.id,...f,updated:r.updated,mine:1});if(!f.beat)synced(a.id,r.updated);return r};
+ const sent=new Map();// id -> {sig, at, files, reels}
+ let dirty=new Set();
+ {const q=upsertCurrentAudit;window.upsertCurrentAudit=()=>{q();if(currentAudit&&!currentAudit.isSample&&currentAudit.targetProfile?.username)dirty.add(currentAudit.id)}}
+ // every few seconds: tell the server what is new. Big files at most once a minute while the scan works
+ let busyT=false;
+ const beat=async()=>{const a=currentAudit;if(!live||busyT||!a||a.isSample||!a.targetProfile?.username)return;const st=stateOf(a),s=sent.get(a.id)||{at:0,files:0,reels:0,st:''};
+  // between two steps the scan is quiet for a moment: only a real wait (seen twice) is news
+  if(st==='waiting'&&s.st==='working'){s.st='pause';sent.set(a.id,s);return}s.st=st;
+  const sig=[st,st==='working'&&running()?groupOf(job):0,sStage(a),sSeen(a),(a.ideas||[]).length,kinds(a.id).join()].join('|'),D=dirty.has(a.id);
+  if(!D&&st!=='working'&&sig===s.sig)return;if(!D&&!s.at&&st!=='working'&&rows.has(a.id)&&rows.get(a.id).state!=='working'&&st===rows.get(a.id).state){sent.set(a.id,{...s,sig});return}
+  const news=sig!==s.sig,file=D&&(st!=='working'||Date.now()-s.files>6e4);if(!news&&!file&&Date.now()-s.at<24e4)return;busyT=true;
+  try{if(news||!rows.has(a.id)||Date.now()-s.at>24e4||file){await post(a,{state:st,away:away(),beat:!news&&!file});s.at=Date.now();s.sig=sig}
+   if(file){dirty.delete(a.id);s.files=Date.now();const snap=savedAudits.find(x=>x.id===a.id)||buildCompactSnapshot(a);try{await put(a.id,'scan',await gz(JSON.stringify(snap)));if(a._reelsSaved&&a._reelsSaved!==s.reels){const R=await idbGet('reels',a.id);if(R){await put(a.id,'reels',await gz(JSON.stringify(R)));s.reels=a._reelsSaved}}}catch(e){dirty.add(a.id);throw e}}}
+  catch(e){console.warn('storage',e.message);if(e.status===404)sent.set(a.id,s)}finally{sent.set(a.id,s);busyT=false}};
+ setInterval(beat,5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)beat()});
+ // videos
+ {const q=saveVideoForAudit;window.saveVideoForAudit=(id,b)=>{q(id,b);const a=currentAudit;if(live&&vaultMe.videos&&a&&!a.isSample&&b&&b.size<6e7)line(async()=>{if(!rows.has(a.id))await post(a,{state:stateOf(a)});await put(a.id,vn(id),b)})}}
+ // PDFs: one file with all its pages
+ const packPdf=r=>{const{pages,kept,...m}=r;return new Blob([new Uint32Array([0]),JSON.stringify({...m,pages:pages.map(({b,...p})=>({...p,size:b.size,type:b.type}))}),'\n',...pages.map(p=>p.b)])};
+ const openPdf=async b=>{const u=new Uint8Array(b),n=u.indexOf(10,4),m=JSON.parse(new TextDecoder().decode(u.subarray(4,n)));let o=n+1;m.pages=m.pages.map(({size,type,...p})=>{const q={...p,b:new Blob([u.slice(o,o+size)],{type})};o+=size;return q});return m};
+ const pdf=r=>{if(!live||!r.pages)return;line(async()=>{const a=currentAudit?.id===r.id?currentAudit:savedAudits.find(x=>x.id===r.id);if(!rows.has(r.id)){if(!a)return;await post(a,{state:stateOf(a),quiet:true})}await put(r.id,'pdf~'+r.kind,packPdf(r),{n:r.n,at:r.at,who:r.who,name:r.name});pdfs.set(r.key,{key:r.key,kind:r.kind,id:r.id,who:r.who,name:r.name,at:r.at,n:r.n,own:1});beat()})};
+ const getPdf=async key=>{const[id,k]=key.split('|');try{return await openPdf(await(await vaultFetch(`/files/${id}/pdf~${k}`,{raw:1})).arrayBuffer())}catch(e){if(e.status===404)pdfs.delete(key);console.warn('PDF',e.message);return null}};
+ const dropPdf=key=>{const[id,k]=key.split('|');if(!pdfs.delete(key)||!live)return;line(()=>vaultFetch(`/files/${id}/pdf~${k}`,{method:'DELETE'}))};
+ const addPdf=(id,f,own)=>{const k=f.name.slice(4),i=f.info||{};pdfs.set(id+'|'+k,{key:id+'|'+k,kind:k,id,who:i.who||f.handle||'',name:i.name||KINDN[k],at:i.at||f.at,n:i.n||0,own})},KINDN={best:'Best practices',mist:'Mistakes and fixes',plan:'Content plan'};
+ // a scan from the storage: rows on the Saved page, the full scan when it is opened
+ const load1=async id=>{const get=async n=>ungz(await vaultFetch(`/files/${id}/${n}`,{raw:1}));const s=await get('scan');if(!s||s.id!==id)throw new Error('This scan could not be read.');const R=await get('reels').catch(e=>{if(e.status===404)return null;throw e});if(R)await idbPut('reels',id,R).catch(()=>{});const i=savedAudits.findIndex(a=>a.id===id);if(i<0)savedAudits.unshift(s);else savedAudits[i]=s;saveAuditsSafely();if(!savedAudits.some(a=>a.id===id))savedAudits.unshift(s);synced(id,rows.get(id).updated)};
+ const need=id=>{const r=rows.get(id);return live&&r&&!(currentAudit?.id===id&&job)&&!dirty.has(id)&&(!savedAudits.some(a=>a.id===id)||r.updated>(sync[id]||0))};
+ const openVideos=async id=>{if(!live||!rows.has(id))return;try{const F=(await vaultFetch('/scans/'+id)).files;F.filter(f=>f.name.startsWith('pdf~')).forEach(f=>addPdf(id,f,pdfs.get(id+'|'+f.name.slice(4))?.own));if(currentAudit?.id!==id)return;const V=new Map(F.filter(f=>f.url).map(f=>[f.name,f.url]));let n=0;for(const k of Object.keys(currentAudit.xrays||{})){const u=V.get(vn(k));if(!u||videoBlobUrls[k])continue;if(await idbGet('videos',`${id}|${k}`).catch(()=>null))continue;if(currentAudit?.id!==id)return;videoBlobUrls[k]=u;n++}if(n)refreshStep3UI()}catch(e){console.warn('videos',e.message)}};
+ {const q=openRec;openRec=async function(id){if(need(id)&&!blockNew()){const t=$('total'),w=t.textContent;t.textContent='Opening the scan...';try{await load1(id)}catch(e){t.textContent=w;if(!savedAudits.some(a=>a.id===id)){showToast(e.status===404?'This scan stopped before anything was saved.':'The scan could not be opened. Check your internet.','error');return}}t.textContent=w}await q(id);openVideos(id)};window.openSavedAudit=openRec}
+ {const q=deleteSavedAudit;window.deleteSavedAudit=id=>{q(id);dirty.delete(id);for(const k of[...pdfs.keys()])if(k.startsWith(id+'|'))pdfs.delete(k);if(!live||!rows.delete(id))return;synced(id);line(()=>vaultFetch('/scans/'+id,{method:'DELETE'}))}}
+ const stub=r=>({id:r.id,by:r.who,createdAt:new Date(r.created).toISOString(),targetProfile:{username:r.handle},scanSummary:{outliers:r.hits},outliers:Array(r.stage===1?0:Math.max(1,r.hits)).fill({}),xrays:Object.fromEntries(Array.from({length:r.seen},(_,i)=>[i,{status:'ready'}])),ideas:Array(r.ideas).fill({}),costLog:[{usd:r.usd}],_row:r});
+ {const q=team;team=function(){const own=savedAudits;if(live){const h=new Set(own.map(a=>a.id));savedAudits=[...own,...[...rows.values()].filter(r=>!h.has(r.id)).map(stub)].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))}const S=savedAudits.filter(s=>!filter||(s.by||'Team')===filter);try{q()}finally{savedAudits=own}
+   [...$('cards').children].forEach((li,i)=>{const r=S[i]&&rows.get(S[i].id);if(r&&!r.mine&&(r.state==='working'||r.state==='stopped'))li.querySelector('.hits')?.append(el('span','cwork',r.state==='working'?'Working now in another browser':'Stopped. Open it to continue'))});
+   if(live&&!isAdmin()&&S.length)$('total').textContent=$('total').textContent.replace(' by your team','');
+  // who scanned it, on which day, and when its videos leave
+   if(live)[...$('cards').children].forEach((li,i)=>{const s=S[i],r=s&&rows.get(s.id);if(!r)return;const d=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),B=el('div','cdate'),nm=li.querySelector('.by>span:not(.face)');if(nm)nm.firstChild.textContent=`Scanned by ${s.by||r.who||'Team'}`;const sm=nm?.querySelector('small');if(sm)sm.textContent=new Date(s.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});if(r.end){const n=Math.max(0,Math.ceil((r.end-Date.now())/864e5));B.append(el('span','bye'+(n<=14?' soon':''),`${r.vids===1?'Its video leaves':`Its ${r.vids} videos leave`} on ${d(r.end)}, ${n<1?'today':n===1?'in 1 day':`in ${n} days`}`));if(n<=14){const k=el('button','linkb','Keep 90 more days');k.onclick=async()=>{k.disabled=true;try{r.end=(await vaultFetch(`/scans/${r.id}/keep`,{method:'POST'})).end;showToast('The videos stay 90 more days.');team()}catch(e){showToast(e.message,'error');k.disabled=false}};B.append(k)}li.querySelector('.by')?.after(B)}});
+   const n=$('snote');if(n&&live){n.hidden=!S.length;n.textContent=copy||(isAdmin()?'You are an admin, so you see the scans of everybody.':'Your scans are in your storage. They open in any browser after login.')}}}
+ const list=async()=>{const L=(await vaultFetch('/scans')).scans;rows=new Map(L.map(r=>[r.id,rows.get(r.id)?.mine?{...r,mine:1}:r]))};
+ // scans that were made before the storage existed: copy them once, quietly and without emails
+ const old=async()=>{const L=savedAudits.filter(a=>!a.isSample&&a.targetProfile?.username&&(a.outliers||[]).length&&!rows.has(a.id));let n=0;for(const a of L){if(rows.has(a.id)||currentAudit?.id===a.id&&job)continue;copy=`Copying your older scans to the storage: ${++n} of ${L.length}.`;if(!$('saved').hidden)$('snote').textContent=copy;
+   await line(async()=>{await post(a,{state:sStage(a)?'waiting':'done',quiet:true});await put(a.id,'scan',await gz(JSON.stringify(a)));const R=await idbGet('reels',a.id).catch(()=>null);if(R)await put(a.id,'reels',await gz(JSON.stringify(R)))});
+   if(vaultMe.videos)for(const k of Object.keys(a.xrays||{})){const b=await idbGet('videos',`${a.id}|${k}`).catch(()=>null);if(b&&b.size<6e7)await line(()=>put(a.id,vn(k),b))}
+   for(const r of(await PX.shelf()).filter(r=>r.id===a.id&&r.pages&&!pdfs.has(r.key)))pdf(r);await chain}copy='';if(!$('saved').hidden)team()};
+ const start=async()=>{try{await list();(await vaultFetch('/pdfs')).pdfs.forEach(f=>addPdf(f.scan,f,1))}catch(e){console.warn('storage',e.message);if(vaultToken())setTimeout(start,20000);return}live=true;if(!$('saved').hidden)team();const m=/^#scan=([\w-]+)/.exec(decodeURIComponent(location.hash));if(m){history.replaceState(null,'',location.pathname);if(rows.has(m[1])||savedAudits.some(a=>a.id===m[1]))openRec(m[1]);else showToast('This scan is not in your storage.','error')}if(location.hash==='#saved'){history.replaceState(null,'',location.pathname);$('navs').click()}setTimeout(()=>old().catch(e=>console.warn('copy',e.message)),3000)};
+ const again=async()=>{if(!live)return;try{await list();if(!$('saved').hidden)team()}catch(e){}};
+ return{on,start,again,pdf,getPdf,dropPdf,pdfAt:k=>pdfs.get(k)?.at||0,pdfRows:()=>[...pdfs.values()].filter(r=>r.own),rows:()=>rows,_beat:beat,_dirty:dirty,_wait:()=>chain}
+})();
+$('navs').onclick=()=>{team();view(true);CLOUD.again()};
+
+/* ---- login page: forgot password, and choosing one ---- */
+{const q=dress;dress=function(){const L=$('vault-login'),had=L?.dataset.d;q();if(!L||had)return;const f=document.getElementById('vault-forgot'),say=(t,good)=>{const m=document.getElementById('vault-msg');m.textContent=t;m.classList.toggle('good',!!good);m.classList.toggle('hidden',!t)};
+  f.onclick=async()=>{const e=$('vault-id').value.trim();if(!/@/.test(e)){say('Write your email above first.');$('vault-id').focus();return}f.disabled=true;try{await vaultFetch('/forgot',{method:'POST',body:JSON.stringify({email:e})});say('If this email has a login, a link is on its way. It works for 1 hour.',true)}catch(x){say(x.message)}finally{f.disabled=false}};
+  const t=/^#set=([\w-]+)$/.exec(location.hash)?.[1];if(!t)return;
+  const F=L.querySelector('form'),h=L.querySelectorAll('.vcard h1'),p=L.querySelectorAll('.vcard>p'),i=$('vault-id'),pw=$('vault-pass'),b=$('vault-btn');h[0].textContent='Pick a secret word';h[1].textContent='Choose your password';p[0].textContent=p[1].textContent='At least 8 letters or numbers. Only you will know it.';L.querySelector('label[for=vault-id]').textContent='Your login ID';L.querySelector('label[for=vault-pass]').textContent='New password';pw.autocomplete='new-password';i.readOnly=true;b.textContent='Save and log in';b.disabled=true;f.textContent='Go to the login page';f.onclick=()=>{location.hash='';location.reload()};
+  vaultFetch('/link',{method:'POST',body:JSON.stringify({token:t})}).then(d=>{i.value=d.email;h[0].textContent=`Hi ${d.name}! Pick a secret word`;b.disabled=false;pw.focus()}).catch(e=>say(e.message));
+  F.onsubmit=async e=>{e.preventDefault();if(pw.value.length<8){say('Use at least 8 letters or numbers.');return}b.disabled=true;b.textContent='Saving...';say('');try{const d=await vaultFetch('/password',{method:'POST',body:JSON.stringify({token:t,key:await vaultStretch(pw.value,i.value)})});pw.value='';await vaultEnter(d);location.reload()}catch(x){say(x.message);b.disabled=false;b.textContent='Save and log in'}}}}
+
+/* ---- my account: for everybody, on top of Setup ---- */
+const money=u=>inr(u||0),sw=(on,t,f)=>{const b=el('button','swb'+(on?' on':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.append(el('i'),el('span','',t));b.onclick=async()=>{b.disabled=true;try{await f(!on)}catch(e){showToast(e.message,'error');b.disabled=false}};return b};
+function account(){const A=$('acc'),m=vaultMe;A.hidden=!m;if(!m)return;const h=el('div','ach'),f=el('span','face');f.style.setProperty('--c','#FFD877');f.append(el('span','ini',m.name[0].toUpperCase()));const n=el('div');n.append(el('h2','',m.name),el('p','',`${m.email||'Main login'}${isAdmin()?', admin':''}`));h.append(f,n);
+ const g=el('div','kp3'),k=(b,s)=>{const d=el('div');d.append(el('b','',b),el('span','',s));return d},N=[...CLOUD.rows().values()].filter(r=>isAdmin()?r.uid===m.uid:true).length;
+ g.append(k(m.cap==null?money(m.used):`${money(m.used)} of ${money(m.cap)}`,m.cap==null?'You used this month':'Used this month'),k(String(N),N===1?'Your scan in the storage':'Your scans in the storage'),k(m.videos?`${m.videoDays} days`:'This browser only',m.videos?'Videos stay stored':'Videos stay in'));
+ A.replaceChildren(h,g,sw(m.mail,m.mail?'Email me at every step of a scan':'Emails are off',async on=>{await vaultFetch('/me',{method:'PUT',body:JSON.stringify({mail:on})});m.mail=on;account()}),...(m.email?[]:[el('p','note','This main login has no email address, so it gets no emails.')]),...(m.email&&!m.mailReady?[el('p','note',isAdmin()?'Emails are not set up yet. Do it on the Admin page.':'Emails are not switched on yet.')]:[]))}
+// Keeper: when does something end? Only real dates from the server and from this login
+function keeper(){const K=$('keep'),m=vaultMe;K.hidden=!m;if(!m)return;const D=864e5,day=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),left=t=>Math.max(0,Math.ceil((t-Date.now())/D)),inD=n=>n<1?'today':n===1?'in 1 day':`in ${n} days`,E=(m.ends||[]).slice().sort((a,b)=>a.end-b.end),f=E[0],n=f?left(f.end):0,now=new Date(),reset=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1),out=+String(vaultToken()).split('.')[2]||0;
+ const b=el('div','buddy');b.style.setProperty('--c','#B7DDFF');b.setAttribute('aria-hidden','true');b.innerHTML='<i class="e e1"></i><i class="e e2"></i><i class="mo"></i><i class="hg"><svg viewBox="0 0 40 52"><path d="M6 3h28M6 49h28" stroke="#2E1B52" stroke-width="5" stroke-linecap="round"/><path d="M9 5c0 12 9 14 9 21S9 35 9 47h22c0-12-9-14-9-21s9-9 9-21z" fill="#fff" stroke="#2E1B52" stroke-width="3" stroke-linejoin="round"/><path d="M13 13h14c-1 5-5 7-7 10-2-3-6-5-7-10zM12 45c1-6 5-8 8-9 3 1 7 3 8 9z" fill="#FF7A57"/></svg></i>';
+ const t=el('div','kt');t.append(el('h2','',clean()?'What ends when':'Keeper watches the clock'),el('p','',!m.videos?'Your videos live in the browser that made the scan. No end date.':f?`The ${plural(f.n,'video')} of @${f.handle} ${f.n===1?'says':'say'} bye ${inD(n)}, on ${day(f.end)}.`:`No videos to guard yet. New ones stay for ${m.videoDays} days.`));
+ if(f){const x=el('div','kbar'),i=el('i');i.style.width=Math.min(100,n/m.videoDays*100)+'%';x.append(i);t.append(x)}
+ const L=el('dl','kend'),r=(a,c)=>L.append(el('dt','',a),el('dd','',c));E.slice(1,5).forEach(e=>r(`@${e.handle}, ${plural(e.n,'video')}`,`${day(e.end)}, ${inD(left(e.end))}`));if(E.length>5)r('And more scans',String(E.length-5));if(m.cap!=null)r('Your money limit starts fresh',`${day(reset)}, ${inD(left(reset))}`);if(out)r('You stay logged in until',`${day(out)}, ${inD(left(out))}`);t.append(L);
+ if(m.videos)t.append(el('p','note','Your scans and PDFs have no end date. If the storage gets full, the oldest videos leave sooner.'));K.replaceChildren(t,b)}
+{const q=account;account=function(){q();keeper()}}
+{const q=setupPage;setupPage=function(){q();account();if(vaultMe)vaultFetch('/me').then(m=>{vaultMe=m;if(!$('setup').hidden)account()}).catch(()=>{})}}
+$('navt').onclick=()=>{view('t');setupPage();if(isAdmin())liveNow()};
+
+/* ---- admin page ---- */
+let ADM=null;const api=(p,m='GET',b)=>vaultFetch(p,{method:m,...(b?{body:JSON.stringify(b)}:{})});
+{const q=view;view=s=>{q(s==='d'?'t':s);$('adm').hidden=s!=='d';$('navd').classList.toggle('on',s==='d');if(s==='d'){$('setup').hidden=true;$('navt').classList.remove('on')}}}
+const MK={welcome:'Login link',password:'New password',done:'Scan is ready',waiting:'Needs an answer',failed:'Scan had a problem',stopped:'Scan stopped',bye:'Videos leave soon',login:'Logged in',test:'Test'},mkind=k=>{const c=k.startsWith('copy:'),x=c?k.slice(5):k;return(x.startsWith('pdf')?'PDFs are ready':x.startsWith('wait')?'Needs an answer':x.startsWith('step')?`Step ${x.slice(5)} started`:MK[x]||x)+(c?' (copy for admin)':'')};
+const field=(t,id,v,ph,type)=>{const l=el('label','',t),i=el('input');i.type=type||'text';i.value=v||'';i.placeholder=ph||'';i.id=id;i.autocomplete='off';l.append(i);return l};
+function showLink(P,u,r){const d=el('div','lnk'),c=el('button','solid','Copy the link'),i=el('input');i.readOnly=true;i.value=r.link;i.setAttribute('aria-label','Login link for '+u);c.onclick=async()=>{try{await navigator.clipboard.writeText(r.link);c.textContent='Copied'}catch(e){i.select();c.textContent='Press Ctrl+C'}setTimeout(()=>c.textContent='Copy the link',2200)};d.append(el('p','',r.mailed?`The email went to ${u}. You can also send this link yourself.`:`No email was sent (${r.err}) Send this link to ${u} yourself, for example on WhatsApp.`),i,c,el('p','sm','It works one time, for 7 days. Send it only to this person.'));P.replaceChildren(d)}
+async function adminPage(){const S=$('adm');if(!ADM)S.replaceChildren(el('h1','','Admin'),el('p','sub','Loading...'));try{ADM=await api('/admin')}catch(e){S.replaceChildren(el('h1','','Admin'),el('p','sub',e.message));return}drawAdmin()}
+function drawAdmin(){const S=$('adm'),U=ADM.users.filter(u=>u.id!=='owner'||u.usd||u.scans),tot=ADM.users.reduce((a,u)=>a+u.usd,0),part=k=>ADM.store.parts.find(x=>x.kind===k)||{n:0,size:0},size=ADM.store.parts.reduce((a,x)=>a+(x.size||0),0);
+ const k=(b,s)=>{const d=el('div');d.append(el('b','',b),el('span','',s));return d},top=el('div','kp3 block');top.append(k(money(tot),'Apify cost this month, everybody'),k(String(CLOUD.rows().size),'Scans in the storage'),k(`${mb(size)} of ${mb(ADM.store.max)}`,'Storage used'));
+ // people
+ const P=el('div','block'),L=el('ul','ppl'),out=el('div');P.append(el('h2','','People'),el('p','',"Everyone gets an own login. A user sees only their own scans. An admin sees everything."));
+ U.forEach(u=>{const li=el('li',u.blocked?'off':''),f=el('span','face'),n=el('div','pn'),w=el('div','pw'),A=el('div','pa');f.style.setProperty('--c',u.role==='admin'?'#FFD877':'#A9EBCF');f.append(el('span','ini',(u.name||'?')[0].toUpperCase()));n.append(el('b','',u.name),el('span','',u.email||'Main login'),el('em','',u.blocked?'Blocked':!u.ready?'Has not chosen a password yet':(u.role==='admin'?'Admin':'User')+(u.seen?', last login '+when(u.seen):'')));
+  w.append(el('b','',u.role==='admin'?money(u.usd):`${money(u.usd)} of ${money(u.cap)}`),el('span','',`${plural(u.scans,'scan')}, ${plural(u.ai,'AI call')} this month`));
+  const me1=u.id===vaultMe.uid,B=(t,fn)=>{const b=el('button','linkb',t);b.onclick=async()=>{b.disabled=true;try{await fn(b)}catch(e){showToast(e.message,'error')}finally{b.disabled=false}};A.append(b);return b};
+  if(u.id!=='owner'){if(u.role!=='admin')B('Change limit',async()=>{const l=el('form','lim'),i=el('input'),s=el('button','solid','Save');i.type='number';i.min=0;i.step=50;i.value=Math.round((u.cap??5)*INR_RATE);i.setAttribute('aria-label','Limit for one month in rupees');l.append(el('span','','₹'),i,el('span','','a month'),s);l.onsubmit=async e=>{e.preventDefault();s.disabled=true;try{await api('/admin/users/'+u.id,'PUT',{cap:i.value/INR_RATE});await adminPage()}catch(x){showToast(x.message,'error');s.disabled=false}};A.replaceChildren(l);i.focus()});
+   if(!u.blocked)B(u.ready?'New password link':'Send the link again',async()=>{showLink(out,u.email,await api(`/admin/users/${u.id}/link`,'POST'));out.scrollIntoView({block:'nearest',behavior:'smooth'})});
+   if(!me1){const sure=(t,t2,f)=>B(t,async b=>{if(!b.dataset.s){b.dataset.s=1;b.textContent=t2;setTimeout(()=>{delete b.dataset.s;b.textContent=t},4000);return}await f();await adminPage()});if(!u.scans)sure('Remove','Tap again to remove',()=>api('/admin/users/'+u.id,'DELETE'));if(u.blocked)B('Let in again',async()=>{await api('/admin/users/'+u.id,'PUT',{blocked:false});await adminPage()});else if(u.scans)sure('Block','Tap again to block',()=>api('/admin/users/'+u.id,'PUT',{blocked:true}))}}
+  li.append(f,n,w,A);L.append(li)});
+ const F=el('form','fields addu'),r=el('label','','What they can do'),sel=el('select'),go=el('button','go','Add and send the link'),lim=field('Limit for one month (₹)','au-c',Math.round(5*INR_RATE),'','number');sel.append(new Option('User: only own scans','user'),new Option('Admin: sees and changes everything','admin'));sel.onchange=()=>lim.hidden=sel.value==='admin';r.append(sel);lim.querySelector('input').min=0;
+ F.append(field('Name','au-n','','Asha'),field('Email','au-e','','asha@example.com','email'),r,lim,go);F.noValidate=true;F.onsubmit=async e=>{e.preventDefault();go.disabled=true;try{const em=F.querySelector('#au-e').value.trim(),x=await api('/admin/users','POST',{name:F.querySelector('#au-n').value,email:em,role:sel.value,cap:F.querySelector('#au-c').value/INR_RATE});await adminPage();const o=$('adm').querySelector('.lout');showLink(o,em,x);o.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){showToast(x.message,'error')}finally{go.disabled=false}};out.className='lout';P.append(L,out,el('h3','','Add a person'),F);
+ // email
+ const M=el('div','block'),K=ADM.keys,ok=K.resend&&K.mailFrom,G=el('form','fields'),s1=el('button','solid','Save'),t1=el('button','done','Send me a test email');t1.type='button';M.append(el('h2','','Emails'),el('p','',ok?`On. Emails come from ${K.mailFrom}.`:'Off. Two things are missing: the key of the email service (Resend) and the sender address.'));
+ G.append(field(K.resend?'Change the Resend key':'Resend key','am-k','',K.resend?'A key is saved':'re_...','password'),field('Emails come from','am-f',K.mailFrom,'studio@yourdomain.com','email'));const row=el('div','mbtn');row.append(s1,...(ok?[t1]:[]));G.append(row);G.noValidate=true;
+ G.onsubmit=async e=>{e.preventDefault();s1.disabled=true;try{const k=G.querySelector('#am-k').value.trim();await api('/settings','PUT',{mailFrom:G.querySelector('#am-f').value.trim(),...(k?{resendKey:k}:{})});showToast('Saved.');await adminPage()}catch(x){showToast(x.message,'error')}finally{s1.disabled=false}};
+ t1.onclick=async()=>{t1.disabled=true;try{await api('/admin/testmail','POST');showToast('Sent. Look in your inbox, and in spam.');await adminPage()}catch(x){showToast(x.message,'error');t1.disabled=false}};M.append(G);
+ if(ADM.mails.length){const d=el('details','more'),T=el('ul','mls');d.append(el('summary','','Last emails'));ADM.mails.forEach(m=>{const li=el('li',m.ok?'':'bad');li.append(el('b','',mkind(m.kind)+(m.handle?`, @${m.handle}`:'')),el('span','',`${m.name||'Removed user'}, ${when(m.at)}${m.ok?'':'. Not sent: '+m.err}`));T.append(li)});d.append(T);M.append(d)}
+ // storage
+ const V=el('div','block'),bar=el('div','stb'),row2=el('ul','stl');V.append(el('h2','','Storage'),el('p','',ADM.store.r2?`Videos are deleted after ${ADM.store.days} days. When the free space is nearly full, the oldest videos go first. Scans and PDFs stay until somebody deletes them.`:'Video storage is not switched on yet. Scans and PDFs are stored. Videos stay in the browser that made the scan.'));[['video','Videos','#5B3CC4'],['pdf','PDFs','#E2603E'],['scan','Scans','#1C7A55']].forEach(([k,n,c])=>{const x=part(k),i=el('i');i.style.cssText=`width:${Math.max(x.size?.6:0,x.size/ADM.store.max*100)}%;background:${c}`;bar.append(i);const li=el('li'),d=el('i');d.style.background=c;li.append(d,el('b','',n),el('span','',x.n?`${plural(x.n,'file')}, ${mb(x.size)}`:'None yet'));row2.append(li)});V.append(bar,row2);
+ const all=el('button','linkb','See the scans of everybody');all.onclick=()=>{filter='';team();view(true);CLOUD.again()};
+ S.replaceChildren(el('h1','','Admin'),el('p','sub','People, emails and storage.'),top,all,P,M,V)}
+$('navd').onclick=()=>{view('d');adminPage()};
+
+/* ---- on a phone the screen goes dark and the scan stops with it: keep the screen on while a scan works ---- */
+{let lock=null,busy=false;const want=()=>running()||isDeepVisionRunning||peerSearchBusy,tick=async()=>{if(busy||document.hidden||!navigator.wakeLock)return;busy=true;try{if(want()&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!want()&&lock){await lock.release();lock=null}}catch(e){}finally{busy=false}};setInterval(tick,3000);document.addEventListener('visibilitychange',tick)}
+
+/* ---- after login ---- */
+{const s='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/></svg><span>Admin</span>';$('navd').innerHTML=s}
+const role=()=>{const m=vaultMe;root.dataset.role=m?m.role:vaultSession.role||'';$('navd').hidden=!isAdmin();const t=$('navt').querySelector('span:last-child');if(t)t.textContent=root.dataset.role==='user'?'Account':'Setup'};
+addEventListener('vault-ready',()=>{const m=vaultMe;role();if(m.uid!=='owner'){me=m.name;store('outlier_studio_me',me);showMe();$('me').hidden=true}if(!$('setup').hidden)setupPage();CLOUD.start()});
+addEventListener('DOMContentLoaded',role);
+})();
 
 })();
 </script>
