@@ -517,7 +517,7 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
 
     const googleRun = async (words) => {
       if (!words.length) return 0;
-      onStage(`Searching Google in ${words.length} ways (fallback)`);
+      onStage(`Searching Google in ${words.length} ways`);
       const names = new Set();
       const input = (list, n) => ({ queries: list.map((w) => `site:instagram.com ${w}`).join('\n'), maxPagesPerQuery: n, ...(wantIndia ? { countryCode: 'in' } : {}), languageCode: 'en' });
       const read = (rows) => (rows || []).filter((x) => x && Array.isArray(x.organicResults) && x.organicResults.length);
@@ -691,7 +691,7 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
         // Tier 4: Google Search fallback (ONLY if Tiers 1-3 still didn't reach target)
         if (on() && good() < Math.min(5, enough) && !r.googleSearched) {
           const words = await googleWords(a, dna, r.googleWords || []);
-          if (words.length && await askSpend('google', `Only ${good()} peers found so far. Run fallback Google Search in ${words.length} ways?`, words.length * GOOGLE_PAGES * GOOGLE_RATE)) {
+          if (words.length && await askSpend('google', `Only ${good()} good creators so far. Shall we also search Google in ${words.length} ways?`, words.length * GOOGLE_PAGES * GOOGLE_RATE)) {
             await googleRun(words);
             await round();
           }
@@ -707,7 +707,7 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
         await round();
         if (on() && good() < 3 && !r.googleSearched) {
           const words = await googleWords(a, dna, r.googleWords || []);
-          if (words.length && await askSpend('google', `Still short on matches. Search Google in ${words.length} ways?`, words.length * GOOGLE_PAGES * GOOGLE_RATE)) {
+          if (words.length && await askSpend('google', `Still few good creators. Shall we also search Google in ${words.length} ways?`, words.length * GOOGLE_PAGES * GOOGLE_RATE)) {
             await googleRun(words);
             await round();
           }

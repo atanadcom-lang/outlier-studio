@@ -709,7 +709,7 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
 <div class="right"><button class="ctlbtn" id="open" aria-expanded="false" aria-controls="panel">Controls</button><div class="look" role="group" aria-label="Look"><button id="lookfun">Fun</button><button id="lookclean">Clean</button></div></div>
 </header>
 <main>
-<div class="hero"><h1 data-fun="Find the Reels that blew up" data-clean="Find the Reels that outperform"></h1>
+<div class="hero"><h1 data-fun="Find the Reels that became hits" data-clean="Find the Reels that outperform"></h1>
 <p class="sub">Drop a handle. We spot the hits from creators like them and help you make your own.</p>
 <form id="f" novalidate>
 <div class="search"><input type="text" id="h" aria-label="Instagram handle or link" placeholder="@handle or profile link" autocomplete="off"><button class="go">Start scan</button></div>
@@ -3674,14 +3674,14 @@ Return ONLY valid JSON with these exact keys:
 
         // Client Read: understand the client first (own Reels + bio), or reuse the saved brief
         const savedBrief = settings.clientBriefs?.[currentAudit.targetProfile.username];
-        if (savedBrief?.text && savedBrief.source !== 'bio' && savedBrief.postLines?.length && ((savedBrief.core?.line && !savedBrief.core.failed) || !settings.geminiKey)) {
+        if (savedBrief?.text && savedBrief.reelsPage && savedBrief.source !== 'bio' && savedBrief.postLines?.length && ((savedBrief.core?.line && !savedBrief.core.failed) || !settings.geminiKey)) {
           // Read before: nothing is paid again, but the one line box still comes first in every search
           currentAudit.core = savedBrief.core ? { ...savedBrief.core, again: Boolean(savedBrief.core.ok), ok: false } : null;
           currentAudit.clientPostLines = savedBrief.postLines;
           currentAudit.clientBrief = { ...savedBrief, reused: true };
           if (savedBrief.niche) currentAudit.nicheSummary = savedBrief.niche;
         } else {
-          await runClientRead(savedBrief?.text && savedBrief.source !== 'bio' ? savedBrief : savedBrief?.story ? { story: savedBrief.story } : null);
+          await runClientRead(savedBrief?.text && savedBrief.source !== 'bio' && (savedBrief.reelsPage || savedBrief.source === 'manual') ? savedBrief : savedBrief?.story ? { story: savedBrief.story } : null);
         }
 
         // Not enough peers: read Instagram's similar accounts of your picks (and the client), then simple rules
@@ -3720,8 +3720,37 @@ Return ONLY valid JSON with these exact keys:
         const k = /sidecar|carousel/i.test(p.type || '') ? 'slides' : /video/i.test(p.type || '') || p.productType === 'clips' || v ? 'reel' : 'photo';
         const n = (x) => { const y = Number(x); return x == null || x === '' || y < 0 || !Number.isFinite(y) ? null : y; };
         const mi = p.musicInfo || p.music_info || {};
-        return { c, k, v, l: n(p.likesCount ?? p.likeCount), n: n(p.commentsCount ?? p.commentCount), t: String(p.caption || '').slice(0, 320), at: p.timestamp || p.takenAt || p.createdAt || '', s: Math.round(Number(p.videoDuration || 0)) || 0, pin: Boolean(p.isPinned ?? p.pinned), oa: Boolean(mi.uses_original_audio ?? mi.usesOriginalAudio ?? false), vu: typeof p.videoUrl === 'string' ? p.videoUrl : '' };
+        return { c, k, v, l: n(p.likesCount ?? p.likeCount), n: n(p.commentsCount ?? p.commentCount), t: String(p.caption || '').slice(0, 320), at: p.timestamp || p.takenAt || p.createdAt || '', s: Math.round(Number(p.videoDuration || 0)) || 0, pin: Boolean(p.isPinned ?? p.pinned), oa: Boolean(mi.uses_original_audio ?? mi.usesOriginalAudio ?? false), vu: typeof p.videoUrl === 'string' ? p.videoUrl : '', ...(p.older ? { xr: 1 } : {}) };
       }).filter((p) => p.c && !seen.has(p.c) && seen.add(p.c)).sort((a, b) => +new Date(b.at || 0) - +new Date(a.at || 0));
+    }
+
+    const isReelRow = (p) => /video/i.test(p?.type || '') || p?.productType === 'clips' || Number(p?.videoPlayCount ?? p?.playCount ?? p?.videoViewCount ?? 0) > 0;
+    // The posts page often hides the Reels of a creator, so the Reels page is read too. Both lists become one, no post twice.
+    async function readOwnPosts(username, n, onProgress = null) {
+      const [P, R] = await Promise.allSettled([readLowCost('posts', [username], n, onProgress, 180000, 1), readLowCost('reels', [username], n, null, 180000, 0)]);
+      const stop = [P, R].find((x) => x.status === 'rejected' && x.reason?.message === 'CANCELLED');
+      if (stop) throw stop.reason;
+      const list = (x) => (x.status === 'fulfilled' ? x.value.rows || [] : []).filter((p) => p && !p.error);
+      const grid = list(P), reels = list(R);
+      if (!grid.length && !reels.length) { if (P.status === 'rejected') throw P.reason; if (R.status === 'rejected') throw R.reason; }
+      const code = (p) => p.shortCode || p.code || String(p.url || '').match(/\/(?:p|reel|reels|tv)\/([\w-]+)/)?.[1] || '';
+      const by = new Map();
+      grid.forEach((p) => { const c = code(p); if (c) by.set(c, { ...p }); });
+      reels.forEach((p) => {
+        const c = code(p);
+        if (!c) return;
+        const given = Object.fromEntries(Object.entries(p).filter(([, v]) => v != null && v !== ''));
+        by.set(c, { ...(by.get(c) || {}), ...given, type: 'Video' });
+      });
+      const rows = [...by.values()];
+      // How many posts are Reels can only be counted for the days that both lists cover. Older ones get a mark.
+      const at = (p) => +new Date(p.timestamp || p.takenAt || p.createdAt || 0) || 0;
+      const first = (l) => Math.min(...l.filter((p) => !(p.isPinned ?? p.is_pinned ?? p.pinned) && at(p)).map(at));
+      if (reels.length) {
+        const from = grid.length ? Math.max(first(grid), reels.length >= n ? first(reels) : 0) : Infinity;
+        rows.forEach((p) => { if (at(p) < from) p.older = 1; });
+      }
+      return { rows, reelsRead: R.status === 'fulfilled' };
     }
 
     async function runClientRead(keep = null) {
@@ -3735,8 +3764,10 @@ Return ONLY valid JSON with these exact keys:
       openScanConsole('Reading their own Reels', `Client Read: last ${n} posts`, 30 + n * 0.5);
       updateStepperUI({ 1: 'Reading client content' });
       try {
-        // Photos, carousels and Reels, newest first (Apify's own scraper)
-        const items = ((await readLowCost('posts', [t.username], n, updateScanConsoleMetrics, 180000, 1)).rows || []).filter((x) => x && !x.error);
+        // Photos, carousels and Reels, and the Reels page itself
+        const read = await readOwnPosts(t.username, n, updateScanConsoleMetrics);
+        const items = read.rows;
+        currentAudit.ownReels = read.reelsRead ? 1 : 0;
         posts = items;
         currentAudit.clientOwn = ownPostsFrom(items);
         currentAudit.targetCollabs = [...new Set([...(currentAudit.targetCollabs || []), ...collabHandlesFromPosts(items, t.username)])].slice(0, 10);
@@ -3765,7 +3796,10 @@ Return ONLY valid JSON with these exact keys:
       // One short line per post, so the AI sees all of them and not only the best few
       const when = (p) => +new Date(p.timestamp || p.takenAt || 0) || 0;
       const src = posts.length ? [...posts].sort((x, y) => when(y) - when(x)) : (currentAudit.targetLatestPosts || []);
-      currentAudit.clientPostLines = src.slice(0, n).map((p) => {
+      // Reels first: they show what the account is known for
+      const srcReels = src.filter(isReelRow).slice(0, n);
+      const srcRest = src.filter((p) => !isReelRow(p)).slice(0, srcReels.length >= 9 ? 15 : n);
+      currentAudit.clientPostLines = [...srcReels, ...srcRest].map((p) => {
         const v = Number(p.videoPlayCount ?? p.videoViewCount ?? 0);
         const kind = p.type === 'Sidecar' ? 'carousel' : p.type === 'Image' ? 'photo' : p.type === 'Video' || v ? 'reel' : 'post';
         return `[${kind}${v ? `, ${formatNumber(v)} views` : p.likesCount > 0 ? `, ${formatNumber(p.likesCount)} likes` : ''}] ${String(p.caption || '(no caption)').replace(/\s+/g, ' ').slice(0, 170)}`;
@@ -3787,7 +3821,7 @@ Return ONLY valid JSON with these exact keys:
       currentAudit.core = null;
       currentAudit.coreError = '';
       for (let i = 0; i < 2 && !currentAudit.core; i++) { // a busy AI gets a second try
-        try { currentAudit.core = await readClientCore(posts, own); if (!currentAudit.core) break; } catch (e) {
+        try { const reelRows = posts.filter(isReelRow); currentAudit.core = await readClientCore(reelRows.length >= 9 ? reelRows : posts, own); if (!currentAudit.core) break; if (reelRows.length >= 9) currentAudit.core.of = 'Reels'; } catch (e) {
           currentAudit.coreError = e.message;
           if (e.message === 'CANCELLED') break;
           if (!i) { document.getElementById('scan-console-sub').textContent = 'The AI is busy, trying again in a moment'; await aiWait(8000); }
@@ -3820,7 +3854,7 @@ Return ONLY valid JSON with these exact keys:
 
 PROFILE: @${t.username}, name "${t.fullName || ''}", ${t.followersCount} followers, category "${t.businessCategoryName || 'unknown'}"
 BIO: ${t.biography || 'n/a'}
-LAST ${lines.length} POSTS, newest first (read every one before you answer):
+THEIR LAST POSTS (${lines.length}). Reels come first, then carousels and photos, each newest first. Read every one before you answer:
 ${lines.map((c, i) => `${i + 1}. ${c}`).join('\n') || 'none'}
 REELS AMONG THEM: ${cr.count}${cr.count ? `, median ${cr.median} views` : ''}
 BEST OWN REELS (views, times their median, caption):
@@ -3828,7 +3862,7 @@ ${cr.top.map((r) => `- ${r.plays} views, ${r.x}x: ${r.caption}`).join('\n') || '
 WEAKEST OWN REELS:
 ${cr.flops.map((r) => `- ${r.plays} views, ${r.x}x: ${r.caption}`).join('\n') || 'none'}
 
-RULES: Use only facts found in the data above. Never invent achievements, numbers, cities or credentials. If something is unknown, leave it out.
+RULES: When there are Reels, they show what this account is known for: name the niche from the Reels, not from the photos. Use only facts found in the data above. Never invent achievements, numbers, cities or credentials. If something is unknown, leave it out.
 Return JSON:
 {
   "account_type": "2 to 4 words, e.g. doctor influencer, fitness coach, coaching institute, student creator, skincare brand, cafe, clinic",
@@ -3885,7 +3919,7 @@ Return JSON:
       settings.clientBriefs = settings.clientBriefs || {};
       settings.clientBriefs[currentAudit.targetProfile.username] = {
         text: b.text, story: b.story || '', type: b.type || '', niche: b.niche || '',
-        source: b.source, reelsRead: b.reelsRead || 0, at: b.at || Date.now(), reelStats: b.reelStats || null,
+        source: b.source, reelsPage: currentAudit.ownReels || b.reelsPage || 0, reelsRead: b.reelsRead || 0, at: b.at || Date.now(), reelStats: b.reelStats || null,
         postsRead: b.postsRead || 0, postLines: b.postLines || [], core: currentAudit.core || null,
         hashtags: Array.isArray(currentAudit.nicheTags) ? currentAudit.nicheTags : (b.hashtags || []),
       };
@@ -4732,7 +4766,11 @@ Return JSON: {"line": "one simple sentence, under 18 words, starts with a verb",
     }
 
     function setCoreLine(a, line) {
-      if (line !== a.core.line) Object.assign(a.core, { line, what: line, manual: true });
+      if (line !== a.core.line) {
+        const old = new Set(subjectWords(a.core.line)), same = subjectWords(line).filter((x) => old.has(x)).length;
+        const changed = !old.size || same / old.size < 0.4;
+        Object.assign(a.core, { line, what: line, manual: true }, changed ? { made: '', why: '', audience: '', side: [], hit: 0, n: 0, other: true } : {});
+      }
       a.core.ok = true;
       a.seedDna = { ...(a.seedDna || {}), manualNiche: line, sub_niche: line };
       a.seedDnaStale = true;
@@ -4814,6 +4852,12 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
       return Object.keys(out).length ? out : null;
     }
 
+    const SUBJECT_STOP = new Set('a an the to be of in on at by my me i we you he she they his her their our your is are was it its this that and or for with from about as part ready first ever last little new old day days today daily time life love video videos reel reels post posts content india indian hindi hinglish english make makes making made does doing do who what how when young funny relatable fun best viral ke ki ka ko se ho hai hain aur mera meri mere kya jab tab bhi wala wali'.split(' '));
+    // The words that carry the subject, cut to a short stem: draws and drawing count as the same word
+    function subjectWords(x) {
+      return [...new Set(String(x || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ').split(/\s+/).filter((w) => w.length > 1 && !SUBJECT_STOP.has(w)).map((w) => (w.length >= 4 ? w.slice(0, 4) : w)))];
+    }
+
     async function buildSeedDna(a, force = false) {
       if (a.seedDna?.source === 'ai' && a.seedDna.phrases?.length && !force) return a.seedDna;
       const t = a.targetProfile;
@@ -4837,8 +4881,8 @@ WORDING THE CLIENT REPEATS: ${repeatedWording(lines).join(', ') || 'none'}
 LAST ${captions.length} POSTS:
 ${captions.map((c, i) => `${i + 1}. ${c}`).join('\n') || 'none'}
 ${briefForPrompt(1200)}
-${base.manualNiche ? `THE TEAM SAYS THE EXACT SUB-NICHE IS: ${base.manualNiche}` : ''}
-${a.core ? `SEEN IN THEIR VIDEOS (${a.core.hit} of ${a.core.n} posts): ${a.core.what}. Made: ${a.core.made}. Ignore festival posts, ads and one-off posts.` : ''}
+${base.manualNiche ? `THE TEAM APPROVED THIS LINE. IT IS THE MASTER: ${base.manualNiche}\nEvery search word below must be about this line. When captions, bio or brief talk about something else, ignore them.` : ''}
+${a.core && !a.core.other ? `SEEN IN THEIR VIDEOS (${a.core.hit} of ${a.core.n} posts): ${a.core.what}. Made: ${a.core.made}. Ignore festival posts, ads and one-off posts.` : ''}
 
 Rules: use only facts in the data. What they POST matters more than the bio. Be specific, never generic ("preventive cardiology educator", not "doctor").
 Return JSON:
@@ -4850,7 +4894,8 @@ Return JSON:
   "audience": "who watches, in under 12 words",
   "client_kind": "creator (a person, even if they also sell courses, services or their own work) or brand (a company, shop, clinic or product page)",
   "topics": ["3 to 6 topics their posts are really about, most common first"],
-  "search_phrases": ["10 phrases of 2 to 4 words. Each must be wording that creators like this one write in their own captions, because the search matches caption words. Name the exact thing that happens in the Reel (for example live sketch, reaction to my sketch), never the broad subject (portrait drawing, fitness, food). Lower case, no hashtags, no names. The first 5 must be the most exact ones for their main topic, worded differently. If the client's repeated wording names what happens in the Reel, the first 2 phrases must be that wording, shortened. No job titles and no services for sale. For an Indian client write 3 of the 10 in Hinglish and 1 with an Indian city or state added. Never just add the word india or hindi"],
+  "subject_words": ["12 to 15 single words, English and the client's language, that show a post is about the ${base.manualNiche ? 'approved line' : 'exact sub-niche'}: the job, the place, the people, the thing they do. For a home baker: baker, baking, cake, oven, frosting, bakery"],
+  "search_phrases": ["10 searches of 2 to 4 words that find other people who make exactly this. Every phrase must name the subject, so that a stranger who reads only the phrase knows what the Reel is about (for a home baker: home baker, cake order packing, baking fails). A loose piece of a client caption that does not name the subject (my first ever, ready to go) is forbidden. Use wording that such creators write in their own captions, because the search matches caption words. Lower case, no hashtags, no names. When the line has several topics, cover each of them. The first 5 must be the most exact ones, worded differently. If the client's repeated wording names the subject, 1 or 2 phrases may be that wording, shortened. No job titles and no services for sale. For an Indian client write 3 of the 10 in Hinglish and 1 with an Indian city or state added. Never just add the word india or hindi"],
   "line_words": ["4 search terms of 1 to 3 plain words, best first. They come from the exact sub-niche above and name the activity itself, as creators write it in captions, e.g. live sketch, resin art tutorial, stranger portrait. Every word of a term must appear in the caption, so keep them short. Never one broad word such as art, fitness or food. One of the 4 in Hinglish when the client is Indian"],
   "profile_search_terms": ["3 terms of 1 to 3 words that find similar accounts by name or bio, e.g. role plus city or country"]
 }`;
@@ -4858,6 +4903,9 @@ Return JSON:
         const d = await callGeminiAPI([{ text: prompt }]);
         const s = (x, n) => String(x || '').slice(0, n);
         const words = (l, n, m) => [...new Set((Array.isArray(l) ? l : []).map((x) => s(x, m).replace(/#/g, '').trim()).filter(Boolean))].slice(0, n);
+        // Checked here, not only asked for: a phrase without a word of the subject is thrown away
+        const subject = new Set([...words(d.subject_words, 20, 30), base.manualNiche || d.sub_niche].flatMap(subjectWords));
+        const onSubject = (l) => l.map((x) => x.toLowerCase()).filter((x) => subjectWords(x).some((w) => subject.has(w)));
         a.seedDna = {
           ...base,
           sub_niche: base.manualNiche || s(d.sub_niche, 80) || base.sub_niche,
@@ -4865,9 +4913,9 @@ Return JSON:
           format: s(d.content_format, 100), audience: s(d.audience, 100),
           kind: /^\s*brand/i.test(String(d.client_kind || '')) ? 'brand' : 'creator',
           topics: words(d.topics, 6, 50),
-          phrases: words(d.search_phrases, 10, 50).map((x) => x.toLowerCase()),
-          terms: words(d.profile_search_terms, 3, 40),
-          lineWords: words(d.line_words, 4, 40).map((x) => x.toLowerCase()),
+          phrases: [...new Set([...onSubject(words(d.search_phrases, 10, 50)), ...onSubject(words(d.line_words, 4, 40))])].slice(0, 10),
+          terms: onSubject(words(d.profile_search_terms, 3, 40)),
+          lineWords: onSubject(words(d.line_words, 4, 40)),
           source: 'ai',
         };
       } catch (e) {
@@ -9432,7 +9480,7 @@ async function openRec(id){if(job&&job.a.id===id){bk=0;sig='';view('r');draw();r
 window.openSavedAudit=openRec;
 async function scan(){if(blockNew())return;up();const h=extractHandle($('h').value);if(!h||h==='__SINGLE_POST__'){$('m').textContent='Paste a profile link or an @handle first.';$('h').focus();return}
  if(!settings.apifyToken){$('m').textContent='';view('t');showToast('Wake Scout first: add the Apify key.','error');return}
- {const X=nextCost((+$('p').value||0)*(+$('r').value||36));estApifyUsd=X.usd}if(estApifyUsd>capNow()&&!await askCap(`Reading the posts and watching the videos costs up to ₹${Math.ceil(estApifyUsd*INR_RATE)}. Finding the creators is extra, that price is not known yet. Your Money guard is set to ₹${Math.round(capNow()*INR_RATE)}.`,estApifyUsd,'Go back, I will change Controls')){$('m').textContent='Not started. Choose fewer creators or videos in Controls, or raise the Money guard in Setup.';return}
+ {const X=nextCost((+$('p').value||0)*(+$('r').value||36));estApifyUsd=X.usd}if(estApifyUsd>capNow()&&!await askCap(`Reading the posts and watching the videos costs up to ₹${Math.ceil(estApifyUsd*INR_RATE)}. Finding the creators is extra: ${findTxt()}. Your Money guard is set to ₹${Math.round(capNow()*INR_RATE)}.`,estApifyUsd,'Go back, I will change Controls')){$('m').textContent='Not started. Choose fewer creators or videos in Controls, or raise the Money guard in Setup.';return}
  $('m').textContent='';halt=false;job=null;await track(startLiveAudit());if(stopping)finishStop();else if(job)draw()}
 async function collect(){if(blockNew())return;const a=currentAudit,old=(a.scanSummary?.perPeer||[]).map(p=>p.username);halt=false;
  if(old.length){const nx=JSON.parse(JSON.stringify(a));if(job.pk){a.peers=job.pk;a.peerPool=job.pl;job.pk=null}save();currentAudit={...nx,id:'audit_'+Date.now(),createdAt:new Date().toISOString(),by:me||a.by,rawReels:[],outliers:[],scanSummary:null,xrays:{},ideas:[],starredIdeaIndexes:[],selectedIds:[],learnings:null,comments:null,commentsMeta:null,costLog:[],posts:null,outlierChecks:null,_reelsSaved:0,fl:null};ensure()}
@@ -9486,7 +9534,7 @@ const covers=(keys,n)=>{const r=el('div','cvs');(keys||[]).slice(0,n).forEach(k=
 function proof(x){const k=currentAudit.core;if(!k?.pv?.length||!x.sc?.pv?.length)return null;const d=el('div','proof'),row=(t,K)=>{const b=el('div');b.append(el('b','',t),covers(K,3));return b};d.append(row('Your client',k.pv),row(short(x),x.sc.pv));return d}
 // one line the whole search depends on: asked once per client, before the search costs anything
 const KIND={festival:'festival',ad:'ad',personal:'personal',content:'other content',other:'unclear'};
-const coreSay=k=>`${k.hit} of the last ${k.n} posts are this.`,coreHow=k=>k.covers?`Looked at ${k.covers} cover${k.covers===1?'':'s'}${k.videos?` and watched ${k.videos} video${k.videos===1?'':'s'}`:''}.`:`The covers could not be opened${k.videos?`, but ${k.videos} video${k.videos===1?' was':'s were'} watched`:', so only captions were read'}. Please check this line carefully.`;
+const coreSay=k=>`${k.hit} of the last ${k.n} ${k.of||'posts'} are this.`,coreHow=k=>k.covers?`Looked at ${k.covers} cover${k.covers===1?'':'s'}${k.videos?` and watched ${k.videos} video${k.videos===1?'':'s'}`:''}.`:`The covers could not be opened${k.videos?`, but ${k.videos} video${k.videos===1?' was':'s were'} watched`:', so only captions were read'}. Please check this line carefully.`;
 window.askCoreUI=a=>new Promise(ok=>{const k=a.core,d=el('dialog','spend corebox'),h=el('h2','',k.failed?'What do they make?':clean()?'Is this what they make?':'Did we get it right?'),ta=el('textarea'),lb=el('label','','Change the words if something is wrong. We search for creators who do exactly this.'),y=el('button','go','Yes, find creators like this'),n=el('button','done','Not now'),e=el('p','err'),dl=el('dl');
  h.id='coreh';ta.id='coret';ta.rows=2;ta.maxLength=120;ta.value=k.line;lb.htmlFor='coret';e.setAttribute('role','alert');d.setAttribute('aria-labelledby','coreh');
  [['Made like this',k.made],['People watch for',k.why],['Made for',k.audience],['Language',k.language]].forEach(([t,v])=>v&&dl.append(el('dt','',t),el('dd','',v)));
@@ -9504,7 +9552,7 @@ function detail(cho,tar){const x=cur,D=detEl;if(!x){D.replaceChildren(el('p','',
  else{if(cho)add('solid','Bring in for '+short(picks[sel.i]),()=>swap(sel.i,x));else{const on=tar&&sel.x===x;add('solid',on?'Cancel':'Swap in',()=>{sel=on?null:{side:'bench',x};peers()});add('linkb','Add without replacing',()=>addIn(x))}}
  const card=el('div','dcard');card.append(top,el('p','dbio',full(x)),q,...(pf?[pf]:[]),acts);D.replaceChildren(card)}
 function client(){const a=currentAudit,t=a.targetProfile,b=a.clientBrief||{};$('ch').replaceChildren(link(t.username));$('cfo').textContent=t.followersCount?big(t.followersCount)+' followers':'';$('cfo').hidden=!t.followersCount;$('cbio').textContent=t.biography||'';
- const ty=b.type||a.nicheSummary||'';$('ctype').textContent=ty;$('ctype').hidden=!ty||ty==='Instagram Niche';const put=(i,v)=>{if(document.activeElement!==$(i))$(i).value=v||''};put('bt1',a.core?.line||a.seedDna?.manualNiche||a.seedDna?.sub_niche||b.niche);let cp=document.getElementById('corep');if(!cp){cp=el('p','cnote');cp.id='corep';$('bt1').closest('label').after(cp)}cp.hidden=!a.core;cp.textContent=a.core?coreSay(a.core)+' '+coreHow(a.core):'';put('bt2',b.text);put('bt3',b.story);
+ const ty=b.type||a.nicheSummary||'';$('ctype').textContent=ty;$('ctype').hidden=!ty||ty==='Instagram Niche';const put=(i,v)=>{if(document.activeElement!==$(i))$(i).value=v||''};put('bt1',a.core?.line||a.seedDna?.manualNiche||a.seedDna?.sub_niche||b.niche);let cp=document.getElementById('corep');if(!cp){cp=el('p','cnote');cp.id='corep';$('bt1').closest('label').after(cp)}cp.hidden=!a.core?.n;cp.textContent=a.core?coreSay(a.core)+' '+coreHow(a.core):'';put('bt2',b.text);put('bt3',b.story);
  try{renderDiscoveryReport()}catch(e){}const box=$('s1-discovery-report'),D=[...box.querySelectorAll(':scope>div>div')];$('hows').hidden=box.classList.contains('hidden')||!D.length;$('howb').replaceChildren(...D.map(d=>el('p','',say1(d.textContent.trim()))));
  $('few').hidden=a.peers.length>=3}
 $('bt1').onchange=()=>{$('s1-dna-niche').value=$('bt1').value;saveSeedDnaFromStep1()};
@@ -9909,7 +9957,7 @@ const pick3=a=>a[bsN%a.length],NOPE={too_small:['So tiny! Grow a little, then co
 // ---- the dancing panda: tap it for a new move, tap the floor to throw a snack ----
 const PL=[[['Hi! I am Momo. I dance while they work.'],['Reading the profile... and doing the shuffle','groove'],['Tap me. I know nine dances!','wave'],['Tap the floor and I get a snack. Please?','twist'],['This caption is long. Long captions need a spin!','spin'],['Bhangra time!','bhangra']],
 [['Now we look for creators like this one','groove'],['Look, no hands! Wait, these are my hands.','wave'],['Moonwalk! I am going forward. No, backward!','moon'],['Is it hot in here or is it my fur?','twist'],['Beep. Boop. I am a robot panda.','robot'],['My floss is better than my singing','floss'],['Dancing makes me hungry. Just saying.','groove'],['Higher! Higher!','jump'],['I practised this in front of a mirror','bhangra'],['Do not try this on a slippery floor','moon'],['One more spin and I see two of you','spin']],
-[['Everyone is here! Now the Reels!','jump'],['Counting views with my feet. One, two, one, two','groove'],['Which one blew up? Show me, show me!','twist'],['Reel star walk!','moon'],['I would watch me, honestly','floss'],['Are we there yet?','robot'],['Almost done. My legs are not!','bhangra']]];
+[['Everyone is here! Now the Reels!','jump'],['Counting views with my feet. One, two, one, two','groove'],['Which one is a hit? Show me, show me!','twist'],['Reel star walk!','moon'],['I would watch me, honestly','floss'],['Are we there yet?','robot'],['Almost done. My legs are not!','bhangra']]];
 const MV={groove:(b,s,c)=>({y:9*c,r:5*s,h:-7*s,la:45+25*s,ra:45-25*s,ll:5+8*Math.max(0,s),rl:5+8*Math.max(0,-s)}),
 bhangra:(b,s,c)=>({y:30*c,h:8*s,la:150+20*Math.sin(2*b),ra:150+20*Math.sin(2*b),ll:s>0?42:4,rl:s>0?4:42}),
 floss:(b,s)=>({x:-20*s,r:4*s,h:5*s,la:62*s,ra:-62*s,ll:7,rl:7}),
@@ -10005,7 +10053,7 @@ openFrom=function(o){showExact(o);$('qlearn').textContent=small.matches?'Go back
 {const q=view;view=s=>{q(s);if(s!=='r'){pauseAll()}else if(hcur&&!$('qp').hidden)goTo(hcur,true);after()}}
 {const q=lookAt;lookAt=function(n){repOpen='';if($('run').hidden)view('r');q(n)}}
 {const q=openRec;openRec=async function(id){repOpen='';must=null;await q(id);after()};window.openSavedAudit=openRec}
-{const q=buildCompactSnapshot;window.buildCompactSnapshot=a=>({...q(a),clientOwn:(a.clientOwn||[]).map(({vu,...x})=>x),ownX:a.ownX||null,creatorFix:a.creatorFix||null,stepTimes:a.stepTimes||null})}
+{const q=buildCompactSnapshot;window.buildCompactSnapshot=a=>({...q(a),clientOwn:(a.clientOwn||[]).map(({vu,...x})=>x),ownReels:a.ownReels||0,ownX:a.ownX||null,creatorFix:a.creatorFix||null,stepTimes:a.stepTimes||null})}
 
 // ---- the page frame: side rail on big screens, top bar on small ones ----
 const wide=matchMedia('(min-width:1100px)');
@@ -10025,6 +10073,8 @@ est=function(){const p=+$('p').value,r=+$('r').value,n=p*r;$('pv').textContent=p
  $('cf').textContent='Steps 1 and 2, then 2 reports';$('cd').textContent='All 5 steps';$('ecr').textContent=`Prices are from the Apify price list. Finding creators costs a different amount each time, so we cannot know it before. The scan stops and asks you at ${guardRs()}.${X.nv?' '+BACKUP:''}`;plan(p,r,n)};
 const BACKUP='If a video does not open, a backup tool tries it. It costs ₹0.23 a video and ₹0.23 for each MB.';
 // price of what comes after the list of creators: the Reels, then the videos
+// finding creators: your own last scan, or what it really cost in our scans of 25 and 28 Dec 2026
+const FIND=[.109,.196],findUsd=()=>pastCost('client','clientread','peers')||FIND[1],findTxt=()=>{const c=pastCost('client','clientread','peers');return c?`${rs(c)} last time`:`₹${Math.round(FIND[0]*INR_RATE)} to ₹${Math.round(FIND[1]*INR_RATE)}`};
 function nextCost(n,fast=!deep){const wl=+($('w')?.value||8),nv=fast?0:wl>=30?8:wl,a=scanUsd(n),b=nv?PRICE.videoStart+nv*PRICE.video:0;return{nv,usd:a+b,reels:rs(a),vids:rs(b),total:rs(a+b)}}
 // step 1: the price and the button stay at the top, next to the client. The bottom bar comes only when they scroll away
 const gob=el('div','gobar'),gop=el('div','gop'),gon=el('p','gon');{const ap=document.querySelector('.client .ap');gob.append(gop,ap,gon);document.querySelector('.client .brief').before(gob)}
@@ -10172,14 +10222,14 @@ function fixData(){const a=currentAudit,O=a.clientOwn||[],R=O.filter(p=>p.k==='r
   if(c(R).length>=5&&h5)add({id:'talk',ok:y5<h5*.75?false:y5>=h5*.85?true:null,bad:'People watch, but they do not comment',good:'People comment as much as they should',you:[y5,`${y5}`,'comments per 10K views'],them:[h5,`${h5}`,'similar creators'],why:`On 10,000 views you usually get ${y5} comments. Similar creators get ${h5}.`,matter:'Comments show Instagram that people care. They also give you free ideas for the next Reel.',todo:['Leave one thing open in the video, so people want to answer.','Put your own question as the first comment and pin it.'],own:low(p=>p.n!=null&&p.v&&p.n/p.v*1e4<h5*.5),peer:[...H].sort((x,y)=>y.n/y.v-x.n/x.v).slice(0,2),rule:'The middle value of all Reels, so one viral Reel does not change it.',w:2});
   if(k(R).length>=5&&h6)add({id:'like',ok:y6<h6*.75?false:y6>=h6*.85?true:null,bad:'Fewer people like your Reels',good:'Your likes are healthy',you:[y6,`${y6}%`,'of viewers like'],them:[h6,`${h6}%`,'similar creators'],why:`Out of 100 viewers, about ${y6} like your Reel. For similar creators it is ${h6}.`,matter:'A like comes from a feeling. Few likes often mean the video shows something, but does not make people feel it.',todo:['Show a face and a feeling, not only the result.','Keep the best moment for the last 3 seconds.'],own:low(p=>p.l>0&&p.l/p.v*100<h6*.7),peer:[...H].filter(p=>p.l>0).sort((x,y)=>y.l/y.v-x.l/x.v).slice(0,2),rule:'Reels with hidden likes are left out.',w:1.5});
   // 7 rhythm
-  const od=O.filter(p=>!p.pin).map(p=>dayN(p.at)),y0=postDays(R),yw=y0?y0.wk:0,pw=r1(medOf(names.map(u=>postDays(P.filter(p=>p.u===u))?.wk).filter(w=>w!=null))),new8=L=>L.filter(x=>x>=dayN(a.createdAt)-56),yg=longGap(new8(od)),pg=Math.round(medOf(names.map(u=>longGap(new8(P.filter(p=>p.u===u&&!p.pin).map(p=>dayN(p.at)))))));
+  const od=O.filter(p=>!p.pin&&!p.xr).map(p=>dayN(p.at)),y0=postDays(R),yw=y0?y0.wk:0,pw=r1(medOf(names.map(u=>postDays(P.filter(p=>p.u===u))?.wk).filter(w=>w!=null))),new8=L=>L.filter(x=>x>=dayN(a.createdAt)-56),yg=longGap(new8(od)),pg=Math.round(medOf(names.map(u=>longGap(new8(P.filter(p=>p.u===u&&!p.pin).map(p=>dayN(p.at)))))));
   if(y0&&pw)add({id:'rhythm',ok:!(yw>=pw*.75&&!(yg>9&&yg>pg*1.8))?false:yw>=1?true:null,bad:yw<pw*.75?'You post fewer Reels than others':'You go silent for too long',good:'You post regularly',you:[yw,`${yw} a week`,'your Reels'],them:[pw,`${pw} a week`,'similar creators'],why:`Your longest break in the last two months was ${plural(yg,'day')}. For similar creators it is usually ${pg}.`,matter:'Every Reel is one more chance to be found. After a long break, you start slower.',todo:[`Aim for ${Math.max(2,Math.round(pw))} Reels a week.`,'Shoot 4 Reels on one day and keep 2 ready as a reserve.'],own:[],peer:[],rule:'Reels in the last 4 weeks before the scan, counted from their dates.',w:2.2});
   // 8 selling
   const s=R.filter(p=>CK.sell(p.t)),y8=pctOf(O,p=>CK.sell(p.t)),h8=pctOf(P,p=>CK.sell(p.t)),ms=medOf(s.map(p=>p.v)),mn=medOf(R.filter(p=>!CK.sell(p.t)).map(p=>p.v));add({id:'sell',ok:!(y8>=15&&y8>h8*1.5&&(!s.length||ms<mn)),bad:'Too many posts try to sell',good:'You do not sell too much',you:[y8,`${y8}%`,'of your posts sell'],them:[h8,`${h8}%`,'similar creators'],why:s.length?`${s.length} of your Reels talk about price, orders or booking. They usually get ${big(ms)} views, your other Reels ${big(mn)}.`:`${O.filter(p=>CK.sell(p.t)).length} of ${O.length} posts talk about price or orders.`,matter:'New viewers do not know you yet. A price in the first second makes them scroll on.',todo:['Tell the customer\'s story first. Put the order line at the very end.','At most 1 selling post in every 6.'],own:low(p=>CK.sell(p.t)),peer:[],rule:'Counted: words like order, price, booking, offer, shop, link in bio, or a ₹ amount.',w:2.8});
   // 9 hashtags
   const y9=pctOf(O,p=>CK.tags(p.t)>5);add({id:'tags',ok:y9<20,bad:'Too many hashtags',good:'Hashtags are fine',you:[y9,`${y9}%`,'of posts have more than 5'],them:[pctOf(H,p=>CK.tags(p.t)>5),`${pctOf(H,p=>CK.tags(p.t)>5)}%`,'of the hits'],why:`${O.filter(p=>CK.tags(p.t)>5).length} of your ${O.length} posts have more than 5 hashtags.`,matter:'Instagram itself advises 3 to 5 fitting hashtags. A long list looks like an advert and does not bring more views.',todo:['Use 3 to 5 hashtags that say exactly what the Reel is about.','Use the space for a better first line.'],own:low(p=>CK.tags(p.t)>5),peer:[],rule:'Counted from the captions.',w:1});
   // 10 mix
-  const y10=pctOf(O,p=>p.k==='reel');add({id:'mix',ok:y10>=60,bad:'Too few of your posts are Reels',good:'Most of your posts are Reels',you:[y10,`${y10}%`,'of your posts are Reels'],why:`${O.length-R.length} of your last ${O.length} posts are photos or slides.`,matter:'Reels are shown to people who do not follow you. Photos mostly reach people who already do.',todo:['Turn your best photo posts into short Reels.'],own:[],peer:[],rule:'A simple rule of thumb: at least 6 of 10 posts should be Reels when you want to grow.',w:1.2});
+  const G=O.filter(p=>!p.xr),y10=G.length?pctOf(G,p=>p.k==='reel'):null;if(G.length)add({id:'mix',ok:y10>=60,bad:'Too few of your posts are Reels',good:'Most of your posts are Reels',you:[y10,`${y10}%`,'of your posts are Reels'],why:`${G.filter(p=>p.k!=='reel').length} of your last ${G.length} posts are photos or slides.`,matter:'Reels are shown to people who do not follow you. Photos mostly reach people who already do.',todo:['Turn your best photo posts into short Reels.'],own:[],peer:[],rule:'A simple rule of thumb: at least 6 of 10 posts should be Reels when you want to grow.',w:1.2});
   // 11 trend
   const T=[...U].sort((x,y)=>dayN(y.at)-dayN(x.at)),n=Math.min(10,Math.floor(T.length/2));if(n>=4){const nw=medOf(T.slice(0,n).map(p=>p.v)),ol=medOf(T.slice(n,n*2).map(p=>p.v)),ch=ol?Math.round((nw/ol-1)*100):0;add({id:'trend',ok:ch>=-15,bad:'Your views are going down',good:ch>15?'Your views are going up':'Your views are steady',you:[nw,big(nw),`last ${n} Reels`],them:[ol,big(ol),`the ${n} before`],why:`Your usual views changed by ${ch>0?'+':''}${ch}%.`,matter:'This is the result of all the points above. Watch this number every month.',todo:['Fix the first 3 points of this report first.','Scan again after 4 weeks and compare.'],own:[],peer:[],rule:'Middle value of the newest Reels against the ones before. Pinned Reels are left out.',w:1.8})}}
  const no=K.filter(k=>k.ok===false).sort((x,y)=>y.w-x.w),yes=K.filter(k=>k.ok===true),na=K.filter(k=>k.ok===null);return{O,R,us,P,H,names,no,yes,na,byV}}
@@ -10205,7 +10255,7 @@ function ownChart(D){const T=[...D.R].sort((a,b)=>dayN(a.at)-dayN(b.at)),mx=Math
 
 // ---- report 1 ----
 let ownBusy=false,ownMsg='',fixBusy=false,fixErr='';
-async function readOwn(){if(ownBusy||blockNew())return;const a=currentAudit;ownBusy=true;ownMsg='Reading their last 30 posts...';repPage();try{halt=false;a.costPhase='clientread';const{rows}=await readLowCost('posts',[a.targetProfile.username],30,null,180000,1);const L=ownPostsFrom(rows);if(!L.length)throw new Error('Instagram gave no posts for this profile. Try again later.');a.clientOwn=L;ownMsg=''}catch(e){ownMsg=e.message==='CANCELLED'?'Stopped.':nice(e.message)}ownBusy=false;if(currentAudit===a){save();if(repOpen)repPage()}}
+async function readOwn(){if(ownBusy||blockNew())return;const a=currentAudit;ownBusy=true;ownMsg='Reading their last posts and Reels...';repPage();try{halt=false;a.costPhase='clientread';const{rows,reelsRead}=await readOwnPosts(a.targetProfile.username,30);const L=ownPostsFrom(rows);if(!L.length)throw new Error('Instagram gave no posts for this profile. Try again later.');a.clientOwn=L;a.ownReels=reelsRead?1:0;ownMsg=''}catch(e){ownMsg=e.message==='CANCELLED'?'Stopped.':nice(e.message)}ownBusy=false;if(currentAudit===a){save();if(repOpen)repPage()}}
 async function writeFix(){const a=currentAudit;if(fixBusy||!settings.geminiKey||running())return;const D=fixData();if(D.R.length<5||D.H.length<1)return;fixBusy=true;fixErr='';repPage();
  const mine=D.byV.slice(0,40),OW=mine.map(p=>({id:'me_'+p.c,caption:p.t.slice(0,200),views:p.v,x_usual:p.x,seconds:p.s,likes_pct:p.l>0?r1(p.l/p.v*100):null,comments_per_10k:p.n!=null?r1(p.n/p.v*1e4):null,...(a.ownX?.[p.c]?.ok?{first_3_seconds:a.ownX[p.c].first,ending:a.ownX[p.c].end}:{})})),HT=hitsAll.filter(o=>!o.flag).slice(0,14).map(o=>({id:o.id,creator:'@'+o.c.u,caption:String(o.raw.caption||'').slice(0,180),x_usual:o.x,views:o.v,seconds:o.sec,...(o.m?{first_3_seconds:ok1(o.m.x.visual_hook_0_3s),why_it_worked:ok1(o.m.x.why_it_outperformed),ending:ok1(o.m.x.ending)}:{})}));
  const p=`You audit one Instagram creator for a creative agency. Write honest, kind and very practical advice. Use simple English that a 10 year old can read. Short sentences.
@@ -10231,8 +10281,8 @@ async function watchOwn(){const a=currentAudit;if(ownBusy||blockNew())return;if(
  ownBusy=false;if(currentAudit===a){save();if(repOpen)repPage()}}
 const ownPick=D=>{const G=D.byV.filter(p=>!p.pin&&!currentAudit.ownX?.[p.c]?.ok);return[...G.slice(0,2),...G.slice(2).slice(-3)]};
 function fixPage(W){const a=currentAudit,D=fixData(),F=a.creatorFix,t=a.targetProfile;
- if(!D.O.length){const b=el('button','go',ownBusy?'Reading...':'Read their last 30 posts, '+vidPrice(1));b.disabled=ownBusy;b.onclick=readOwn;W.append(sect('We need their own posts first',ownMsg||'This scan was made before this report existed, so the posts of the creator were not kept. Reading 30 posts costs less than ₹1.',b));return}
- const hd=el('section','rhero fixh'),l=el('div'),r=el('div','rscore'),tot=D.no.length+D.yes.length;l.append(el('small','rk','Report 1. What to fix'),el('h1','',D.no.length?`${plural(D.no.length,'thing')} to fix on @${t.username}`:`@${t.username} passed every check`),el('p','',F?.summary||`We compared their last ${D.O.length} posts with ${D.P.length} Reels of ${plural(D.names.length,'similar creator')}.`));
+ if(!D.O.length||D.R.length<5&&!a.ownReels){const b=el('button','go',ownBusy?'Reading...':'Read their posts and Reels, '+vidPrice(1));b.disabled=ownBusy;b.onclick=readOwn;W.append(sect('We need their own posts first',ownMsg||(D.O.length?'Their Reels were not read in this scan.':'This scan was made before this report existed, so the posts of the creator were not kept.')+' Reading them costs less than ₹1.',b));return}
+ const hd=el('section','rhero fixh'),l=el('div'),r=el('div','rscore'),tot=D.no.length+D.yes.length;l.append(el('small','rk','Report 1. What to fix'),el('h1','',D.no.length?`${plural(D.no.length,'thing')} to fix on @${t.username}`:`@${t.username} passed every check`),el('p','',F?.summary||`We compared ${D.O.length} of their posts with ${D.P.length} Reels of ${plural(D.names.length,'similar creator')}.`));
  if(tot){r.append(el('b','',`${D.yes.length} of ${tot}`),el('span','','checks passed'));const g=el('div','rpips');[...D.yes,...D.no].forEach(k=>{const i=el('i',k.ok?'y':'n');i.title=k.ok?k.good:k.bad;g.append(i)});r.append(g)}hd.append(l,r);W.append(hd);
  if(D.R.length<5){W.append(sect('Not enough Reels to judge',`Only ${plural(D.R.length,'Reel')} with view counts came back. We need at least 5, so we do not guess.`));return}
  const M=el('div','kpis');[['Posts read',D.O.length,`${D.R.length} Reels`],['Usual views',big(D.us),'middle of your Reels'],['Best Reel',D.byV[0].x+'x',big(D.byV[0].v)+' views'],['Compared with',D.H.length+' hits',`${plural(D.names.length,'creator')}`]].forEach(([h,v,s])=>{const d=el('div');d.append(el('small','',h),el('b','',v),el('span','',s));M.append(d)});W.append(M,sect('Your last Reels','Old to new. Tap a bar to open that Reel.',ownChart(D)));
@@ -10251,7 +10301,7 @@ function fixPage(W){const a=currentAudit,D=fixData(),F=a.creatorFix,t=a.targetPr
 
 // ---- report 2 ----
 function compPage(W){const a=currentAudit,P=peerReels(),ids=hitIds(),H=P.filter(p=>ids.has(p.id)),N=P.filter(p=>!ids.has(p.id)),names=[...new Set(P.map(p=>p.u))],best=hitsAll[0],hd=el('section','rhero comph'),l=el('div');if(!P.length){W.append(sect('The full list of Reels is not in this browser','This scan was opened on another device, or the browser cleared it. Scan again to get this report.'));return}
- l.append(el('small','rk','Report 2. What works for others'),el('h1','',`${H.length} of ${P.length} Reels blew up. Here is why`),el('p','',ok1(a.learnings?.summary)?say1(a.learnings.summary):`We checked ${plural(names.length,'creator')} like @${a.targetProfile.username}. A hit got at least ${a.filterSettings.minOutlierScore} times the views that creator usually gets.`));hd.append(l);W.append(hd);
+ l.append(el('small','rk','Report 2. What works for others'),el('h1','',`${H.length} of ${P.length} Reels became hits. Here is why`),el('p','',ok1(a.learnings?.summary)?say1(a.learnings.summary):`We checked ${plural(names.length,'creator')} like @${a.targetProfile.username}. A hit got at least ${a.filterSettings.minOutlierScore} times the views that creator usually gets.`));hd.append(l);W.append(hd);
  const M=el('div','kpis');[['Creators',names.length,'like the client'],['Reels checked',P.length,'latest ones'],['Hits',H.length,`${r1(H.length/P.length*100)}% of all Reels`],['Biggest hit',best?best.x+'x':'0',best?'@'+best.c.u:'']].forEach(([h,v,s])=>{const d=el('div');d.append(el('small','',h),el('b','',v),el('span','',s));M.append(d)});W.append(M);
  const dc=el('section','rcard'),di=el('div');dc.append(di);dotChart(di);W.append(dc);
  // hits against normal
@@ -10302,13 +10352,13 @@ const fromLine=()=>{const R=GOOD().map(iref).filter(Boolean),r=new Set(R).size,c
 // ---- home: no side box, one short price line under the search ----
 const hcost=el('p','hcost');document.querySelector('.hero .opts').after(hcost);
 plan=(p,r,n)=>{const X=nextCost(n),c=pastCost('client','clientread','peers'),b=el('button','linkb','Change numbers');b.type='button';b.onclick=()=>pan(true);
- hcost.replaceChildren(el('b','',`Up to ${X.total}`),` for ${n} Reels${X.nv?` and ${X.nv} videos`:''}. Finding creators: `,el('b','',c?`${rs(c)} last time`:'not known yet'),'. ',b)};
+ hcost.replaceChildren(el('b','',`About ₹${Math.ceil((findUsd()+X.usd)*INR_RATE)} for one scan`),`: finding creators ${findTxt()}, then up to ${X.total} for ${n} Reels${X.nv?` and ${X.nv} videos`:''}. `,b)};
 
 // ---- Controls: three numbers in the orange box, everything else in the blue box ----
 {const q=est;est=function(){q();const p=+$('p').value,r=+$('r').value,n=p*r,X=nextCost(n),c=pastCost('client','clientread','peers'),T=[1,2,3,4].map(pastSec),tt=T[0]&&T[1]?secTxt(T.reduce((a,b)=>a+b,0)):'',E=document.querySelector('.panel .est'),D=$('lbx');
- const box=(h,v)=>{const s=el('span','',h);s.append(el('b','',v));return s};E.classList.add('est3');E.replaceChildren(box('Reels',n),box('Cost',c?rs(c+X.usd):X.total+' +'),box('Time',tt||'No idea'));E.title=c?'Finding creators is counted at the price of your last scan':'Finding creators is extra. Its price is not known yet';
+ const box=(h,v)=>{const s=el('span','',h);s.append(el('b','',v));return s};E.classList.add('est3');E.replaceChildren(box('Reels',n),box('Cost','₹'+Math.ceil((findUsd()+X.usd)*INR_RATE)),box('Time',tt||'No idea'));E.title=c?'Finding creators is counted at the price of your last scan':'Finding creators is counted at the highest price of our last scans';
  $('ecr').hidden=true;let N=document.getElementById('nextd');if(!N){N=el('div');N.id='nextd';D.append(N)}const dl=el('dl'),row=(a,b)=>dl.append(el('dt','',a),el('dd','',b));
- row('Find creators',c?`${rs(c)} last time`:'Not known yet');row('Read Reels, posts',X.reels);row(X.nv?`${X.nv} videos`:'Watch videos',X.nv?X.vids:'Skipped');row('Ideas and reports','Free');if(X.nv)row('Backup, if a video fails','₹0.23 + ₹0.23 per MB');row('Money guard',guardRs());N.replaceChildren(el('h4','','Next scan'),dl);
+ row('Find creators',findTxt());row('Read Reels, posts',X.reels);row(X.nv?`${X.nv} videos`:'Watch videos',X.nv?X.vids:'Skipped');row('Ideas and reports','Free');if(X.nv)row('Backup, if a video fails','₹0.23 + ₹0.23 per MB');row('Money guard',guardRs());N.replaceChildren(el('h4','','Next scan'),dl);
  let H=document.getElementById('lasth');if(!H){H=el('h4','','Last scan');H.id='lasth';$('ld').before(H)}}}
 est();
 
@@ -10501,7 +10551,7 @@ function shortRep(W,k,build,long){const F=el('div'),top=el('div','srep');long(F)
   const used=new Set();[st,oth,len].filter(Boolean).forEach(k=>{const cr=new Set(k.S.map(o=>o.c.u)).size,o=k.S.find(z=>!used.has(z.id))||k.S[0],isL=k===len&&N.length>=10;used.add(o.id);C.push([k.t,isL?pair(['Hits',md(H,p=>p.s)+' sec','usual length','gd'],['Normal Reels',md(N,p=>p.s)+' sec','usual length','bd']):pair(['Hits',`${k.S.length} of ${k.N}`,'did this','gd'],['Seen at',plural(cr,'creator'),cr>1?'not just one':'so only a hint','']),k.x||'Watch the Reel below and copy the idea.',oneReel(P.find(p=>p.id===o.id)||{id:o.id,u:o.c.u,v:o.v,x:o.x,t:o.raw.caption||'',s:o.sec,url:o.url}),'How the best one did it'])});
   if(!C.length&&N.length>=10){const L=[['Make people curious in the first line',pctOf(H,p=>CK.hook(p.t)),pctOf(N,p=>CK.hook(p.t)),'%','of first lines','Start with a person, a question or a number.',p=>CK.hook(p.t)],['Ask one easy question in the caption',pctOf(H,p=>CK.ask(p.t)),pctOf(N,p=>CK.ask(p.t)),'%','of captions','End the caption with one question.',p=>CK.ask(p.t)],['Use your own voice or sound',pctOf(H,p=>p.oa),pctOf(N,p=>p.oa),'%','of Reels','Record your own sound for the next Reel.',p=>p.oa]].filter(x=>x[1]>x[2]*1.15&&x[1]-x[2]>=5).sort((x,y)=>(y[1]-y[2])-(x[1]-x[2]));const h=md(H,p=>p.s),n=md(N,p=>p.s);if(h&&n&&Math.abs(h-n)>=Math.max(h,n)*.2)L.unshift([h<n?'Make it shorter':'Take more time',h,n,' sec','usual length',`Aim for about ${Math.round(h)} seconds.`,p=>h<n?p.s>0&&p.s<=h*1.2:p.s>=h*.8]);L.slice(0,3).forEach(([t,x,y,un,s,d,f])=>{const b=best(f);C.push([t,pair(['Hits',x+un,s,'gd'],['Normal Reels',y+un,s,'bd']),d,b?oneReel(b):null])})}
   if(!C.length)return false;
-  l.append(el('small','rk','Report 2. What works for others'),el('h1','',C.length===1?'Copy this one thing':`Copy these ${C.length} things`),el('p','',`${H.length} of ${P.length} Reels blew up. This is what they have in common.`));hd.append(l);T.append(hd);const G=el('div','s3g');C.forEach((c,i)=>G.append(s3(i+1,c[0],c[1],c[2].replace(/^The best one (said|went|ended with): /,''),c[3],'A real Reel that did it',c[4])));T.append(G);
+  l.append(el('small','rk','Report 2. What works for others'),el('h1','',C.length===1?'Copy this one thing':`Copy these ${C.length} things`),el('p','',`${H.length} of ${P.length} Reels became hits. This is what they have in common.`));hd.append(l);T.append(hd);const G=el('div','s3g');C.forEach((c,i)=>G.append(s3(i+1,c[0],c[1],c[2].replace(/^The best one (said|went|ended with): /,''),c[3],'A real Reel that did it',c[4])));T.append(G);
   {const w=[...F.children].find(n=>/^How often do they post/.test(n.querySelector('h2')?.textContent||''));if(w)T.append(w)}
   if(!LC.length){const w=[...F.children].find(n=>/^Why did they work/.test(n.querySelector('h2')?.textContent||''));if(w)T.append(w)}
   const E=el('section','rcard end3'),r=a.postRead,pt=(a.learnings?.patterns||[]).find(p=>txt1(p.how)&&(p.outlier_ids||[]).some(i=>I.has(i))),row=(b,t)=>{const p=el('p');p.append(el('b','',b+': '),t);E.append(p)};if(pt)row('Idea to use',say1(txt1(pt.name)).replace(/\.$/,'')+'. '+say1(txt1(pt.how)));if(r&&!r.busy&&!r.err&&(r.car||r.stat))row('Other posts',`${posts.filter(p=>p.kind==='car').length} of ${plural(r.car||0,'carousel')} and ${posts.filter(p=>p.kind==='stat').length} of ${plural(r.stat||0,'photo')} were hits.`);if(E.children.length)T.append(E)},q)}}
@@ -10586,7 +10636,7 @@ const pdfHead=(d,k,t,sub,score)=>{const{K,txt,stack,row,box}=PD,a=currentAudit,w
 // one Reel on one line, the title is the link
 const pdfReel=(p,own,o={})=>{const{K,txt,stack,row,pill}=PD,u=own?ownUrl(p):p.url;return row([pill(r1(p.x)+'x',own?{}:{bg:'#FCEBE4',c:'#A63F1D'}),stack([txt(firstLine(p.t,90)||'No caption',{s:9,w:600,max:o.max||1,url:u}),txt(`${own?'':'@'+p.u+', '}${big(p.v)} views${p.s?`, ${Math.round(p.s)} sec`:''}`,{s:8.2,c:K.soft})],0)],[42,1],7)};
 function pdfFix(d,S){const{K,txt,stack,row,box,bars,list,rr,gap}=PD,a=currentAudit,D=S.D,F=a.creatorFix,h='@'+a.targetProfile.username,tot=D.no.length+D.yes.length;
- pdfHead(d,'WHAT TO FIX',D.no.length?`${h}: ${plural(D.no.length,'thing')} to fix`:`${h} passed every check`,F?.summary||`We compared the last ${D.O.length} posts with ${D.P.length} Reels of ${plural(D.names.length,'similar creator')}.`,tot?[`${D.yes.length} of ${tot}`,'checks passed']:null);
+ pdfHead(d,'WHAT TO FIX',D.no.length?`${h}: ${plural(D.no.length,'thing')} to fix`:`${h} passed every check`,F?.summary||`We compared ${D.O.length} of their posts with ${D.P.length} Reels of ${plural(D.names.length,'similar creator')}.`,tot?[`${D.yes.length} of ${tot}`,'checks passed']:null);
  pdfCompare(d,S);
  const T=[...D.R].sort((x,y)=>dayN(x.at)-dayN(y.at)),top=Math.max(...T.map(p=>p.v)),mx=Math.min(top,D.us*8)||top;
  d.sec('Your last Reels, old to new',`Dark bars got 2 times your usual views or more. The line is your usual ${big(D.us)} views.${top>mx?' Very tall bars are cut, the number shows how many times your usual views they got.':''}`,[{h:()=>86,draw(c,x,y,w,P){const n=T.length,b=Math.min(26,w/n),z=70;T.forEach((p,i)=>{const H=Math.max(2,Math.min(1,p.v/mx)*z);c.fillStyle=p.x>=2?K.you:'#CFC5F2';rr(c,x+i*b+1.2,y+z-H,b-2.4,H,2);c.fill();if(p.v>mx){let s=8;PD.font(c,s,800);const t=Math.round(p.x)+'x';while(c.measureText(t).width>b-4&&s>4)PD.font(c,s-=.5,800);c.fillStyle='#fff';c.fillText(t,x+i*b+(b-c.measureText(t).width)/2,y+11)}P.links.push([x+i*b,y,b,z,ownUrl(p)])});c.fillStyle=K.them;c.fillRect(x,y+z-D.us/mx*z,n*b,.9);c.fillStyle=K.line;c.fillRect(x,y+z,w,.8);const f=q=>q?new Date(q).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'';txt(f(T[0].at),{s:8,c:K.soft}).draw(c,x,y+z+3,120,P);const nw=n*b;if(nw>240)txt(f(T.at(-1).at),{s:8,c:K.soft,al:'r'}).draw(c,x+nw-120,y+z+3,120,P)}}]);
@@ -11035,7 +11085,7 @@ tx=async(m,f)=>{const d=await db();return new Promise((r,j)=>{const t=d.transact
 const keep=async r=>{mem.set(r.key,r);try{await tx('readwrite',s=>s.put(r));navigator.storage?.persist?.().catch(()=>{});return true}catch(e){console.warn('PDF not kept',e);return false}},shelf=async()=>{let L=[];try{L=await tx('readonly',s=>s.getAll())}catch(e){}const k=new Set(L.map(r=>r.key));return[...L,...[...mem.values()].filter(r=>!k.has(r.key))].sort((x,y)=>y.at-x.at)},find=async key=>{if(mem.has(key))return mem.get(key);try{const r=await tx('readonly',s=>s.get(key));if(r)mem.set(key,r);return r||null}catch(e){return null}},drop=async key=>{mem.delete(key);try{await tx('readwrite',s=>s.delete(key))}catch(e){}};
 
 /* ---------- making one ---------- */
-const JOB={};const keyOf=(a,k)=>a.id+'|'+k,why=k=>{const a=currentAudit;if(k==='best')return!peerReels().length?'The full list of Reels is not in this browser. Scan again to get this PDF.':!hitsAll.length?'No hits in this scan, so there is nothing to learn from yet.':'';if(k==='plan'&&!hitsAll.length)return'No hits in this scan, so there is nothing to build new ideas from yet.';const n=(a.clientOwn||[]).filter(p=>p.k==='reel'&&p.v>0).length;return!(a.clientOwn||[]).length?'READ':n<5?`Only ${plural(n,'Reel')} of this creator could be read. We need at least 5.`:''};
+const JOB={};const keyOf=(a,k)=>a.id+'|'+k,why=k=>{const a=currentAudit;if(k==='best')return!peerReels().length?'The full list of Reels is not in this browser. Scan again to get this PDF.':!hitsAll.length?'No hits in this scan, so there is nothing to learn from yet.':'';if(k==='plan'&&!hitsAll.length)return'No hits in this scan, so there is nothing to build new ideas from yet.';const n=(a.clientOwn||[]).filter(p=>p.k==='reel'&&p.v>0).length;return!(a.clientOwn||[]).length||n<5&&!a.ownReels?'READ':n<5?`Only ${plural(n,'Reel')} of this creator could be read. We need at least 5.`:''};
 async function make(k,again){const a=currentAudit,key=keyOf(a,k);if(JOB[key])return JOB[key].p;if(!again){const r=await find(key);if(r)return r}if(why(k))return null;const J=JOB[key]={msg:'Reading the numbers...'},say=t=>{J.msg=t;paint()};
  J.p=(async()=>{try{paint();let D;const f=WORDS[k];let w=a[f];if((!w||again)&&(settings.geminiKey||settings.openrouterKey)){say({best:'Finding what works...',mist:'Finding the mistakes...',plan:'Finding new ideas...'}[k]);try{w=await askAI(k,say);a[f]=w;if(w.who1.includes('small'))J.note='The best AI was busy, so a smaller one wrote this PDF. Press Make again later for better points.';else if(w.who1.includes('OpenRouter'))J.note='OpenRouter helped to write this PDF, because the first AI was busy or its free limit was over.'}catch(e){console.warn(e);J.note=w?.by==='ai'?'No AI answered now, so this PDF keeps the points from last time. Press Make again later.':'No AI answered, so this PDF has only the counted facts. Press Make again later.'}}else if(!w)J.note='No AI key in Setup, so this PDF has only the counted facts.';if(currentAudit!==a)return null;D=dataOf(k,w)
    if(!D)throw new Error('Not enough in this scan for this PDF yet.');save();const pages=await drawPages(k,D,0,(i,n)=>say(`Drawing page ${i} of ${n}`)),u=a.targetProfile.username,r={key,kind:k,id:a.id,who:u,name:fileName(k,u),at:Date.now(),scan:a.createdAt,n:pages.length,pages,by:w?.by==='ai'?'Written by '+(w.who1||['Gemini']).map(x=>x==='small'?'a smaller Gemini':x).join(' and '):'Counted facts only, no AI'};r.kept=await keep(r);if(J.note)showToast(J.note);else if(!r.kept)showToast('This browser has no space to keep the PDF. Download it now.','error');return r}
@@ -11053,7 +11103,7 @@ function look(r){const d=el('dialog','pxv'),h=el('div','pxh'),x=el('button','pkx
 /* ---------- the cards ---------- */
 const CV=new Map();async function cover(k,box){const a=currentAudit,key=keyOf(a,k);const set=u=>{if(!box.isConnected)return;const i=el('img');i.src=u;i.alt='';box.replaceChildren(i)};const r=await find(key);if(r){const u=CV.get(key+r.at)||URL.createObjectURL(r.pages[0].b);CV.set(key+r.at,u);set(u);return}if(CV.has(key)){set(CV.get(key));return}if(why(k))return;try{const D=dataOf(k,a[WORDS[k]]);if(!D)return;const p=await drawPages(k,D,1),u=URL.createObjectURL(p[0].b);CV.set(key,u);if(currentAudit===a)set(u)}catch(e){console.warn(e)}}
 function tile(k){const a=currentAudit,key=keyOf(a,k),K=KIND[k],c=el('article','pxt'),p=el('button','pxc'),t=el('div','pxd'),A=el('div','pxa'),J=JOB[key],no=why(k);p.append(el('span','pxe',{best:'🏆',mist:'🔧',plan:'📅'}[k]));p.setAttribute('aria-label','Look inside: '+K.t);t.append(el('h3','',`${K.n}. ${K.t}`),el('p','',K.s));
- if(no==='READ'){const b=el('button','go',ownBusy?'Reading...':'Read their last 30 posts, '+vidPrice(1));b.disabled=ownBusy;b.onclick=readOwn;p.disabled=true;t.append(el('p','pxn',ownMsg||'This PDF needs the posts of the creator first.'));A.append(b)}
+ if(no==='READ'){const b=el('button','go',ownBusy?'Reading...':'Read their posts and Reels, '+vidPrice(1));b.disabled=ownBusy;b.onclick=readOwn;p.disabled=true;t.append(el('p','pxn',ownMsg||'This PDF needs the posts of the creator first.'));A.append(b)}
  else if(no){p.disabled=true;t.append(el('p','pxn',no))}
  else{const b=el('button','go',J?J.msg:'Download PDF');b.disabled=!!J;b.dataset.k=key;b.setAttribute('aria-live','polite');b.onclick=async()=>{const r=await make(k);if(r)await saveFile(r)};const l=el('button','done','Look inside');l.disabled=!!J;l.onclick=async()=>{const r=await make(k);if(r)look(r)};p.disabled=!!J;p.onclick=l.onclick;A.append(b,l);if(canShare){const s=el('button','done','Share');s.disabled=!!J;s.onclick=async()=>{const had=mem.has(key),r=await make(k);if(!r)return;if(had)share(r);else showToast('Ready. Press Share once more.')};A.append(s)}
   find(key).then(r=>{if(!r||!c.isConnected||JOB[key])return;const g=el('button','linkb','Make again');g.title='Makes it new with the newest numbers of this scan. Free.';g.onclick=()=>make(k,true);A.before(el('p','pxn',`Ready, ${plural(r.n,'page')}. ${r.by?r.by+'. ':''}${r.kept===false?'Not kept in this browser.':'It stays saved here.'}`));A.append(g)})}
