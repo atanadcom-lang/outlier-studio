@@ -1451,7 +1451,7 @@ body:has(.panel.open) main{margin-right:auto}@media screen and (min-width:1000px
       try {
         const id = document.getElementById('vault-id').value.trim();
         const password = document.getElementById('vault-pass').value;
-        const data = await vaultFetch('/login', { method: 'POST', body: JSON.stringify({ id, password: id.includes('@') ? '' : password, key: await vaultStretch(password, id) }) });
+        const data = await vaultFetch('/login', { method: 'POST', body: JSON.stringify({ id, password, key: await vaultStretch(password, id) }) });
         document.getElementById('vault-pass').value = '';
         await vaultEnter(data);
       } catch (e) {
@@ -11314,7 +11314,7 @@ const MK={welcome:'Login link',password:'New password',done:'Scan is ready',wait
 const field=(t,id,v,ph,type)=>{const l=el('label','',t),i=el('input');i.type=type||'text';i.value=v||'';i.placeholder=ph||'';i.id=id;i.autocomplete='off';l.append(i);return l};
 function showLink(P,u,r){const d=el('div','lnk'),c=el('button','solid','Copy the link'),i=el('input');i.readOnly=true;i.value=r.link;i.setAttribute('aria-label','Login link for '+u);c.onclick=async()=>{try{await navigator.clipboard.writeText(r.link);c.textContent='Copied'}catch(e){i.select();c.textContent='Press Ctrl+C'}setTimeout(()=>c.textContent='Copy the link',2200)};d.append(el('p','',r.mailed?`The email went to ${u}. You can also send this link yourself.`:`No email was sent (${r.err}) Send this link to ${u} yourself, for example on WhatsApp.`),i,c,el('p','sm','It works one time, for 7 days. Send it only to this person.'));P.replaceChildren(d)}
 async function adminPage(){const S=$('adm');if(!ADM)S.replaceChildren(el('h1','','Admin'),el('p','sub','Loading...'));try{ADM=await api('/admin')}catch(e){S.replaceChildren(el('h1','','Admin'),el('p','sub',e.message));return}drawAdmin()}
-function drawAdmin(){const S=$('adm'),U=ADM.users.filter(u=>u.id!=='owner'||u.usd||u.scans),tot=ADM.users.reduce((a,u)=>a+u.usd,0),part=k=>ADM.store.parts.find(x=>x.kind===k)||{n:0,size:0},size=ADM.store.parts.reduce((a,x)=>a+(x.size||0),0);
+function drawAdmin(){const S=$('adm'),U=ADM.users.filter(u=>u.id!=='owner'||u.email||u.usd||u.scans),tot=ADM.users.reduce((a,u)=>a+u.usd,0),part=k=>ADM.store.parts.find(x=>x.kind===k)||{n:0,size:0},size=ADM.store.parts.reduce((a,x)=>a+(x.size||0),0);
  const k=(b,s)=>{const d=el('div');d.append(el('b','',b),el('span','',s));return d},top=el('div','kp3 block');top.append(k(money(tot),'Apify cost this month, everybody'),k(String(CLOUD.rows().size),'Scans in the storage'),k(`${mb(size)} of ${mb(ADM.store.max)}`,'Storage used'));
  // people
  const P=el('div','block'),L=el('ul','ppl'),out=el('div');P.append(el('h2','','People'),el('p','',"Everyone gets an own login. A user sees only their own scans. An admin sees everything."));
