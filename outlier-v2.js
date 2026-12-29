@@ -378,6 +378,8 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
     a.searchEnd = Date.now() + SEARCH_MAX_MS;
     const late = () => Date.now() > a.searchEnd;
     const noMoney = (e) => /credit limit/i.test(String(e?.message || e || ''));
+    const wasDown = Boolean(r.geminiDown);
+    let freeCheck = false; // this press only finishes the AI check of creators that are already read: no Apify cost
     Object.assign(r, { moneyOut: false, openError: '', tell: false, note: '', aiError: '' });
     r.phrasesUsed = r.phrasesUsed || [];
 
@@ -600,6 +602,15 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
 
       onStage(`Comparing ${passed.length} profiles with your client`);
       let scores = settings.geminiKey ? await scorePeersWithGemini(passed, dna) : null;
+      // The AI was busy: wait a little and ask again, so nobody who is already read is lost
+      for (const sec of freeCheck ? [20] : [30, 75]) {
+        const open = passed.filter((p) => !scores?.[p.username]);
+        if (!settings.geminiKey || !open.length || late() || /daily limit/i.test(r.aiError || '')) break;
+        onStage(`The AI is busy. We ask again in ${sec} seconds`);
+        await aiWait(sec * 1000);
+        onStage(`Comparing ${open.length} profiles with your client`);
+        scores = { ...(scores || {}), ...((await scorePeersWithGemini(open, dna)) || {}) };
+      }
       const left = (settings.geminiKey ? passed.filter((p) => !scores?.[p.username]) : []).map((p) => ({ ...p, real: true }));
       a.peerUnchecked = [...(a.peerUnchecked || []), ...left];
       left.forEach((p) => candidates.delete(p.username));
@@ -619,7 +630,8 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
         const abroad = FOREIGN_HINT.test(nameBio) && !INDIA_HINT.test(nameBio);
         if (wantIndia && (s?.country === 'other' || (abroad && s?.country !== 'india'))) { count('not_country'); show(p, 'no', 'not_country'); continue; }
         if (s && ((s.n == null && s.total < NEAR_KEEP) || s.work === 'different')) { count('low_score'); show(p, 'no', 'low_score'); continue; }
-        const unsure = wantIndia && s?.country !== 'india' && !clue;
+        const far = FOREIGN_HINT.test(`${nameBio} ${p.category} ${p.posts.map((x) => x.caption).join(' ')}`) && !clue; // another country is named and India nowhere
+        const unsure = wantIndia && ((s?.country !== 'india' && !clue) || far);
         const other = [
           s?.work === 'field' ? 'Same field, different Reel style' : s?.work === 'close' ? (s.n == null ? 'Similar format, different work' : `Only ${s.hit} of ${s.n} posts match`) : '',
           s && !s.sameLang ? 'Different language' : '',
@@ -652,14 +664,27 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
       const unchecked = (a.peerUnchecked || []).filter((p) => !skip(p.username));
       unchecked.forEach((p) => candidates.set(p.username, p));
       a.peerUnchecked = [];
+      freeCheck = extend && !focus && unchecked.length > 0;
+      if (extend && !freeCheck && wasDown && settings.geminiKey) {
+        // The AI did not answer last time. Without it a paid search brings nothing, so ask one small free question first
+        onStage('Checking if the AI is awake');
+        try { await callGeminiAPI([{ text: 'Return JSON: {"ok":true}' }], 1, { timeoutMs: 25000 }); } catch (e) {
+          if (e.message === 'CANCELLED') throw e;
+          r.tell = true;
+          r.note = 'The AI is busy right now, so we did not search. Nothing was spent. Try again in a few minutes.';
+          return r;
+        }
+      }
 
       const goodBefore = pool.filter((c) => c.status === 'spare').length;
       const good = () => pool.filter((c) => c.status === 'spare').length - goodBefore;
       const goal = Number(a.desiredPeers || 10) + 4;
       const enough = Number(a.desiredPeers || 10);
-      const on = () => !focus && !r.geminiDown && !r.moneyOut && !late();
+      const on = () => !focus && !freeCheck && !r.geminiDown && !r.moneyOut && !late();
 
-      if (focus) {
+      if (freeCheck) {
+        await round();
+      } else if (focus) {
         await relatedRun([focus], 1, true);
         await round();
       } else if (!extend) {
@@ -721,6 +746,18 @@ Return JSON: {"results":[{"username":"...","posts":[{"n":1,"same":"yes | no | un
     } finally {
       a.searchEnd = 0;
       a.peerWaiting = [...candidates.values(), ...later].slice(0, 120);
+      const left = (a.peerUnchecked || []).length;
+      if (r.moneyOut) {
+        r.tell = true;
+        r.note = `Your Apify credit is finished, so the search stopped. The creators found so far are here${left ? `, and ${left} more are saved` : ''}. Add credit in Apify or wait until your month starts again, then press Find more creators.`;
+      } else if (left) {
+        r.tell = true;
+      } else if (!r.note && !pool.some((c) => c.status === 'spare' || c.status === 'picked')) {
+        const names = { not_country: 'not Indian', not_creator: 'shop, meme or news page', low_score: 'different content', inactive_reels: 'no post in 60 days', inactive: 'too few posts', no_reels: 'no Reels', private: 'private', not_found: 'not found' };
+        const why = Object.entries(r.reasons).filter(([k, v]) => v && names[k]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${v} ${names[k]}`).join(', ');
+        const nearN = pool.filter((c) => c.status === 'near').length;
+        r.note = `${r.checked ? `We checked ${r.checked} creators. None of them matched well enough${why ? ` (${why})` : ''}.` : 'The search brought no creators this time.'}${nearN ? ` ${nearN} are in the Close list.` : ''} Add 1 or 2 similar creators you know, then press Find more creators.`;
+      }
       fillPeerSlots();
     }
     return r;
